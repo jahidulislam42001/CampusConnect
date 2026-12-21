@@ -28,6 +28,23 @@
   }
   const canPersist = storageOk();
 
+  /* Seed upgrades: when new sample records ship, add them to data a visitor
+     already has in localStorage (their own edits are kept). Bump SEED_VERSION
+     and list the new ids in SEED_ADDITIONS. */
+  const SEED_VERSION = 2;
+  const SEED_ADDITIONS = { students: ['stu-uiu-01', 'stu-uiu-02'] };
+  function upgradeSeeds() {
+    if ((read('seed-version') || 1) >= SEED_VERSION) return;
+    Object.keys(SEED_ADDITIONS).forEach((key) => {
+      const current = read(key);
+      if (!Array.isArray(current)) return; // not seeded yet, fresh seed will include them
+      const have = new Set(current.map((x) => x.id));
+      const fresh = SEEDS[key]().filter((x) => SEED_ADDITIONS[key].includes(x.id) && !have.has(x.id));
+      if (fresh.length) write(key, JSON.parse(JSON.stringify(fresh)).concat(current));
+    });
+    write('seed-version', SEED_VERSION);
+  }
+
   function read(key) {
     try {
       const raw = canPersist ? localStorage.getItem(PREFIX + key) : memory[key];
@@ -41,8 +58,10 @@
     catch (e) { memory[key] = raw; console.warn('[store] could not persist', key, e); }
   }
 
+  let upgraded = false;
   const store = {
     get(key) {
+      if (!upgraded) { upgraded = true; upgradeSeeds(); }
       let value = read(key);
       if (value === undefined && SEEDS[key]) {
         value = JSON.parse(JSON.stringify(SEEDS[key]()));
@@ -56,7 +75,7 @@
     /** Wipe all demo data and the session — used by Settings > Reset demo data. */
     reset() {
       Object.keys(SEEDS).forEach(store.remove);
-      store.remove('session'); store.remove('draft-project');
+      store.remove('session'); store.remove('draft-project'); store.remove('seed-version');
       try { sessionStorage.removeItem(PREFIX + 'session'); } catch (e) { /* ignore */ }
     },
 

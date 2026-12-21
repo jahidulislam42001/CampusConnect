@@ -12,6 +12,36 @@
 
   CC.data.students = [
     {
+      id: 'stu-uiu-01', name: 'Tasmia Binte Sogir', studentId: '0122420001', email: 'tasmia.sogir@mscse.uiu.ac.bd', password: 'campus123',
+      university: 'United International University', department: 'Computer Science & Engineering', academicYear: 'Masters',
+      bio: 'MSc in CSE student researching machine learning for real-world data problems.',
+      about: 'I am doing my MSc in Computer Science & Engineering at United International University. My research interests are machine learning, data mining and natural language processing, with a focus on problems that matter in Bangladesh. I enjoy turning messy datasets into clear findings and I am happy to mentor undergraduates starting their first research project.',
+      skills: ['Python', 'Machine Learning', 'Data Analysis', 'NLP', 'Pandas', 'Academic Writing', 'LaTeX', 'SQL'],
+      interests: ['ai', 'research', 'data'], availability: 'limited', links: { linkedin: 'https://linkedin.com/' },
+      completedProjects: 10, experienceScore: 9, lastActive: ago(1), avatar: 'assets/students/tasmia-binte-sogir.jpg',
+      portfolio: [
+        { id: 'pf-uiu-01', title: 'Bangla fake-news detector', description: 'Transformer-based classifier for Bangla news headlines with an annotated dataset.', tech: ['Python', 'Transformers'], category: 'ai', github: 'https://github.com/', demo: '' },
+        { id: 'pf-uiu-02', title: 'Student performance analytics', description: 'Predicts at-risk students from course activity data to help advisers act early.', tech: ['Python', 'scikit-learn', 'Power BI'], category: 'data', github: 'https://github.com/', demo: '' }
+      ],
+      experience: [{ id: 'ex-uiu-01', role: 'Graduate Research Student', org: 'United International University', period: '2024 – present', description: 'Machine learning and NLP research for the MSc thesis.' }],
+      achievements: [{ id: 'ac-uiu-01', title: 'MSc in CSE', year: 'In progress', detail: 'United International University.' }],
+      collaborations: [{ title: 'Bangla Sign Language Dataset', role: 'Data analyst', year: '2026', status: 'completed' }]
+    },
+    {
+      id: 'stu-uiu-02', name: 'Jahidul Islam', studentId: '011221001', email: 'jahidul.islam@bscse.uiu.ac.bd', password: 'campus123',
+      university: 'United International University', department: 'Computer Science & Engineering', academicYear: '4th year',
+      bio: 'BSc in CSE student and web developer. Creator of CampusConnect.',
+      about: 'I am doing my BSc in Computer Science & Engineering at United International University. I like building web products that solve everyday student problems, and CampusConnect started that way: a place where students can find teammates by skill instead of by who they already know. I am looking for collaborators on full-stack and product projects.',
+      skills: ['JavaScript', 'HTML', 'CSS', 'Node.js', 'MongoDB', 'React', 'Git', 'UI/UX'],
+      interests: ['web', 'app', 'uiux'], availability: 'available', links: { github: 'https://github.com/jahidulislam42001', linkedin: 'https://linkedin.com/' },
+      completedProjects: 8, experienceScore: 7, lastActive: ago(2), avatar: 'assets/students/jahidul-islam.jpg',
+      portfolio: [
+        { id: 'pf-uiu-03', title: 'CampusConnect', description: 'Student freelancing and collaboration platform with light and dark themes.', tech: ['HTML', 'CSS', 'JavaScript'], category: 'web', github: 'https://github.com/jahidulislam42001/CampusConnect', demo: '' }
+      ],
+      experience: [], achievements: [],
+      collaborations: [{ title: 'CampusConnect', role: 'Founder and developer', year: '2026', status: 'active' }]
+    },
+    {
       id: 'stu-01', name: 'Nafisa Rahman', studentId: '21101347', email: 'nafisa.rahman@g.bracu.ac.bd', password: 'campus123',
       university: 'BRAC University', department: 'Computer Science & Engineering', academicYear: '4th year',
       bio: 'Full-stack developer who likes turning messy campus problems into tidy web apps.',

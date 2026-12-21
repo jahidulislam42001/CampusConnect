@@ -92,7 +92,7 @@
   /* ---------------------------------------------------------- Students */
   function students(el) {
     CC.api.students.list({ sort: 'projects' }).then((list) => {
-      const pick = ['stu-01', 'stu-03', 'stu-02', 'stu-09'].map((id) => list.find((s) => s.id === id)).filter(Boolean);
+      const pick = ['stu-uiu-01', 'stu-uiu-02', 'stu-01', 'stu-03'].map((id) => list.find((s) => s.id === id)).filter(Boolean);
       el.innerHTML = pick.map((s) => '<div class="reveal">' + CC.ui.studentCard(s, { maxSkills: 3 }) + '</div>').join('');
       el.setAttribute('data-reveal-stagger', '');
       CC.motion.reveal(el);
