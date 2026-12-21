@@ -38,4 +38,6 @@
   CC.theme.sync();
   document.documentElement.classList.remove('is-booting');
   CC.motion.reveal(document);
+  CC.motion.spotlight();
+  CC.motion.transitions();
 })(window.CC = window.CC || {});

@@ -19,5 +19,51 @@
     });
     els.forEach((el) => observer.observe(el));
   }
-  CC.motion = { reveal: reveal };
+
+  /* Spotlight: cards light up softly under the cursor. One delegated listener
+     writes the pointer position into --mx/--my on the card being hovered;
+     the glow itself is CSS (.project-card::after etc. in components.css). */
+  const SPOT = '.project-card, .id-card, .cat-card, .stat-tile, .compare__card';
+  function spotlight() {
+    if (spotlight.on || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    spotlight.on = true;
+    let frame = 0, last;
+    document.addEventListener('pointermove', (e) => {
+      last = e;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const card = last.target.closest && last.target.closest(SPOT);
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (last.clientX - r.left) + 'px');
+        card.style.setProperty('--my', (last.clientY - r.top) + 'px');
+      });
+    }, { passive: true });
+  }
+
+  /* Page transitions: the page content fades up on arrival (CSS, on #main) and
+     fades out briefly before an internal link navigates. The background scene
+     and navigation bars stay put, so moving between pages feels like one app. */
+  function transitions() {
+    if (transitions.on) return;
+    transitions.on = true;
+    const root = document.documentElement;
+    root.classList.add('has-page-in');
+    window.addEventListener('pageshow', (e) => { if (e.persisted) root.classList.remove('is-leaving'); });
+    if (CC.utils.reducedMotion()) return;
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download') || a.dataset.noTransition != null) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || !/\.html$|\/$/.test(url.pathname)) return;
+      if (url.pathname === location.pathname && url.search === location.search) return; // same page / hash link
+      e.preventDefault();
+      root.classList.add('is-leaving');
+      setTimeout(() => { location.href = url.href; }, 170);
+    });
+  }
+
+  CC.motion = { reveal: reveal, spotlight: spotlight, transitions: transitions };
 })(window.CC = window.CC || {});
