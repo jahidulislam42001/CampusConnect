@@ -34,9 +34,10 @@
      add: ids to insert at the start if missing; refresh: ids to overwrite. */
   const SEED_STEPS = [
     { version: 2, key: 'students', add: ['stu-uiu-01', 'stu-uiu-02'] },
-    { version: 3, key: 'students', refresh: ['stu-uiu-01'] }
+    { version: 3, key: 'students', refresh: ['stu-uiu-01'] },
+    { version: 4, key: 'students', refresh: ['stu-uiu-02'] }
   ];
-  const SEED_VERSION = 3;
+  const SEED_VERSION = 4;
   function upgradeSeeds() {
     const from = read('seed-version') || 1;
     if (from >= SEED_VERSION) return;

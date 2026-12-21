@@ -39,18 +39,23 @@
       collaborations: []
     },
     {
-      id: 'stu-uiu-02', name: 'Jahidul Islam', studentId: '011221001', email: 'jahidul.islam@bscse.uiu.ac.bd', password: 'campus123',
+      id: 'stu-uiu-02', name: 'Jahidul Islam', studentId: '011221001', email: 'jahidulislam42001@gmail.com', password: 'campus123',
       university: 'United International University', department: 'Computer Science & Engineering', academicYear: '4th year',
-      bio: 'BSc in CSE student and web developer. Creator of CampusConnect.',
-      about: 'I am doing my BSc in Computer Science & Engineering at United International University. I like building web products that solve everyday student problems, and CampusConnect started that way: a place where students can find teammates by skill instead of by who they already know. I am looking for collaborators on full-stack and product projects.',
-      skills: ['JavaScript', 'HTML', 'CSS', 'Node.js', 'MongoDB', 'React', 'Git', 'UI/UX'],
-      interests: ['web', 'app', 'uiux'], availability: 'available', links: { github: 'https://github.com/jahidulislam42001', linkedin: 'https://linkedin.com/' },
+      bio: 'Frontend developer and AI learner from Bangladesh. Creator of CampusConnect.',
+      about: 'I am doing my BSc in Computer Science & Engineering at United International University. I am a frontend developer and AI learner, and I enjoy figuring out how things really work. Right now I am working on Complete Legal Aid and learning React, Node.js, Express.js and SQL. Ask me about GitHub, Linux and APIs. I built CampusConnect so students can find teammates by what they can do, not by who they already know, and I am looking for collaborators on full-stack and AI projects.',
+      skills: ['JavaScript', 'HTML', 'CSS', 'React', 'Node.js', 'Express', 'SQL', 'Python', 'C', 'C++', 'PHP', 'TensorFlow', 'Arduino', 'Git'],
+      interests: ['web', 'ai', 'app'], availability: 'available',
+      links: { github: 'https://github.com/jahidulislam42001', linkedin: 'https://www.linkedin.com/in/jahidul-islam-097949378' },
       completedProjects: 8, experienceScore: 7, lastActive: ago(2), avatar: 'assets/students/jahidul-islam.jpg',
       portfolio: [
-        { id: 'pf-uiu-03', title: 'CampusConnect', description: 'Student freelancing and collaboration platform with light and dark themes.', tech: ['HTML', 'CSS', 'JavaScript'], category: 'web', github: 'https://github.com/jahidulislam42001/CampusConnect', demo: '' }
+        { id: 'pf-uiu-03', title: 'CampusConnect', description: 'Student freelancing, project collaboration and talent discovery platform with light and dark themes.', tech: ['HTML', 'CSS', 'JavaScript'], category: 'web', github: 'https://github.com/jahidulislam42001/CampusConnect', demo: 'https://campusconnect-rho-eight.vercel.app' },
+        { id: 'pf-uiu-06', title: 'Complete Legal Aid', description: 'A legal aid platform, currently in progress.', tech: ['React', 'Node.js', 'Express', 'SQL'], category: 'web', github: '', demo: '' }
       ],
       experience: [], achievements: [],
-      collaborations: [{ title: 'CampusConnect', role: 'Founder and developer', year: '2026', status: 'active' }]
+      collaborations: [
+        { title: 'CampusConnect', role: 'Founder and developer', year: '2026', status: 'active' },
+        { title: 'Complete Legal Aid', role: 'Developer', year: '2026', status: 'active' }
+      ]
     },
     {
       id: 'stu-01', name: 'Nafisa Rahman', studentId: '21101347', email: 'nafisa.rahman@g.bracu.ac.bd', password: 'campus123',
