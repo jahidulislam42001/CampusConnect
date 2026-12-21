@@ -581,20 +581,21 @@ body.has-modal { overflow: hidden; }
 
 
 /* ---- Hover light -----------------------------------------------------------
-   The hovered card brightens slightly as a whole. The light sits BEHIND the
-   card's content (z-index -1 inside the card's own stacking context), so text
-   and photos stay fully clear. Only the 1px edge follows the cursor
-   (--mx/--my, set by CC.motion.spotlight()). */
-.project-card, .id-card, .cat-card, .stat-tile, .compare__card { --mx: 50%; --my: 0%; position: relative; isolation: isolate; }
+   The hovered card brightens slightly and evenly (a light tint layered on the
+   card's own background, under its content), so text and photos stay fully
+   clear. Only the 1px edge follows the cursor: ::after is masked down to the
+   border ring, using --mx/--my from CC.motion.spotlight(). */
+.project-card, .id-card, .cat-card, .stat-tile, .compare__card { --mx: 50%; --my: 0%; position: relative; }
+.project-card:hover, .id-card:hover, .cat-card:hover, .stat-tile:hover, .compare__card:hover { background-image: linear-gradient(var(--spot-fill), var(--spot-fill)); }
 .project-card::after, .id-card::after, .cat-card::after, .stat-tile::after, .compare__card::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--spot-fill), var(--spot-fill)) padding-box,
-    radial-gradient(280px circle at var(--mx) var(--my), var(--spot-rim), transparent 70%) border-box;
+  content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
+  padding: 1px;
+  background: radial-gradient(280px circle at var(--mx) var(--my), var(--spot-rim), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
   opacity: 0; transition: opacity var(--dur-slow) var(--ease-out);
 }
 .project-card:hover::after, .id-card:hover::after, .cat-card:hover::after, .stat-tile:hover::after, .compare__card:hover::after { opacity: 1; }
-:root, :root[data-theme="dark"] { --spot-fill: rgba(167, 243, 208, 0.045); --spot-rim: rgba(167, 243, 208, 0.8); }
-:root[data-theme="light"] { --spot-fill: rgba(20, 184, 166, 0.05); --spot-rim: rgba(13, 148, 136, 0.75); }
+:root, :root[data-theme="dark"] { --spot-fill: rgba(167, 243, 208, 0.045); --spot-rim: rgba(167, 243, 208, 0.85); }
+:root[data-theme="light"] { --spot-fill: rgba(20, 184, 166, 0.05); --spot-rim: rgba(13, 148, 136, 0.8); }
 @media (prefers-reduced-motion: reduce) { .project-card::after, .id-card::after, .cat-card::after, .stat-tile::after, .compare__card::after { transition: none; } }
