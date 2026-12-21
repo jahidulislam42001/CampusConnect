@@ -9,6 +9,9 @@
   'use strict';
   var me = document.currentScript;
   var base = me.src.replace(/boot\.js(\?.*)?$/, '');
+  // cache-busting: boot.js?v=X passes ?v=X on to every file it loads
+  var ver = (me.src.match(/\?v=([^&#]+)/) || [])[1];
+  var q = ver ? '?v=' + ver : '';
   var page = me.dataset.page;
   var files = [
     'core/icons.js', 'core/utils.js',
@@ -23,7 +26,7 @@
   files.push('core/app.js');
   files.forEach(function (f) {
     var s = document.createElement('script');
-    s.src = base + f; s.async = false;
+    s.src = base + f + q; s.async = false;
     s.onerror = function () { console.error('[boot] failed to load ' + f); document.documentElement.classList.remove('is-booting'); };
     document.head.appendChild(s);
   });
