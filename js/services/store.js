@@ -28,19 +28,26 @@
   }
   const canPersist = storageOk();
 
-  /* Seed upgrades: when new sample records ship, add them to data a visitor
-     already has in localStorage (their own edits are kept). Bump SEED_VERSION
-     and list the new ids in SEED_ADDITIONS. */
-  const SEED_VERSION = 2;
-  const SEED_ADDITIONS = { students: ['stu-uiu-01', 'stu-uiu-02'] };
+  /* Seed upgrades: when sample records are added or corrected, apply them to
+     data a visitor already has in localStorage (everything else they changed
+     is kept). To ship a change, add a step below and bump SEED_VERSION.
+     add: ids to insert at the start if missing; refresh: ids to overwrite. */
+  const SEED_STEPS = [
+    { version: 2, key: 'students', add: ['stu-uiu-01', 'stu-uiu-02'] },
+    { version: 3, key: 'students', refresh: ['stu-uiu-01'] }
+  ];
+  const SEED_VERSION = 3;
   function upgradeSeeds() {
-    if ((read('seed-version') || 1) >= SEED_VERSION) return;
-    Object.keys(SEED_ADDITIONS).forEach((key) => {
-      const current = read(key);
-      if (!Array.isArray(current)) return; // not seeded yet, fresh seed will include them
-      const have = new Set(current.map((x) => x.id));
-      const fresh = SEEDS[key]().filter((x) => SEED_ADDITIONS[key].includes(x.id) && !have.has(x.id));
-      if (fresh.length) write(key, JSON.parse(JSON.stringify(fresh)).concat(current));
+    const from = read('seed-version') || 1;
+    if (from >= SEED_VERSION) return;
+    SEED_STEPS.filter((st) => st.version > from).forEach((st) => {
+      const current = read(st.key);
+      if (!Array.isArray(current)) return; // not seeded yet: the fresh seed already has it
+      const seed = JSON.parse(JSON.stringify(SEEDS[st.key]()));
+      let next = current;
+      if (st.refresh) next = next.map((x) => (st.refresh.includes(x.id) && seed.find((y) => y.id === x.id)) || x);
+      if (st.add) { const have = new Set(next.map((x) => x.id)); next = seed.filter((x) => st.add.includes(x.id) && !have.has(x.id)).concat(next); }
+      write(st.key, next);
     });
     write('seed-version', SEED_VERSION);
   }
