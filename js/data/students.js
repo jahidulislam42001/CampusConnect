@@ -39,7 +39,7 @@
       collaborations: []
     },
     {
-      id: 'stu-uiu-02', name: 'Jahidul Islam', studentId: '011221001', email: 'jahidulislam42001@gmail.com', password: 'campus123',
+      id: 'stu-uiu-02', name: 'Jahidul Islam', studentId: '0112230654', email: 'jahidulislam42001@gmail.com', password: 'campus123',
       university: 'United International University', department: 'Computer Science & Engineering', academicYear: '4th year',
       bio: 'Frontend developer and AI learner from Bangladesh. Creator of CampusConnect.',
       about: 'I am doing my BSc in Computer Science & Engineering at United International University. I am a frontend developer and AI learner, and I enjoy figuring out how things really work. In 2025 I completed Complete Legal Aid, and I am learning React, Node.js, Express.js and SQL. Ask me about GitHub, Linux and APIs. I built CampusConnect so students can find teammates by what they can do, not by who they already know, and I am looking for collaborators on full-stack and AI projects.',
@@ -51,7 +51,12 @@
         { id: 'pf-uiu-03', title: 'CampusConnect', description: 'Student freelancing, project collaboration and talent discovery platform with light and dark themes.', tech: ['HTML', 'CSS', 'JavaScript'], category: 'web', github: 'https://github.com/jahidulislam42001/CampusConnect', demo: 'https://campusconnect-rho-eight.vercel.app' },
         { id: 'pf-uiu-06', title: 'Complete Legal Aid', description: 'A legal aid platform. Completed in 2025.', tech: ['React', 'Node.js', 'Express', 'SQL'], category: 'web', github: '', demo: '' }
       ],
-      experience: [], achievements: [],
+      experience: [],
+      achievements: [
+        { id: 'ac-uiu-05', title: 'Champion, System Analysis & Design Lab', year: 'Summer 2025', detail: 'UIU CSE Project Show. Won after three earlier attempts in different trimesters.',
+          photos: ['assets/achievements/sad-champion-certificate.jpg', 'assets/achievements/sad-champion-crest.jpg', 'assets/achievements/sad-champion-campus.jpg'],
+          link: 'https://www.linkedin.com/posts/jahidul-islam-097949378_after-three-consecutive-failures-in-different-activity-7434459774513061889-YJma' }
+      ],
       collaborations: [
         { title: 'CampusConnect', role: 'Founder and developer', year: '2026', status: 'active' },
         { title: 'Complete Legal Aid', role: 'Developer', year: '2025', status: 'completed' }
