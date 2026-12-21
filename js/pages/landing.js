@@ -8,11 +8,9 @@
   CC.pages = CC.pages || {};
 
   /* ---------------------------------------------------------- Hero board
-     A glass "Open projects" panel with a floating seat-fill card, a person
-     chip whose activity line cycles, and glowing glyphs that drift around
-     it. Rows light up one after another as if new applications arrive.   */
+     A glass "Open projects" panel with a floating seat-fill card and
+     glowing glyphs that drift around it. Rows light up one after another as if new applications arrive.   */
   function heroBoard(el) {
-    const S = (id) => CC.api.students.getSync(id);
     const ROWS = [
       ['p-01', 'Pathshala AI: adaptive practice', 'Personal project', 'open'],
       ['p-02', 'Bangla Sign Language dataset', 'Research', 'open'],
@@ -20,7 +18,6 @@
       ['p-04', 'Dhaka flood early-warning dashboard', 'Academic project', 'open'],
       ['p-05', 'Brand identity for a campus café', 'Freelance gig', 'open']
     ].map((r) => { const p = CC.api.projects && CC.store.get('projects').find((x) => x.id === r[0]); const cat = p && CC.data.CATEGORIES.find((c) => c.id === p.category); return { title: p ? p.title : r[1], type: p ? (CC.data.PROJECT_TYPES.find((t) => t.id === p.projectType) || {}).name || r[2] : r[2], icon: cat ? cat.icon : 'folder', state: r[3] }; });
-    const labiba = S('stu-11');
     el.innerHTML =
       '<span class="hboard__glyph hboard__glyph--a" aria-hidden="true">&lt;/&gt;</span>' +
       '<span class="hboard__glyph hboard__glyph--b" aria-hidden="true">∑</span>' +
@@ -32,23 +29,18 @@
         '<ul class="hboard__rows" role="list">' + ROWS.map((r) =>
           '<li class="hboard__row"><span class="hboard__icon' + (r.state === 'soon' ? ' is-warn' : '') + '">' + CC.icon(r.icon, { size: 16 }) + '</span>' +
           '<span class="hboard__text"><strong>' + U.esc(r.title.split(':')[0]) + '</strong><span>' + U.esc(r.type) + '</span></span><i class="dot ' + (r.state === 'soon' ? 'dot--warn' : 'dot--ok') + '"></i></li>').join('') +
-        '</ul></div>' +
-      '<div class="hboard__person">' + CC.ui.avatar(labiba, 'md') + '<span><strong>' + U.esc(labiba.name) + '</strong><span data-person-line>Joined Pathshala AI</span></span></div>';
+        '</ul></div>';
 
     // seat meter counts up once
     const pct = el.querySelector('[data-seat-pct]'); const bar = el.querySelector('[data-seat-bar]');
     setTimeout(() => { U.countUp(pct, 79, 1400); bar.style.width = '79%'; }, U.reducedMotion() ? 0 : 700);
     if (U.reducedMotion()) return;
 
-    // rows light up in turn; the person chip's line changes with them
-    const rows = U.qsa('.hboard__row', el); const line = el.querySelector('[data-person-line]');
-    const short = (t) => t.split(':')[0].split(' ').slice(0, 3).join(' ');
-    const VERBS = ['Joined', 'Applied to', 'Bookmarked', 'Was invited to', 'Messaged the owner of'];
-    const LINES = ROWS.map((r, k) => VERBS[k] + ' ' + short(r.title));
+    // rows light up in turn
+    const rows = U.qsa('.hboard__row', el);
     let i = 0, timer;
     function step() {
       rows.forEach((r, k) => r.classList.toggle('is-live', k === i));
-      line.style.opacity = 0; setTimeout(() => { line.textContent = LINES[i]; line.style.opacity = 1; }, 200);
       i = (i + 1) % rows.length; timer = setTimeout(step, 2600);
     }
     timer = setTimeout(step, 1400);
