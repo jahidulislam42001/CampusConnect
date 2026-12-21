@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" class="is-booting">
+<head>
+  <meta charset="utf-8">
+  <script>/* Theme before first paint: saved choice, else system preference */try{var t=localStorage.getItem("cc:theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My team · CampusConnect</title>
+  <meta name="description" content="Team members, roles, milestones and activity.">
+  <meta name="theme-color" content="#051a19" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/pages/app.css">
+  <link rel="stylesheet" href="css/pages/manage.css">
+  <script src="js/boot.js" data-page="team" defer></script>
+</head>
+<body>
+  <noscript><p style="padding:1rem;background:#f5a524;color:#1d1304">CampusConnect needs JavaScript turned on to run this demo.</p></noscript>
+  <div id="app-root" data-page="team" data-shell="app">
+    <main id="main" tabindex="-1">
+      <div class="loading-block" role="status"><span class="spinner"></span><span>Loading…</span></div>
+    </main>
+  </div>
+</body>
+</html>

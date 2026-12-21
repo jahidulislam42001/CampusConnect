@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" class="is-booting">
+<head>
+  <meta charset="utf-8">
+  <script>/* Theme before first paint: saved choice, else system preference */try{var t=localStorage.getItem("cc:theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up · CampusConnect</title>
+  <meta name="description" content="Create your CampusConnect student account.">
+  <meta name="theme-color" content="#051a19" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/pages/auth.css">
+  <script src="js/boot.js" data-page="register" defer></script>
+</head>
+<body>
+  <noscript><p style="padding:1rem;background:#f5a524;color:#1d1304">CampusConnect needs JavaScript turned on to run this demo.</p></noscript>
+  <div id="app-root" data-page="register" data-shell="bare" data-guest>
+    <main id="main" class="auth" tabindex="-1">
+      <div class="auth__panel">
+        <div class="auth__top"><span data-brand></span><p class="text-sm text-secondary">Already a member? <a href="login.html">Log in</a></p></div>
+        <div class="auth__form-wrap">
+          <h1 class="auth__title">Create your student account</h1>
+          <p class="auth__sub">Use your university email so other students know you’re one of them.</p>
+          <form class="auth__form" data-register novalidate>
+            <div class="auth__error" role="alert" data-form-error><i data-icon="circle-alert" data-size="18"></i><span></span></div>
+            <div data-fields></div>
+            <button class="btn btn--primary btn--lg btn--block" type="submit">Create account</button>
+            <p class="auth__alt">Already have an account? <a href="login.html">Log in</a></p>
+          </form>
+        </div>
+        <p class="auth__foot">Demo only: your account is saved in this browser and nothing is sent to a server.</p>
+      </div>
+      <aside class="auth__stage" aria-hidden="true">
+        <div class="lanyard-hang">
+          <div class="lanyard-hang__strap"></div>
+          <div class="lanyard-hang__clip"></div>
+          <article class="id-card auth-card" data-auth-card>
+            <div class="id-card__issuer"><span>CampusConnect</span><span data-bind="university" data-empty="Your university">Your university</span></div>
+            <div class="id-card__body">
+              <div class="id-card__photo" data-bind-photo>?</div>
+              <div><p class="id-card__name" data-bind="name" data-empty="Your name">Your name</p>
+                <dl class="id-card__meta"><div><dt>Dept </dt><dd data-bind="department" data-empty="—">—</dd></div><div><dt>Year </dt><dd data-bind="academicYear" data-empty="—">—</dd></div><div><dt>ID </dt><dd class="tabular" data-bind="studentId" data-empty="—">—</dd></div></dl>
+              </div>
+            </div>
+            <div class="auth-card__sig"><span>Valid student</span><strong data-bind="sig" data-empty="signature">signature</strong></div>
+            <div class="id-card__strip"></div>
+            <span class="auth-card__stamp">VERIFIED</span>
+          </article>
+        </div>
+        <div class="auth__caption"><blockquote class="auth__quote">“I found my thesis partner and two freelance clients in one semester.”<cite>Mehjabin, Economics, East West University</cite></blockquote></div>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>

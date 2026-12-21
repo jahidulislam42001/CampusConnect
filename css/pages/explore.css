@@ -1,0 +1,38 @@
+/* ==========================================================================
+   Explore projects + Discover students (directory pages)
+   ========================================================================== */
+
+.dir-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); align-items: end; margin-bottom: var(--space-6); }
+.dir-head__title { font-size: clamp(2.5rem, 1.8rem + 2.6vw, 4.25rem); line-height: 0.95; }
+.dir-head__sub { margin-top: var(--space-3); color: var(--color-text-secondary); max-width: 58ch; }
+.dir-head__count { text-align: right; }
+.dir-head__count strong { display: block; font-family: var(--font-display); letter-spacing: -0.02em; font-weight: var(--fw-bold); font-size: 2.98rem; line-height: 1; color: var(--color-accent); font-variant-numeric: tabular-nums; }
+.dir-head__count span { font-size: var(--fs-small); color: var(--color-text-secondary); }
+@media (max-width: 640px) { .dir-head { grid-template-columns: 1fr; } .dir-head__count { text-align: left; } }
+
+.dir-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: var(--space-3); align-items: center; margin-bottom: var(--space-4); }
+.dir-bar .searchbar input { min-height: 52px; font-size: var(--fs-body-lg); }
+.dir-bar .select { min-height: 52px; border-radius: var(--radius-pill); min-width: 200px; }
+.view-toggle { display: inline-flex; padding: 3px; border: var(--border-strong); border-radius: var(--radius-pill); }
+.view-toggle button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--color-text-muted); transition: var(--transition-colors); }
+.view-toggle button[aria-pressed="true"] { background: var(--color-surface-hover); color: var(--color-text); }
+@media (max-width: 1100px) { .dir-bar { grid-template-columns: minmax(0, 1fr) auto auto; } .dir-bar .view-toggle { display: none; } }
+@media (max-width: 640px) {
+  .dir-bar { grid-template-columns: 1fr auto; }
+  .dir-bar .searchbar { grid-column: 1 / -1; }
+  .dir-bar .select { min-width: 0; width: 100%; }
+}
+
+.type-chips { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-2); margin-bottom: var(--space-6); scrollbar-width: none; }
+.type-chips::-webkit-scrollbar { display: none; }
+
+.skill-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill-filter .tag { cursor: pointer; }
+
+.results { min-height: 400px; }
+.results.is-list { display: grid; gap: var(--space-3); }
+.results-foot { margin-top: var(--space-7); }
+.results.is-loading { opacity: 0.5; transition: opacity var(--dur-fast); }
+
+/* Students page: availability legend + compact filter row */
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-4); font-size: var(--fs-caption); color: var(--color-text-muted); }

@@ -1,0 +1,30 @@
+/**
+ * Script loader. Each HTML page includes only this file:
+ *   <script src="js/boot.js" data-page="explore"></script>
+ * It loads shared scripts in order, then the page script, then the bootstrap.
+ * Classic scripts are used (not ES modules) so the site also works when
+ * index.html is opened straight from disk.
+ */
+(function () {
+  'use strict';
+  var me = document.currentScript;
+  var base = me.src.replace(/boot\.js(\?.*)?$/, '');
+  var page = me.dataset.page;
+  var files = [
+    'core/icons.js', 'core/utils.js',
+    'data/constants.js', 'data/students.js', 'data/projects.js', 'data/activity.js',
+    'services/store.js', 'services/api.js',
+    'components/avatar.js', 'components/feedback.js', 'components/controls.js', 'components/forms.js', 'components/cards.js', 'components/shell.js',
+    'core/motion.js', 'core/theme.js', 'core/background.js'
+  ];
+  // pages that share one script
+  var SHARED = { register: 'auth', login: 'auth', forgot: 'auth' };
+  if (page) files.push('pages/' + (SHARED[page] || page) + '.js');
+  files.push('core/app.js');
+  files.forEach(function (f) {
+    var s = document.createElement('script');
+    s.src = base + f; s.async = false;
+    s.onerror = function () { console.error('[boot] failed to load ' + f); document.documentElement.classList.remove('is-booting'); };
+    document.head.appendChild(s);
+  });
+})();

@@ -1,0 +1,159 @@
+/**
+ * Authentication pages: register, login, forgot password.
+ * All three are front-end simulations backed by CC.api.auth.
+ */
+(function (CC) {
+  'use strict';
+  const U = CC.utils;
+  const D = CC.data;
+  const ui = CC.ui;
+  CC.pages = CC.pages || {};
+
+  function showFormError(form, msg) {
+    const box = form.querySelector('[data-form-error]');
+    box.querySelector('span').textContent = msg;
+    box.classList.remove('is-shown'); void box.offsetWidth; box.classList.add('is-shown');
+  }
+  function hideFormError(form) { const b = form.querySelector('[data-form-error]'); if (b) b.classList.remove('is-shown'); }
+
+  /** Keep the ID card on the stage in sync with the form. */
+  function bindCard(form) {
+    const card = document.querySelector('[data-auth-card]'); if (!card) return () => {};
+    function set(key, value) {
+      U.qsa('[data-bind="' + key + '"]', card).forEach((el) => {
+        const v = (value || '').trim();
+        el.textContent = v || el.dataset.empty; el.classList.toggle('is-placeholder', !v);
+      });
+    }
+    function update() {
+      const f = new FormData(form);
+      const name = f.get('name') || '';
+      set('name', name); set('sig', name.split(' ')[0]);
+      set('university', (f.get('university') || '').replace('University', 'Univ.'));
+      set('department', f.get('department')); set('academicYear', f.get('academicYear')); set('studentId', f.get('studentId'));
+      const photo = card.querySelector('[data-bind-photo]');
+      photo.textContent = name.trim() ? U.initials(name) : '?';
+      photo.setAttribute('style', name.trim() ? CC.ui.avatarStyle(name) : '');
+    }
+    form.addEventListener('input', update); form.addEventListener('change', update); update();
+    return update;
+  }
+
+  function brand(main) {
+    const b = main.querySelector("[data-brand]"); if (b) b.outerHTML = CC.shell.brand();
+    const top = main.querySelector(".auth__top p"); if (top && !main.querySelector("[data-theme-toggle]")) top.insertAdjacentHTML("afterend", CC.theme.button("theme-toggle--icon"));
+  }
+
+  /* ------------------------------------------------------------- Register */
+  CC.pages.register = function (main) {
+    brand(main);
+    const form = main.querySelector('[data-register]');
+    form.querySelector('[data-fields]').outerHTML =
+      ui.field({ id: 'name', label: 'Full name', required: true, placeholder: 'e.g. Nafisa Rahman', autocomplete: 'name', attrs: ' minlength="3" data-msg-minlength="Enter your full name."' }) +
+      '<div class="auth__row">' +
+        ui.field({ id: 'studentId', label: 'Student ID', required: true, placeholder: 'e.g. 21101347', attrs: ' data-pattern="^[A-Za-z0-9-]{5,16}$" data-msg-pattern="Student IDs are 5–16 letters, numbers or dashes."' }) +
+        ui.field({ id: 'academicYear', label: 'Academic year', type: 'select', required: true, placeholder: 'Select year', options: D.ACADEMIC_YEARS }) +
+      '</div>' +
+      ui.field({ id: 'university', label: 'University', type: 'select', required: true, placeholder: 'Select your university', options: D.UNIVERSITIES }) +
+      ui.field({ id: 'department', label: 'Department', type: 'select', required: true, placeholder: 'Select your department', options: D.DEPARTMENTS }) +
+      '<p class="auth__section-label">Sign-in details</p>' +
+      ui.field({ id: 'email', label: 'University email', type: 'email', required: true, placeholder: 'you@university.edu', autocomplete: 'email', hint: 'Must end in .edu or .ac.bd, for example name@g.bracu.ac.bd', attrs: ' data-uni-email' }) +
+      '<div class="field"><label class="field__label" for="password"><span>Password<span class="req" aria-hidden="true">*</span></span></label>' +
+        '<div class="input-group"><input class="input" id="password" name="password" type="password" required autocomplete="new-password" minlength="8" data-strong placeholder="At least 8 characters">' +
+        '<button type="button" class="input-group__action" data-toggle-password="password" aria-label="Show password" aria-pressed="false">' + CC.icon('eye', { size: 18 }) + '</button></div>' +
+        ui.strengthMeter() +
+        '<p class="field__error" id="password-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>' +
+      ui.field({ id: 'confirm', label: 'Confirm password', type: 'password', required: true, autocomplete: 'new-password', attrs: ' data-match="password"', placeholder: 'Type it again' }) +
+      '<div class="field"><label class="check"><input type="checkbox" name="terms" id="terms" required data-msg-required="Please accept the terms to create your account."><span>I agree to the <a href="#" data-terms>terms and community guidelines</a>, and confirm I’m a current university student.</span></label>' +
+        '<p class="field__error" id="terms-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>';
+
+    ui.bindStrength(form.querySelector('#password'), form.querySelector('.strength'));
+    bindCard(form);
+    form.querySelector('[data-terms]').addEventListener('click', (e) => {
+      e.preventDefault();
+      ui.modal({
+        title: 'Terms and community guidelines', size: 'lg',
+        body: '<div class="stack text-secondary" style="--stack-gap:var(--space-4)"><p>CampusConnect is a student community. By joining you agree to:</p><ul style="padding-left:1.2em;display:grid;gap:var(--space-2)"><li>Use your real name and a university email you control.</li><li>Describe projects honestly, including whether they are paid.</li><li>Credit collaborators fairly when you showcase shared work.</li><li>Keep messages respectful; harassment leads to removal.</li><li>Agree payment terms directly with other students. CampusConnect does not process payments.</li></ul><p class="caption">This is placeholder text for the front-end demo.</p></div>',
+        footer: '<button type="button" class="btn btn--primary" data-accept>I agree</button>',
+        onOpen: (root, m) => root.querySelector('[data-accept]').addEventListener('click', () => { const t = form.querySelector('#terms'); t.checked = true; ui.validateField(t); m.close(); })
+      });
+    });
+
+    ui.bindForm(form, (data) => {
+      hideFormError(form);
+      const btn = form.querySelector('[type="submit"]');
+      const payload = Object.fromEntries(data.entries());
+      ui.busy(btn, CC.api.auth.register(payload)).then((user) => {
+        const card = document.querySelector('[data-auth-card]'); if (card) card.classList.add('is-verified');
+        ui.toast('Account created', 'Welcome to CampusConnect, ' + user.name.split(' ')[0] + '.');
+        setTimeout(() => { location.href = 'dashboard.html?welcome=1'; }, 900);
+      }).catch((err) => showFormError(form, err.message));
+    });
+  };
+
+  /* ---------------------------------------------------------------- Login */
+  CC.pages.login = function (main) {
+    brand(main);
+    const form = main.querySelector('[data-login]');
+    form.querySelector('[data-fields]').outerHTML =
+      ui.field({ id: 'email', label: 'University email', type: 'email', required: true, placeholder: 'you@university.edu', autocomplete: 'username' }) +
+      ui.field({ id: 'password', label: 'Password', type: 'password', required: true, autocomplete: 'current-password', placeholder: 'Your password' });
+
+    // The stage card shows the demo student once their email is typed
+    const card = document.querySelector('[data-auth-card]');
+    function preview() {
+      const email = form.querySelector('#email').value.trim().toLowerCase();
+      const s = CC.store.get('students').find((x) => x.email.toLowerCase() === email);
+      const set = (k, v) => U.qsa('[data-bind="' + k + '"]', card).forEach((el) => { el.textContent = v || el.dataset.empty; el.classList.toggle('is-placeholder', !v); });
+      set('name', s && s.name); set('sig', s && s.name.split(' ')[0]); set('university', s && s.university.replace('University', 'Univ.'));
+      set('department', s && s.department); set('academicYear', s && s.academicYear); set('studentId', s && s.studentId);
+      const photo = card.querySelector('[data-bind-photo]'); photo.textContent = s ? U.initials(s.name) : '?'; photo.setAttribute('style', s ? CC.ui.avatarStyle(s.id) : '');
+    }
+    form.querySelector('#email').addEventListener('input', U.debounce(preview, 150));
+
+    form.querySelector('[data-demo]').addEventListener('click', () => {
+      form.querySelector('#email').value = 'nafisa.rahman@g.bracu.ac.bd';
+      form.querySelector('#password').value = 'campus123';
+      U.qsa('input', form).forEach((i) => { if (i.closest('.field')) ui.validateField(i); });
+      preview(); card.classList.remove('is-flip'); void card.offsetWidth; card.classList.add('is-flip');
+      form.querySelector('[type="submit"]').focus();
+    });
+
+    if (U.param('loggedout')) ui.toast('You’ve logged out', { type: 'info', message: 'See you soon.' });
+    if (U.param('next')) ui.toast.info('Log in to continue', 'That page is only available to signed-in students.');
+
+    ui.bindForm(form, (data) => {
+      hideFormError(form);
+      const btn = form.querySelector('[type="submit"]');
+      ui.busy(btn, CC.api.auth.login(data.get('email'), data.get('password'), !!data.get('remember'))).then(() => {
+        card.classList.add('is-verified');
+        const next = U.param('next');
+        setTimeout(() => { location.href = next && /^[a-z-]+\.html/.test(next) ? next : 'dashboard.html'; }, 600);
+      }).catch((err) => { showFormError(form, err.message); form.querySelector('#password').select(); });
+    });
+  };
+
+  /* ------------------------------------------------------- Forgot password */
+  CC.pages.forgot = function (main) {
+    brand(main);
+    const wrap = main.querySelector('[data-forgot-wrap]');
+    const form = main.querySelector('[data-forgot]');
+    form.querySelector('[data-fields]').outerHTML = ui.field({ id: 'email', label: 'University email', type: 'email', required: true, placeholder: 'you@university.edu', autocomplete: 'email' });
+    ui.bindForm(form, (data) => {
+      const email = data.get('email');
+      ui.busy(form.querySelector('[type="submit"]'), CC.api.auth.requestPasswordReset(email)).then(() => {
+        const env = document.querySelector('[data-envelope]'); if (env) env.classList.add('is-sent');
+        wrap.innerHTML =
+          '<div class="sent" role="status"><span class="sent__icon">' + CC.icon('mail', { size: 28 }) + '</span>' +
+          '<h1 class="auth__title">Check your inbox</h1>' +
+          '<p class="auth__sub">If an account exists for <strong style="color:var(--color-text)">' + U.esc(email) + '</strong>, a reset link is on its way. It expires in 30 minutes.</p>' +
+          '<p class="text-sm text-muted">Nothing there after a few minutes? Check your spam folder or send it again.</p>' +
+          '<div class="cluster" style="--cluster-gap:var(--space-3)"><a class="btn btn--primary" href="login.html">Back to log in</a><button type="button" class="btn btn--secondary" data-resend>Send again</button></div></div>';
+        wrap.querySelector('[data-resend]').addEventListener('click', (e) => {
+          ui.busy(e.currentTarget, CC.api.auth.requestPasswordReset(email)).then(() => ui.toast('Reset link sent again', 'Sent to ' + email + '.'));
+        });
+        wrap.querySelector('h1').setAttribute('tabindex', '-1'); wrap.querySelector('h1').focus();
+      });
+    });
+  };
+})(window.CC = window.CC || {});
