@@ -12,20 +12,31 @@
 
   CC.data.students = [
     {
-      id: 'stu-uiu-01', name: 'Tasmia Binte Sogir', studentId: '0122420001', email: 'tasmia.sogir@mscse.uiu.ac.bd', password: 'campus123',
+      id: 'stu-uiu-01', name: 'Tasmia Binte Sogir', studentId: '0122420001', email: 'tasmia@cse.uiu.ac.bd', password: 'campus123',
       university: 'United International University', department: 'Computer Science & Engineering', academicYear: 'Masters',
-      bio: 'MSc in CSE student researching machine learning for real-world data problems.',
-      about: 'I am doing my MSc in Computer Science & Engineering at United International University. My research interests are machine learning, data mining and natural language processing, with a focus on problems that matter in Bangladesh. I enjoy turning messy datasets into clear findings and I am happy to mentor undergraduates starting their first research project.',
-      skills: ['Python', 'Machine Learning', 'Data Analysis', 'NLP', 'Pandas', 'Academic Writing', 'LaTeX', 'SQL'],
-      interests: ['ai', 'research', 'data'], availability: 'limited', links: { linkedin: 'https://linkedin.com/' },
+      bio: 'MSc in CSE student and Lecturer at UIU. NLP researcher: sarcasm, mental health and LLM reasoning.',
+      about: 'I am a Lecturer in the Department of Computer Science and Engineering at United International University (since July 2025), and I am doing my MSc in CSE at UIU at the same time. Before that I was a Lecturer at Bangladesh University of Business and Technology (BUBT) from August 2023 to July 2025. I completed my B.Sc. in Computer Science and Engineering at the Islamic University of Technology (IUT) in 2023. My research is in natural language processing: computational sarcasm, mental-health signals on social media, and when large language models should abstain from answering. My work has appeared at ACL 2023, NLDB 2024 and ICPR 2026. You can find me in Room 822 B at UIU.',
+      skills: ['NLP', 'Machine Learning', 'Python', 'PyTorch', 'Data Analysis', 'Academic Writing', 'LaTeX', 'Literature Review'],
+      interests: ['ai', 'research', 'data'], availability: 'limited',
+      links: { website: 'https://scholar.google.com/citations?user=iNJCpW4AAAAJ&hl=en&oi=ao' },
       completedProjects: 10, experienceScore: 9, lastActive: ago(1), avatar: 'assets/students/tasmia-binte-sogir.jpg',
       portfolio: [
-        { id: 'pf-uiu-01', title: 'Bangla fake-news detector', description: 'Transformer-based classifier for Bangla news headlines with an annotated dataset.', tech: ['Python', 'Transformers'], category: 'ai', github: 'https://github.com/', demo: '' },
-        { id: 'pf-uiu-02', title: 'Student performance analytics', description: 'Predicts at-risk students from course activity data to help advisers act early.', tech: ['Python', 'scikit-learn', 'Power BI'], category: 'data', github: 'https://github.com/', demo: '' }
+        { id: 'pf-uiu-01', title: 'When Not to Answer', description: 'Evaluating prompts on reasoning models for effective abstention in unanswerable math word problems. ICPR 2026.', tech: ['LLMs', 'Prompting', 'Evaluation'], category: 'ai', github: '', demo: 'https://arxiv.org/abs/2410.13029' },
+        { id: 'pf-uiu-02', title: 'Unveiling Depression on Social Media', description: 'Active learning with human-in-the-loop labelling for mental-health data annotation and analysis. NLDB 2024.', tech: ['NLP', 'Active Learning'], category: 'research', github: '', demo: '' },
+        { id: 'pf-uiu-04', title: 'When Words Fail, Emojis Prevail', description: 'Generating sarcastic utterances with emoji using valence reversal and semantic incongruity. ACL 2023.', tech: ['NLP', 'Text Generation'], category: 'ai', github: '', demo: '' },
+        { id: 'pf-uiu-05', title: 'Computational sarcasm analysis on social media', description: 'A systematic review of sarcasm detection and generation research.', tech: ['Literature Review'], category: 'research', github: '', demo: 'https://arxiv.org/abs/2209.06170' }
       ],
-      experience: [{ id: 'ex-uiu-01', role: 'Graduate Research Student', org: 'United International University', period: '2024 – present', description: 'Machine learning and NLP research for the MSc thesis.' }],
-      achievements: [{ id: 'ac-uiu-01', title: 'MSc in CSE', year: 'In progress', detail: 'United International University.' }],
-      collaborations: [{ title: 'Bangla Sign Language Dataset', role: 'Data analyst', year: '2026', status: 'completed' }]
+      experience: [
+        { id: 'ex-uiu-01', role: 'Lecturer, Dept. of CSE', org: 'United International University', period: 'Jul 2025 – present', description: 'Teaches undergraduate Computer Science and Engineering courses while doing the MSc in CSE.' },
+        { id: 'ex-uiu-02', role: 'Lecturer', org: 'Bangladesh University of Business and Technology (BUBT)', period: 'Aug 2023 – Jul 2025', description: 'Taught undergraduate Computer Science and Engineering courses.' }
+      ],
+      achievements: [
+        { id: 'ac-uiu-01', title: 'Paper at ICPR 2026', year: '2026', detail: 'When Not to Answer: abstention in unanswerable math word problems.' },
+        { id: 'ac-uiu-02', title: 'Paper at NLDB 2024', year: '2024', detail: 'Unveiling Depression on Social Media.' },
+        { id: 'ac-uiu-03', title: 'Paper at ACL 2023', year: '2023', detail: 'When Words Fail, Emojis Prevail (61st Annual Meeting of the ACL).' },
+        { id: 'ac-uiu-04', title: 'B.Sc. in Computer Science and Engineering', year: '2019 – 2023', detail: 'Islamic University of Technology (IUT).' }
+      ],
+      collaborations: []
     },
     {
       id: 'stu-uiu-02', name: 'Jahidul Islam', studentId: '011221001', email: 'jahidul.islam@bscse.uiu.ac.bd', password: 'campus123',
