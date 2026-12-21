@@ -35,9 +35,10 @@
   const SEED_STEPS = [
     { version: 2, key: 'students', add: ['stu-uiu-01', 'stu-uiu-02'] },
     { version: 3, key: 'students', refresh: ['stu-uiu-01'] },
-    { version: 4, key: 'students', refresh: ['stu-uiu-02'] }
+    { version: 4, key: 'students', refresh: ['stu-uiu-02'] },
+    { version: 5, key: 'students', refresh: ['stu-uiu-02'] }
   ];
-  const SEED_VERSION = 4;
+  const SEED_VERSION = 5;
   function upgradeSeeds() {
     const from = read('seed-version') || 1;
     if (from >= SEED_VERSION) return;
