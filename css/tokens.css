@@ -1,0 +1,311 @@
+/* ==========================================================================
+   CampusConnect — Design tokens
+   Every colour, size, space, radius, shadow, duration and layer used on the
+   site is defined here. Component and page styles reference these variables
+   only; do not add raw values elsewhere.
+
+   Two themes share one set of names. <html data-theme="dark|light"> picks
+   the theme (set before first paint by the inline script in each page head,
+   saved in localStorage "cc:theme", defaulting to the system preference).
+
+   Palette scales are named by role, not by hue, so they flip cleanly:
+     --base-1000 … --base-500  grounds and surfaces, deepest → faintest ink
+     --muted-400 … --muted-200 secondary and muted text
+     --fg-50, --fg-100         primary text
+     --amber-*                 warm highlight (warnings, freelance, logo)
+     --teal-*                  brand teal (accent, links, focus)
+     --red-*, --green-*        errors and success
+   ========================================================================== */
+
+:root,
+:root[data-theme="dark"] {
+  /* ---- Base palette: midnight teal ------------------------------------- */
+  --base-1000: #020d0c;
+  --base-950: #031413;
+  --base-900: #051a19;   /* page ground */
+  --base-850: #082523;   /* surface */
+  --base-800: #0b2d2b;   /* raised surface */
+  --base-750: #0f3633;   /* hover / popover */
+  --base-700: #17433f;   /* strong border, tracks */
+  --base-600: #22524d;
+  --base-500: #3f6e69;   /* placeholders, faint ink */
+
+  --muted-400: #7fa39d;  /* muted text */
+  --muted-300: #a9c8c0;  /* secondary text */
+  --muted-200: #cfe6df;
+
+  --fg-50: #ffffff;      /* primary text */
+  --fg-100: #e6f7f1;
+
+  --teal-200: #a7f3d0;   /* mint: primary buttons on dark */
+  --teal-300: #5eead4;
+  --teal-400: #2dd4bf;
+  --teal-500: #14b8a6;
+  --teal-ink: #042f2e;   /* text on mint */
+
+  --amber-300: #f5bd47;
+  --amber-400: #f0a91f;
+  --amber-500: #e69500;  /* logo / warm highlight */
+  --amber-600: #c47f00;
+  --amber-700: #8a5a00;
+  --amber-ink: #1f1400;
+
+  --red-500: #e5484d;
+  --red-400: #f87171;
+  --green-500: #10b981;
+  --green-400: #34d399;
+
+  /* ---- Semantic colours ------------------------------------------------ */
+  --color-bg: var(--base-900);
+  --color-bg-deep: var(--base-950);
+  --color-bg-deepest: var(--base-1000);
+  --color-surface: rgba(8, 37, 35, 0.72);
+  --color-surface-solid: var(--base-850);
+  --color-surface-raised: var(--base-800);
+  --color-surface-hover: var(--base-750);
+  --color-glass: rgba(4, 47, 46, 0.4);
+  --color-input: rgba(2, 13, 12, 0.55);
+  --blur: blur(16px);
+  --color-border: rgba(20, 184, 166, 0.16);
+  --color-border-strong: rgba(20, 184, 166, 0.3);
+  --color-border-accent: rgba(94, 234, 212, 0.5);
+
+  --color-text: var(--fg-50);
+  --color-text-secondary: var(--muted-300);
+  --color-text-muted: var(--muted-400);
+  --color-text-inverse: var(--teal-ink);
+
+  --color-accent: var(--teal-200);
+  --color-accent-hover: #c6f8e1;
+  --color-accent-press: #86e8bf;
+  --color-accent-soft: rgba(94, 234, 212, 0.12);
+  --color-accent-softer: rgba(94, 234, 212, 0.06);
+  --color-accent-text: var(--teal-300);
+  --color-highlight: var(--amber-500);
+
+  --color-success: var(--green-500);
+  --color-success-text: var(--green-400);
+  --color-success-soft: rgba(16, 185, 129, 0.14);
+  --color-danger: var(--red-500);
+  --color-danger-text: var(--red-400);
+  --color-danger-soft: rgba(229, 72, 77, 0.14);
+  --color-danger-border: rgba(229, 72, 77, 0.4);
+  --color-warning: var(--amber-400);
+  --color-warning-text: var(--amber-300);
+  --color-warning-soft: rgba(230, 149, 0, 0.14);
+  --color-info: var(--muted-300);
+  --color-info-soft: rgba(169, 200, 192, 0.12);
+
+  --color-focus: var(--teal-300);
+  --color-overlay: rgba(2, 13, 12, 0.72);
+  --color-selection: rgba(94, 234, 212, 0.3);
+  --color-bar: rgba(5, 26, 25, 0.8);        /* sticky bars: nav, topbar */
+
+  /* Gradient heading text, as on the reference site */
+  --gradient-heading: linear-gradient(90deg, #99f6e4, #ffffff 50%, #a7f3d0);
+  --gradient-brand: linear-gradient(135deg, var(--teal-400), var(--teal-200));
+  --glow-a: rgba(20, 184, 166, 0.22);
+  --glow-b: rgba(16, 185, 129, 0.14);
+  --star: 167, 243, 208;                     /* rgb triplet for the starfield */
+  --orbit: rgba(94, 234, 212, 0.14);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 30px 70px -20px rgba(0, 0, 0, 0.75);
+  --shadow-accent: 0 10px 32px -10px rgba(94, 234, 212, 0.5);
+
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --base-1000: #dde8e4;
+  --base-950: #e8f0ed;
+  --base-900: #f3f7f5;   /* page ground */
+  --base-850: #ffffff;   /* surface */
+  --base-800: #f8fbfa;
+  --base-750: #ecf3f0;
+  --base-700: #d3dede;
+  --base-600: #b6caca;
+  --base-500: #86a19e;
+
+  --muted-400: #5f7c79;
+  --muted-300: #47625f;
+  --muted-200: #2c4644;
+
+  --fg-50: #0d2b29;
+  --fg-100: #1c4543;
+
+  --teal-200: #1c4543;   /* deep teal primary on light */
+  --teal-300: #0f766e;
+  --teal-400: #0d9488;
+  --teal-500: #0f766e;
+  --teal-ink: #ffffff;
+
+  --amber-300: #b45309;
+  --amber-400: #c97a06;
+  --amber-500: #e69500;
+  --amber-600: #b87700;
+  --amber-700: #8a5a00;
+
+  --red-400: #c81e1e;
+  --green-500: #059669;
+  --green-400: #047857;
+
+  --color-surface: rgba(255, 255, 255, 0.82);
+  --color-glass: rgba(255, 255, 255, 0.7);
+  --color-input: #ffffff;
+  --color-border: rgba(13, 43, 41, 0.1);
+  --color-border-strong: rgba(13, 43, 41, 0.18);
+  --color-border-accent: rgba(15, 118, 110, 0.45);
+
+  --color-accent-hover: #23605c;
+  --color-accent-press: #143533;
+  --color-accent-soft: rgba(15, 118, 110, 0.1);
+  --color-accent-softer: rgba(15, 118, 110, 0.05);
+
+  --color-success-soft: rgba(5, 150, 105, 0.1);
+  --color-danger-soft: rgba(200, 30, 30, 0.08);
+  --color-danger-border: rgba(200, 30, 30, 0.35);
+  --color-warning-soft: rgba(230, 149, 0, 0.12);
+  --color-info-soft: rgba(13, 43, 41, 0.06);
+
+  --color-overlay: rgba(13, 43, 41, 0.4);
+  --color-selection: rgba(15, 118, 110, 0.2);
+  --color-bar: rgba(243, 247, 245, 0.82);
+
+  --gradient-heading: linear-gradient(90deg, #0d2b29, #0f766e 55%, #0d9488);
+  --glow-a: rgba(45, 212, 191, 0.18);
+  --glow-b: rgba(230, 149, 0, 0.08);
+  --star: 15, 118, 110;
+  --orbit: rgba(15, 118, 110, 0.12);
+
+  --shadow-sm: 0 1px 2px rgba(13, 43, 41, 0.06);
+  --shadow-md: 0 10px 30px -12px rgba(13, 43, 41, 0.18);
+  --shadow-lg: 0 30px 70px -20px rgba(13, 43, 41, 0.28);
+  --shadow-accent: 0 10px 28px -10px rgba(15, 118, 110, 0.45);
+
+  color-scheme: light;
+}
+
+:root {
+  /* ---- Typography: Inter throughout, bold and tight for headings -------- */
+  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --fs-caption: 0.75rem;     /* 12 */
+  --fs-small: 0.8125rem;     /* 13 */
+  --fs-body: 0.9375rem;      /* 15 */
+  --fs-body-lg: 1.125rem;    /* 18 */
+  --fs-h6: 1rem;             /* 16 */
+  --fs-h5: 1.125rem;         /* 18 */
+  --fs-h4: 1.375rem;         /* 22 */
+  --fs-h3: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
+  --fs-h2: clamp(2rem, 1.5rem + 1.8vw, 3rem);
+  --fs-h1: clamp(2.5rem, 1.5rem + 3.4vw, 4.5rem);
+  --fs-display: clamp(2.75rem, 1.5rem + 4.2vw, 4.75rem);
+
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --lh-tight: 1.04;
+  --lh-heading: 1.12;
+  --lh-snug: 1.3;
+  --lh-body: 1.6;
+
+  --ls-display: -0.025em;
+  --ls-heading: -0.02em;
+  --ls-normal: 0;
+  --ls-label: 0.01em;
+  --ls-wide: 0.08em;
+
+  /* ---- Spacing (4px base) ---------------------------------------------- */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 2.5rem;
+  --space-9: 3rem;
+  --space-10: 4rem;
+  --space-11: 5rem;
+  --space-12: 6.5rem;
+  --space-13: 8.5rem;
+
+  --section-space: clamp(var(--space-10), 8vw, var(--space-13));
+
+  /* ---- Radius: soft, 24px cards as on the reference site --------------- */
+  --radius-none: 0;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+
+  /* ---- Borders --------------------------------------------------------- */
+  --border-width: 1px;
+  --border-width-strong: 2px;
+  --border: var(--border-width) solid var(--color-border);
+  --border-strong: var(--border-width) solid var(--color-border-strong);
+  --border-accent: var(--border-width) solid var(--color-border-accent);
+
+  --shadow-inset: inset 0 0 0 1px var(--color-border);
+
+  /* ---- Motion ---------------------------------------------------------- */
+  --dur-instant: 80ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --dur-slower: 700ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-colors: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+
+  /* ---- Layers ---------------------------------------------------------- */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sidebar: 300;
+  --z-overlay: 400;
+  --z-modal: 500;
+  --z-toast: 600;
+
+  /* ---- Layout ---------------------------------------------------------- */
+  --container-max: 1280px;
+  --container-wide: 1440px;
+  --container-narrow: 760px;
+  --container-text: 64ch;
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
+
+  --header-height: 72px;
+  --app-topbar-height: 64px;
+  --sidebar-width: 248px;
+  --sidebar-collapsed: 76px;
+  --filter-panel-width: 272px;
+
+  /* Breakpoints (reference only — CSS variables cannot be used in @media):
+     --bp-sm: 560px; --bp-md: 860px; --bp-lg: 1100px; --bp-xl: 1360px */
+  --bp-sm: 560px;
+  --bp-md: 860px;
+  --bp-lg: 1100px;
+  --bp-xl: 1360px;
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-slower: 0ms;
+  }
+}
