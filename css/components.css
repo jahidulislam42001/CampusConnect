@@ -578,3 +578,25 @@ body.has-modal { overflow: hidden; }
 .art-svg .f-a9b6ca { fill: var(--muted-300); } .art-svg .s-a9b6ca { stroke: var(--muted-300); }
 .art-svg .f-f5a524 { fill: var(--art-accent); } .art-svg .s-f5a524 { stroke: var(--art-accent); }
 .art-svg .f-f7f2e8 { fill: var(--fg-50); } .art-svg .s-f7f2e8 { stroke: var(--fg-50); }
+
+
+/* ---- Cursor spotlight ----------------------------------------------------
+   --mx/--my are set by CC.motion.spotlight(). A soft light follows the cursor
+   inside the card and the edge brightens near it. */
+.project-card, .id-card, .cat-card, .stat-tile, .compare__card { --mx: 50%; --my: 0%; position: relative; }
+.project-card::after, .id-card::after, .cat-card::after, .stat-tile::after, .compare__card::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(360px circle at var(--mx) var(--my), var(--spot-fill), transparent 62%);
+  opacity: 0; transition: opacity var(--dur-slow) var(--ease-out);
+}
+/* bright rim: same gradient, painted only in a 1px border ring */
+.project-card::after, .id-card::after, .cat-card::after, .stat-tile::after, .compare__card::after {
+  background:
+    radial-gradient(360px circle at var(--mx) var(--my), var(--spot-fill), transparent 62%) padding-box,
+    radial-gradient(260px circle at var(--mx) var(--my), var(--spot-rim), transparent 70%) border-box;
+  border: 1px solid transparent;
+}
+.project-card:hover::after, .id-card:hover::after, .cat-card:hover::after, .stat-tile:hover::after, .compare__card:hover::after { opacity: 1; }
+:root, :root[data-theme="dark"] { --spot-fill: rgba(167, 243, 208, 0.14); --spot-rim: rgba(167, 243, 208, 0.75); }
+:root[data-theme="light"] { --spot-fill: rgba(20, 184, 166, 0.13); --spot-rim: rgba(13, 148, 136, 0.7); }
+@media (hover: none), (prefers-reduced-motion: reduce) { .project-card::after, .id-card::after, .cat-card::after, .stat-tile::after, .compare__card::after { display: none; } }
