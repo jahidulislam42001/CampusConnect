@@ -4,7 +4,12 @@
 
 CampusConnect is one place where students post projects, find teammates by skill, apply to freelance gigs and research groups, and build a portfolio from the work they finish. Every student can both post and join projects. There are no separate "client" and "freelancer" accounts.
 
-This repository holds the **complete frontend**: 14 pages in plain HTML, CSS and JavaScript, with no framework and no build step. It runs fully in the browser on sample data, and everything you do is saved to `localStorage`. All data access goes through one service file (`js/services/api.js`), so a real backend can be connected without touching the pages.
+This repository holds the whole app:
+
+- **Frontend** (`public/`): 14 pages in plain HTML, CSS and JavaScript, with no framework and no build step.
+- **Backend** (`server/`): a Node.js and Express API with a MongoDB database. It handles accounts, projects, applications, teams, messages and notifications.
+
+Without a database the site still works, as a **demo** that runs on sample data in the visitor's own browser.
 
 ![CampusConnect landing page, dark mode](docs/screenshots/landing-dark.png)
 
@@ -20,7 +25,7 @@ This repository holds the **complete frontend**: 14 pages in plain HTML, CSS and
 
 **Accounts**
 - Sign up with a university email and student details, with live validation and a password-strength meter
-- Log in with "remember me", password reset request, and protected pages that send you to log in
+- Log in with "remember me", change your password, and protected pages that send you to log in
 
 **Find work and people**
 - **Explore Projects:** search, filters (category, skill, type, paid or unpaid, deadline, department), sorting, bookmarks, grid or list view and pagination
@@ -35,7 +40,7 @@ This repository holds the **complete frontend**: 14 pages in plain HTML, CSS and
 **Your activity**
 - **Dashboard:** stats, recommended projects matched to your skills, deadlines, profile completion and quick actions
 - **My Applications:** track pending, accepted, rejected and withdrawn applications
-- **Messages:** one-to-one chat (replies are simulated in the demo)
+- **Messages:** one-to-one chat. New messages appear within about five seconds (replies are simulated in the demo)
 - **Notifications:** read or unread, remove, mark all read, clear
 
 **Profile and settings**
@@ -54,37 +59,71 @@ This repository holds the **complete frontend**: 14 pages in plain HTML, CSS and
 
 ## Getting started
 
-No install is needed. Clone the repo and open `index.html` in your browser:
+You need [Node.js](https://nodejs.org) 20.19 or newer.
 
 ```bash
 git clone https://github.com/jahidulislam42001/CampusConnect.git
 cd CampusConnect
-# open index.html, or serve the folder:
-npx serve .            # or: python3 -m http.server 8080
+npm install
+cp .env.example .env    # then put your MongoDB connection string in .env
+npm start               # http://localhost:3000
 ```
 
-**Demo account:** `nafisa.rahman@g.bracu.ac.bd` / `campus123`
-(the login page also has a "Fill in demo account" button). Every sample student uses the password `campus123`, and you can register your own account too.
+The first start creates the indexes and adds the sample students and projects. Starting again never adds them twice.
 
-To start over, go to Settings → Demo data → Reset demo data, or clear the site's `localStorage`.
+**Just want to look around?** Skip `.env`, or open `public/index.html` in a browser. The site then runs as the demo and saves everything to `localStorage`.
+
+**Demo account:** `nafisa.rahman@g.bracu.ac.bd` / `campus123` (the login page also has a "Fill in demo account" button). It always opens the browser-only demo, on the real site too, so nobody can change real data with a public password.
+
+### Settings
+
+| Variable | Needed | What it does |
+|---|---|---|
+| `MONGODB_URI` | for real accounts | MongoDB connection string |
+| `MONGODB_DB` | no | Database name, when it isn't in the connection string |
+| `SEED_SAMPLES` | no | `false` starts without the sample students and projects |
+| `PORT` | no | Local port, 3000 by default |
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `npm start` / `npm run dev` | Run the site (`dev` restarts when a server file changes) |
+| `npm test` | Run the tests. They need a MongoDB: one is downloaded the first time, or set `TEST_MONGODB_URI` to use your own |
+| `npm run set-password -- <email>` | Set a password for an account, for example when a student forgets theirs |
+| `npm run remove-samples` | Remove the sample students and projects before a real launch |
+
+The last two work on the database in your `.env`.
+
+## Putting it online (Vercel and MongoDB Atlas)
+
+`vercel.json` is ready: Vercel serves `public/` and runs the API as one function from `api/index.js`.
+
+1. In the Vercel dashboard, open the project's **Storage** tab and add **MongoDB Atlas**.
+2. Choose the **Free** plan and the **Mumbai** region, the same region the API runs in.
+3. Connect the new database to this project. Vercel adds `MONGODB_URI` for you.
+4. Redeploy. The next visit fills the empty database and the site switches from demo to real accounts.
 
 ## Tech stack
 
 - HTML5, CSS3 (custom properties, container queries, `:has()`), vanilla JavaScript (ES2020)
 - [Inter](https://fonts.google.com/specimen/Inter) from Google Fonts
 - [Lucide](https://lucide.dev) icons, inlined (ISC licence)
-- No frameworks, no bundler and no dependencies
+- No frontend framework and no bundler
+- Node.js, [Express 5](https://expressjs.com), [MongoDB](https://www.mongodb.com) with [Mongoose](https://mongoosejs.com), and [Zod](https://zod.dev) to check every request
 
 ## Roadmap
 
 - [x] Complete frontend with all 14 pages
 - [x] Light and dark themes with an animated background
-- [ ] Backend API (Node.js, Express and MongoDB) with real authentication
-- [ ] Real-time messaging
-- [ ] Email notifications and password reset emails
-- [ ] Deployment
+- [x] Backend API (Node.js, Express and MongoDB) with real authentication
+- [x] Deployment setup for Vercel
+- [ ] Email: address verification, password reset and notifications
+- [ ] Instant messages over a live connection
 
 ## Pages
+
+All of them are in `public/`.
 
 | File | Page | Who can see it |
 |---|---|---|
@@ -106,28 +145,39 @@ To start over, go to Settings → Demo data → Reset demo data, or clear the si
 ## Folder structure
 
 ```
-css/
-  tokens.css        design tokens: colours, type, spacing, radius, shadows, motion, z-index, breakpoints
-  base.css          reset, typography, layout primitives, keyframes
-  components.css    buttons, inputs, tags, badges, cards, modals, toasts, tables, tabs…
-  layout.css        navbar, footer, sidebar, topbar, app shell
-  pages/*.css       styles used by one page or one group of pages
-js/
-  boot.js           loads the scripts in order, then the page script
-  core/             utils, icons (Lucide, inlined), motion, app bootstrap and route guard
-  data/             sample data only: constants, students, projects, activity
-  services/
-    store.js        localStorage wrapper (prefix "cc:v1:") and session
-    api.js          the service layer every page talks to — swap this for real HTTP calls
-  components/       reusable UI: shell (navbar/sidebar/topbar/footer), cards, forms,
-                    controls (dropdowns, tabs, search, filters, pagination), feedback
-                    (modal, toast, confirm, empty state, skeletons), avatar/artwork
-  pages/            one script per page
-assets/img/         favicon
+public/               the site, served as it is
+  css/
+    tokens.css        design tokens: colours, type, spacing, radius, shadows, motion, z-index, breakpoints
+    base.css          reset, typography, layout primitives, keyframes
+    components.css    buttons, inputs, tags, badges, cards, modals, toasts, tables, tabs…
+    layout.css        navbar, footer, sidebar, topbar, app shell
+    pages/*.css       styles used by one page or one group of pages
+  js/
+    boot.js           loads the scripts in order, then the page script
+    core/             utils, icons (Lucide, inlined), motion, app bootstrap and route guard
+    data/             sample data only: constants, students, projects, activity
+    services/
+      connect.js      asks the server who is signed in and picks server or demo
+      server-api.js   CC.api on top of the real API
+      api.js          the same CC.api for the demo, on localStorage
+      store.js        localStorage wrapper (prefix "cc:v1:") for the demo
+    components/       reusable UI: shell (navbar/sidebar/topbar/footer), cards, forms,
+                      controls (dropdowns, tabs, search, filters, pagination), feedback
+                      (modal, toast, confirm, empty state, skeletons), avatar/artwork
+    pages/            one script per page
+  assets/img/         favicon
+server/
+  index.js            local start; api/index.js is the same app on Vercel
+  app.js              Express app: security checks, routes, errors
+  db.js, models.js    connection, first-time setup, Mongoose models and indexes
+  routes/             auth, students, projects, applications, inbox, site
+  lib/                passwords, sessions, rate limits, validation, search, what each reader may see
+  scripts/            set-password, remove-samples
+test/                 API tests and frontend checks
 ```
 
 Each HTML page is a thin shell. `<div id="app-root" data-shell="…">` tells
-`core/app.js` which frame to draw: `public` (navbar + footer), `app`
+`public/js/core/app.js` which frame to draw: `public` (navbar + footer), `app`
 (sidebar + top bar, login required), `auto` (app frame when signed in,
 public frame otherwise) or `bare` (auth pages).
 
@@ -142,54 +192,54 @@ animated background.
   by a small inline script in each page head (saved choice in
   `localStorage["cc:theme"]`, otherwise the system setting). Toggles live in
   the navbar, app top bar, auth pages and Settings → Appearance
-  (`js/core/theme.js`).
-- **Tokens:** `css/tokens.css` defines both palettes under the same names.
+  (`public/js/core/theme.js`).
+- **Tokens:** `public/css/tokens.css` defines both palettes under the same names.
   Scales are named by role (`--base-*` grounds, `--muted-*` and `--fg-*`
   text, `--teal-*`, `--amber-*`, `--red-*`, `--green-*`) so every rule works
   in both themes. Change a token there and it updates everywhere.
 - **Type:** Inter only. Headings bold with tight tracking.
-- **Background animation:** `js/core/background.js` adds a fixed canvas
+- **Background animation:** `public/js/core/background.js` adds a fixed canvas
   starfield (drifting, twinkling), two slowly turning orbit rings and two
   drifting glows. It pauses when the tab is hidden and stays still when the
   system asks for reduced motion.
 - **Generated artwork** (project thumbnails, profile banners) re-colours
   with the theme: SVG colours are mapped to CSS classes in
-  `css/components.css`.
+  `public/css/components.css`.
 - Breakpoints: 560, 860, 1100, 1360px. Tested at 390, 820 and 1440px wide in
   both themes with no horizontal scrolling.
 
-## Connecting a backend
+## The API
 
-Pages never touch `localStorage` or the sample data directly. They only call
-`CC.api.*`, and every method returns a Promise (with a short simulated
-delay), so replacing the body of each method with a `fetch()` call is
-enough. Each group in `js/services/api.js` has a `BACKEND:` comment with
-a suggested endpoint. In short:
+Every page talks to `CC.api`. On load, `public/js/services/connect.js` asks `/api/bootstrap` who is signed in:
 
-| Area | Methods | Suggested endpoints |
-|---|---|---|
-| Auth | `login`, `register`, `logout`, `requestPasswordReset`, `changePassword` | `POST /api/auth/*` |
-| Students | `list(filters)`, `get(id)`, `update(id, patch)` | `GET/PATCH /api/students` |
-| Projects | `list(filters)`, `get`, `create`, `update`, `remove`, `toggleBookmark`, `addMember`, `removeMember`, `assignRole`, `invite`, milestones | `/api/projects`, `/api/projects/:id/members`, `/api/bookmarks` |
-| Applications | `mine`, `forProject`, `create`, `setStatus`, `withdraw` | `/api/applications` |
-| Notifications | `list`, `markRead`, `markAllRead`, `remove`, `clear` | `/api/notifications` |
-| Messages | `conversations`, `thread`, `send` | `/api/conversations`, `/api/messages` (use a WebSocket for live delivery) |
-| Settings | `get`, `save` | `/api/settings` |
+- The server answers: pages use the real API.
+- There is no server, or no database is set up: pages use the demo.
+- The database is set up but can't be reached: visitors see a "try again" screen, never the demo.
 
-The data shapes (Student, Project, Application, Notification, Message)
-follow the spec and can be read off the sample files in `js/data/`.
+| Area | Endpoints (all under `/api`) |
+|---|---|
+| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset` |
+| Students | `GET /students`, `GET` and `PATCH /students/:id`, `GET /students/:id/projects` |
+| Projects | `GET` and `POST /projects`, `GET`, `PATCH` and `DELETE /projects/:id`, `GET /projects/mine`, `/featured`, `/recommended`, `/bookmarks`, `PUT` and `DELETE /projects/:id/bookmark` |
+| Teams | `/projects/:id/members/:studentId`, `/invitations`, `/milestones`, `/activity` |
+| Applications | `GET` and `POST /projects/:id/applications`, `GET /applications`, `PATCH /applications/:id` |
+| Messages | `GET /conversations`, `GET` and `POST /conversations/:partnerId/messages`, `POST /conversations/:partnerId/read` |
+| Notifications | `GET` and `DELETE /notifications`, `PATCH` and `DELETE /notifications/:id`, `POST /notifications/read-all` |
+| Site | `GET /bootstrap`, `GET /stats`, `GET` and `PATCH /settings`, `GET /images/:id`, `GET /health` |
 
-## What is simulated
+Errors come back as `{ "error": { "code": "…", "message": "…" } }` with a matching HTTP status.
 
-These are clearly fake and need real implementations on the backend:
+### Security
 
-- Login, registration and sessions (passwords are stored in plain text in
-  `localStorage` — demo only).
-- Password reset emails (nothing is sent).
-- Simulated replies in Messages and the typing indicator.
-- Profile photo upload (stored as a data URL in `localStorage`, max 2 MB).
-- Platform statistics on the landing page, applicant counts and match scores.
-- Team invitations (they create a notification for the invited student only
-  inside this browser).
+- Passwords are hashed with scrypt. Logins are random tokens in an `httpOnly` cookie, and the database keeps only a hash of each.
+- The server checks every request itself: who is signed in, who owns the project, and what the fields contain.
+- Repeated logins and sign-ups are rate limited, and changes are only accepted from the site's own pages.
+- Email addresses and private profiles are left out of what other students receive.
 
-No payments are processed anywhere; paid projects only show a budget.
+## Not built yet
+
+- **Email.** Nothing is sent, so addresses aren't verified at sign-up and "Forgot password" says it isn't set up yet. Use `npm run set-password` until then.
+- **Instant messages.** An open chat checks for new messages every five seconds.
+- **Payments.** Paid projects only show a budget.
+
+The sample accounts have no password on the server, so nobody can log in as them there. Their cards carry a "Sample" label.
