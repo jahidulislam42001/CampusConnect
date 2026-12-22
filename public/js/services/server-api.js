@@ -1,0 +1,161 @@
+/**
+ * CC.serverApi — the same methods as CC.demoApi (api.js), backed by the
+ * Express server under /api. connect.js decides which of the two becomes CC.api.
+ *
+ * Most methods return a Promise. A few are read synchronously while a page is
+ * being drawn (currentUser, getSync, existing, unread counts); those answer
+ * from a small cache filled by the responses that arrive before them.
+ */
+(function (CC) {
+  'use strict';
+  const demo = CC.demoApi;
+  const DEMO_EMAIL = 'nafisa.rahman@g.bracu.ac.bd';
+  const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
+  const enc = encodeURIComponent;
+
+  /* ---------------------------------------------------------------- Cache */
+  let me = null;
+  const counts = { messages: 0, notifications: 0 };
+  let notes = null;            // notifications, once the list has been loaded
+  const people = new Map();    // students seen in any response, by id
+  const applied = new Map();   // my open application per project id
+
+  function seeStudent(s) { if (s) people.set(s.id, Object.assign({}, people.get(s.id), s)); return s; }
+  function setMe(s) { me = s; seeStudent(s); return clone(s); }
+  function seeProject(p) {
+    seeStudent(p.owner);
+    p.teamMembers.forEach((m) => seeStudent(m.student));
+    if (p.myApplication) applied.set(p.id, p.myApplication); else applied.delete(p.id);
+    return p;
+  }
+  const seeProjects = (list) => { list.forEach(seeProject); return list; };
+  function countNotes() { if (notes) counts.notifications = notes.filter((n) => !n.read).length; }
+
+  /* ------------------------------------------------------------- Requests */
+  function apiError(message, code, status) { const e = new Error(message); e.code = code; e.status = status; e.isApi = true; return e; }
+
+  function request(method, path, body) {
+    const options = { method: method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
+    if (body !== undefined) { options.headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
+    return fetch('/api' + path, options).catch(() => { throw apiError('We couldn’t reach CampusConnect. Check your internet connection and try again.', 'offline', 0); })
+      .then((res) => res.json().catch(() => null).then((data) => {
+        if (res.ok && data !== null) return data;
+        const err = (data && data.error) || {};
+        if (err.code === 'not_signed_in' && me) { // the session ended while the page was open
+          me = null;
+          location.href = 'login.html?next=' + enc(location.pathname.split('/').pop() + location.search);
+        }
+        throw apiError(err.message || 'Something went wrong on our side. Try again in a moment.', err.code || 'bad_response', res.status);
+      }));
+  }
+  const get = (path) => request('GET', path);
+  const post = (path, body) => request('POST', path, body === undefined ? {} : body);
+  const patch = (path, body) => request('PATCH', path, body);
+  const del = (path) => request('DELETE', path);
+
+  /** { skills: ['React', 'Go'] } → "?skills=React&skills=Go" */
+  function query(filters, keys) {
+    const q = new URLSearchParams();
+    keys.forEach((k) => { const v = (filters || {})[k]; [].concat(v == null || v === false || v === '' ? [] : v).forEach((x) => q.append(k, x)); });
+    return q.toString() ? '?' + q : '';
+  }
+  const project = (id) => '/projects/' + enc(id);
+
+  const api = {
+    mode: 'server',
+
+    /** Who is signed in, and their unread counts. Runs before the page is drawn. */
+    load() { return get('/bootstrap').then((b) => { if (b.me) { setMe(b.me); Object.assign(counts, b.counts); } }); },
+
+    auth: {
+      currentUserId: () => (me ? me.id : null),
+      currentUser: () => clone(me),
+      login(email, password, remember) {
+        // The public demo account never touches the shared database: it opens the in-browser demo.
+        if (String(email).trim().toLowerCase() === DEMO_EMAIL) return demo.auth.login(email, password, true).then((s) => { CC.enterDemo(); return s; });
+        return post('/auth/login', { email: email, password: password, remember: remember }).then(setMe);
+      },
+      register(data) {
+        const { name, studentId, email, password, university, department, academicYear } = data;
+        return post('/auth/register', { name, studentId, email, password, university, department, academicYear }).then(setMe);
+      },
+      logout() { return post('/auth/logout').then(() => { me = null; return true; }); },
+      requestPasswordReset(email) { return post('/auth/password-reset', { email: email }); },
+      changePassword(current, next) { return post('/auth/password', { current: current, next: next }); },
+      previewByEmail(email) { return email === DEMO_EMAIL ? demo.auth.previewByEmail(email) : null; }
+    },
+
+    students: {
+      list(f) { return get('/students' + query(f, ['q', 'skills', 'departments', 'categories', 'availability', 'excludeMe', 'sort'])).then((l) => { l.forEach(seeStudent); return l; }); },
+      get(id) { return get('/students/' + enc(id)).then((s) => { if (me && s.id === me.id) setMe(s); return seeStudent(s); }); },
+      getSync(id) { return clone(people.get(id)); },
+      update(id, changes) { return patch('/students/' + enc(id), changes).then(setMe); },
+      profileCompletion: demo.students.profileCompletion
+    },
+
+    projects: {
+      list(f) { return get('/projects' + query(f, ['q', 'categories', 'types', 'skills', 'departments', 'paid', 'deadline', 'bookmarked', 'status', 'sort'])).then(seeProjects); },
+      featured() { return get('/projects/featured').then(seeProjects); },
+      get(id) { return get(project(id)).then(seeProject); },
+      byOwner() { return get('/projects/mine').then(seeProjects); },
+      forMember(userId) { return get('/students/' + enc(userId || me.id) + '/projects').then(seeProjects); },
+      recommended(limit) { return get('/projects/recommended?limit=' + (limit || 4)).then(seeProjects); },
+      bookmarks() { return get('/projects/bookmarks').then(seeProjects); },
+      create(data) { return post('/projects', data).then(seeProject); },
+      update(id, changes) { return patch(project(id), changes).then(seeProject); },
+      remove(id) { return del(project(id)); },
+      toggleBookmark(id, on) { return request(on ? 'PUT' : 'DELETE', project(id) + '/bookmark'); },
+      matchScore: demo.projects.matchScore,
+      removeMember(id, studentId) { return del(project(id) + '/members/' + enc(studentId)).then(seeProject); },
+      assignRole(id, studentId, role) { return patch(project(id) + '/members/' + enc(studentId), { role: role }).then(seeProject); },
+      invite(id, studentId, role, note) { return post(project(id) + '/invitations', { studentId: studentId, role: role, note: note || '' }); },
+      toggleMilestone(id, index, done) { return patch(project(id) + '/milestones/' + index, { done: done }).then(seeProject); },
+      addMilestone(id, title, date) { return post(project(id) + '/milestones', { title: title, date: date }).then(seeProject); },
+      activity(id) { return get(project(id) + '/activity'); }
+    },
+
+    applications: {
+      mine() { return get('/applications').then((l) => { l.forEach((a) => seeProject(a.project)); return l; }); },
+      forProject(id) { return get(project(id) + '/applications').then((l) => { l.forEach((a) => seeStudent(a.applicant)); return l; }); },
+      existing(id) { return clone(applied.get(id) || null); },
+      create(data) {
+        const { projectId, ...proposal } = data;
+        return post(project(projectId) + '/applications', proposal).then((a) => { applied.set(projectId, a); return a; });
+      },
+      setStatus(id, status) { return patch('/applications/' + enc(id), { status: status }); },
+      withdraw(id) { return patch('/applications/' + enc(id), { status: 'withdrawn' }).then((a) => { applied.delete(a.projectId); return a; }); }
+    },
+
+    notifications: {
+      list() { return get('/notifications').then((l) => { notes = clone(l); countNotes(); return l; }); },
+      unreadCount: () => counts.notifications,
+      markRead(id, read) { return patch('/notifications/' + enc(id), { read: read !== false }).then((n) => { if (notes) notes = notes.map((x) => (x.id === id ? n : x)); countNotes(); return n; }); },
+      markAllRead() { return post('/notifications/read-all').then(() => { if (notes) notes.forEach((n) => { n.read = true; }); counts.notifications = 0; return true; }); },
+      remove(id) { return del('/notifications/' + enc(id)).then(() => { if (notes) notes = notes.filter((n) => n.id !== id); countNotes(); return true; }); },
+      clear() { return del('/notifications').then(() => { notes = []; countNotes(); return true; }); }
+    },
+
+    messages: {
+      conversations() {
+        return get('/conversations').then((l) => { l.forEach((c) => seeStudent(c.partner)); counts.messages = l.reduce((n, c) => n + c.unread, 0); return l; });
+      },
+      unreadTotal: () => counts.messages,
+      /** Opens a conversation and marks it read. */
+      thread(id) { return get('/conversations/' + enc(id) + '/messages').then((l) => api.messages.markRead(id).then(() => l)); },
+      /** Messages sent after `after`, with a few seconds of overlap because two can be saved out of order. The page skips ones it already shows. */
+      since(id, after) { return get('/conversations/' + enc(id) + '/messages?after=' + enc(new Date(Math.max(0, new Date(after) - 10000)).toISOString())); },
+      markRead(id) { return post('/conversations/' + enc(id) + '/read').then((c) => { Object.assign(counts, c); return true; }); },
+      send(id, content) { return post('/conversations/' + enc(id) + '/messages', { content: content }); }
+    },
+
+    settings: {
+      defaults: demo.settings.defaults,
+      get() { return get('/settings'); },
+      save(changes) { return patch('/settings', changes); }
+    },
+
+    platform: { stats() { return get('/stats'); } }
+  };
+
+  CC.serverApi = api;
+})(window.CC = window.CC || {});

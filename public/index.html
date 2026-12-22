@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" class="is-booting">
+<head>
+  <meta charset="utf-8">
+  <script>/* Theme before first paint: saved choice, else system preference */try{var t=localStorage.getItem("cc:theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusConnect · Student freelancing and project collaboration</title>
+  <meta name="claude:search" content="A clickable frontend prototype of a student collaboration platform where university students post projects, apply to join teams, message collaborators and show portfolios. Midnight-teal and light themes with glassy cards, bold Inter headlines and an animated starfield background. Similar to a freelancing marketplace or campus job board, with a dashboard, project directory and profile pages.">
+  <meta name="description" content="CampusConnect connects university students through freelance gigs, project collaboration, research teams and portfolios.">
+  <meta name="theme-color" content="#051a19" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="css/tokens.css?v=20261222f">
+  <link rel="stylesheet" href="css/base.css?v=20261222f">
+  <link rel="stylesheet" href="css/components.css?v=20261222f">
+  <link rel="stylesheet" href="css/layout.css?v=20261222f">
+  <link rel="stylesheet" href="css/pages/landing.css?v=20261222f">
+  <script src="js/boot.js?v=20261222f" data-page="landing" defer></script>
+</head>
+<body>
+  <noscript><p style="padding:1rem;background:#f5a524;color:#1d1304">CampusConnect needs JavaScript turned on.</p></noscript>
+  <div id="app-root" data-page="landing" data-shell="public" data-overlay>
+    <main id="main" tabindex="-1">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container hero__inner">
+          <div class="hero__copy">
+            <p class="pill-badge"><i data-icon="sparkles" data-size="14"></i>For every university and department</p>
+            <h1 class="hero__title" id="hero-title">
+              <span class="line"><span>Connect Your Skills.</span></span>
+              <span class="line"><span class="text-gradient">Collaborate on Ideas.</span></span>
+              <span class="line"><span>Build Your Future.</span></span>
+            </h1>
+            <p class="hero__lede">Discover opportunities, find talented collaborators, and turn your ideas into meaningful projects.</p>
+            <div class="hero__ctas">
+              <a class="btn btn--primary btn--lg" href="explore.html">Explore Projects<i data-icon="arrow-right" class="icon-trail"></i></a>
+              <a class="btn btn--secondary btn--lg" href="register.html">Join CampusConnect</a>
+              <dl class="hero__figures" data-hero-figures>
+                <div><dt>Students</dt><dd data-fig="students">4,820+</dd></div>
+                <div><dt>Open projects</dt><dd data-fig="projects">1,265+</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="hboard" data-hboard aria-label="Preview: open projects on CampusConnect and a team filling its seats" role="img"></div>
+        </div>
+        <a class="hero__scroll" href="#why" aria-label="Scroll to the next section"><i data-icon="chevron-down" data-size="22"></i></a>
+      </section>
+
+      <section class="section" id="why" aria-labelledby="why-title">
+        <div class="container">
+          <div class="sec-head reveal">
+            <h2 class="sec-head__title" id="why-title">Why students switch</h2>
+            <p class="sec-head__sub">Stop hunting for teammates in group chats and start building with the right people.</p>
+          </div>
+          <div class="compare" data-reveal-stagger>
+            <div class="compare__card compare__card--old reveal">
+              <span class="compare__icon"><i data-icon="circle-x" data-size="22"></i></span>
+              <h3>The old way</h3>
+              <ul role="list">
+                <li>Project posts get buried in Facebook groups and Messenger chats.</li>
+                <li>You only team up with friends who happen to be free.</li>
+                <li>Great coursework disappears after the semester ends.</li>
+              </ul>
+            </div>
+            <div class="compare__card compare__card--new reveal">
+              <span class="compare__icon"><i data-icon="circle-check" data-size="22"></i></span>
+              <h3>The CampusConnect way</h3>
+              <ul role="list">
+                <li>Every gig and project in one searchable place.</li>
+                <li>Find teammates by skill across universities.</li>
+                <li>Finished work lands on your portfolio automatically.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="featured-title">
+        <div class="container">
+          <div class="sec-head reveal">
+            <h2 class="sec-head__title" id="featured-title">Projects looking for people like you</h2>
+            <p class="sec-head__sub">Freelance gigs, research groups and side projects from students across Bangladesh.</p>
+          </div>
+          <div class="featured" data-featured>
+            <div class="skeleton-card" style="min-height:420px"></div><div class="featured__list"><div class="skeleton-card" style="height:120px"></div><div class="skeleton-card" style="height:120px"></div><div class="skeleton-card" style="height:120px"></div></div>
+          </div>
+          <p class="sec-more reveal"><a class="btn btn--secondary" href="explore.html">Browse all projects<i data-icon="arrow-right" class="icon-trail" data-size="18"></i></a></p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="cat-title">
+        <div class="container">
+          <div class="sec-head reveal">
+            <h2 class="sec-head__title" id="cat-title">Explore by category</h2>
+            <p class="sec-head__sub">Not only for CSE. Designers, economists, pharmacists and engineers post and join projects here too.</p>
+          </div>
+          <div class="cat-grid" data-categories data-reveal-stagger></div>
+        </div>
+      </section>
+
+      <section class="section" id="how-it-works" aria-labelledby="how-title">
+        <div class="container">
+          <div class="sec-head reveal">
+            <h2 class="sec-head__title" id="how-title">How it works</h2>
+            <p class="sec-head__sub">Every student can post projects and join other people’s. There are no separate client and freelancer accounts.</p>
+          </div>
+          <ol class="steps" role="list" data-reveal-stagger>
+            <li class="step reveal"><span class="step__num" aria-hidden="true">01</span><span class="step__icon"><i data-icon="user" data-size="22"></i></span><h3>Build your profile</h3><p>Add your skills, department and past work. Your profile doubles as your portfolio.</p></li>
+            <li class="step reveal"><span class="step__num" aria-hidden="true">02</span><span class="step__icon"><i data-icon="compass" data-size="22"></i></span><h3>Discover opportunities</h3><p>Search gigs and projects by skill, category, deadline or pay. Matches are highlighted.</p></li>
+            <li class="step reveal"><span class="step__num" aria-hidden="true">03</span><span class="step__icon"><i data-icon="users" data-size="22"></i></span><h3>Connect and collaborate</h3><p>Send a proposal, get accepted and join the team. Owners see your skills and work.</p></li>
+            <li class="step reveal"><span class="step__num" aria-hidden="true">04</span><span class="step__icon"><i data-icon="trophy" data-size="22"></i></span><h3>Showcase achievements</h3><p>Finished projects land on your portfolio with your role, every semester.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="proof-title">
+        <div class="container proof">
+          <div class="proof__copy reveal">
+            <p class="pill-badge"><i data-icon="circle-check" data-size="14"></i>From the community</p>
+            <h2 class="proof__title" id="proof-title">Built by students, for students</h2>
+            <blockquote class="proof__quote"><p>“I found a designer from NSU and an ML student from CU in one week. We shipped Pathshala AI before finals.”</p>
+              <footer data-proof-author></footer></blockquote>
+          </div>
+          <div class="proof__stats" data-stats></div>
+        </div>
+        <p class="container caption proof__note"><span class="sample-note"><i data-icon="info" data-size="14"></i><span data-demo-only>Sample figures and quote for this demo.</span><span data-server-only>Live figures, including the sample records. The quote is a sample.</span></span></p>
+      </section>
+
+      <section class="section" aria-labelledby="students-title">
+        <div class="container">
+          <div class="sec-head reveal">
+            <h2 class="sec-head__title" id="students-title">Meet students building things</h2>
+            <p class="sec-head__sub">Find teammates by what they can do, not who you already know.</p>
+          </div>
+          <div class="lanyard" data-students></div>
+          <p class="sec-more reveal"><a class="btn btn--secondary" href="students.html">Discover students<i data-icon="arrow-right" class="icon-trail" data-size="18"></i></a></p>
+        </div>
+      </section>
+
+      <section class="section final-cta" aria-labelledby="cta-title">
+        <div class="container">
+          <div class="final-cta__panel reveal">
+            <h2 class="final-cta__title" id="cta-title">Your Next Great Collaboration Starts Here.</h2>
+            <p>Create your profile in two minutes with your university email. Post your first project or apply to one today.</p>
+            <div class="final-cta__actions">
+              <a class="btn btn--light btn--lg" href="register.html">Get Started</a>
+              <a class="btn btn--text" href="explore.html">Explore projects<i data-icon="arrow-right" data-size="16" class="icon-trail"></i></a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

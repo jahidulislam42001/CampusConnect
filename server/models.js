@@ -1,0 +1,136 @@
+/**
+ * MongoDB collections. Ids are strings (the frontend puts them in URLs).
+ * Input is validated in lib/schemas.js before it gets here.
+ */
+import mongoose from 'mongoose';
+import { randomUUID } from 'node:crypto';
+
+const { Schema } = mongoose;
+const id = (prefix) => ({ type: String, default: () => prefix + '-' + randomUUID().replaceAll('-', '').slice(0, 20) });
+const now = { type: Date, default: Date.now };
+const options = { versionKey: false, autoIndex: false, autoCreate: false, minimize: false, id: false };
+const strings = { type: [String], default: [] };
+
+const userSchema = new Schema({
+  _id: id('stu'),
+  name: { type: String, required: true },
+  email: { type: String, required: true },
+  emailKey: { type: String, required: true }, // lower-cased, unique
+  studentId: { type: String, required: true },
+  studentIdKey: { type: String, required: true }, // lower-cased, unique per university
+  passwordHash: { type: String, default: null }, // null: nobody can log in to this account
+  isSample: { type: Boolean, default: false },
+  university: String, department: String, academicYear: String,
+  bio: { type: String, default: '' }, about: { type: String, default: '' },
+  skills: strings, interests: strings,
+  availability: { type: String, default: 'available' },
+  links: { type: Schema.Types.Mixed, default: () => ({}) },
+  avatar: { type: String, default: null },
+  portfolio: { type: [Schema.Types.Mixed], default: [] },
+  experience: { type: [Schema.Types.Mixed], default: [] },
+  achievements: { type: [Schema.Types.Mixed], default: [] },
+  collaborations: { type: [Schema.Types.Mixed], default: [] },
+  completedProjects: { type: Number, default: 0 }, // finished before joining; completed projects here are added on read
+  experienceScore: { type: Number, default: 0 },
+  bookmarks: strings,
+  settings: {
+    profileVisibility: { type: String, default: 'public' },
+    portfolioVisibility: { type: String, default: 'public' },
+    notifyApplications: { type: Boolean, default: true },
+    notifyProjects: { type: Boolean, default: true },
+    notifyInvites: { type: Boolean, default: true },
+    notifyMessages: { type: Boolean, default: true },
+    emailDigest: { type: Boolean, default: false }
+  },
+  lastActive: now, createdAt: now
+}, options);
+userSchema.index({ emailKey: 1 }, { unique: true });
+userSchema.index({ university: 1, studentIdKey: 1 }, { unique: true });
+userSchema.index({ lastActive: -1 });
+
+const projectSchema = new Schema({
+  _id: id('p'),
+  ownerId: { type: String, required: true },
+  title: String, summary: String, description: String,
+  category: String, projectType: String,
+  requiredSkills: strings,
+  requiredRoles: { type: [{ _id: false, id: String, title: String, count: Number }], default: [] },
+  budget: { type: Schema.Types.Mixed, default: null }, // { amount, unit: 'fixed' | 'month' }
+  deadline: Date, duration: String, experienceLevel: String, collabMethod: String,
+  deliverables: strings, requirements: strings, notes: { type: String, default: '' },
+  status: { type: String, required: true }, // draft | active | completed
+  featured: { type: Boolean, default: false },
+  isSample: { type: Boolean, default: false },
+  teamMembers: { type: [{ _id: false, studentId: String, role: String, isLeader: Boolean }], default: [] },
+  milestones: { type: [{ _id: false, title: String, date: Date, done: Boolean }], default: [] },
+  publishedAt: { type: Date, default: null },
+  createdAt: now
+}, options);
+projectSchema.index({ status: 1, createdAt: -1 });
+projectSchema.index({ ownerId: 1 });
+projectSchema.index({ 'teamMembers.studentId': 1, status: 1 });
+
+const applicationSchema = new Schema({
+  _id: id('a'),
+  projectId: { type: String, required: true },
+  applicantId: { type: String, required: true },
+  role: String, introduction: String, relevantSkills: strings, experience: String, contribution: String, motivation: String,
+  status: { type: String, default: 'pending' }, // pending | accepted | rejected | withdrawn
+  current: { type: Boolean, default: true }, // false once withdrawn or removed from the team, so the student may apply again
+  createdAt: now
+}, options);
+applicationSchema.index({ projectId: 1, applicantId: 1 }, { unique: true, partialFilterExpression: { current: true } });
+applicationSchema.index({ applicantId: 1, createdAt: -1 });
+
+const notificationSchema = new Schema({
+  _id: id('n'),
+  userId: { type: String, required: true },
+  type: String, title: String, description: String, link: String,
+  projectId: { type: String, default: null }, fromId: { type: String, default: null },
+  read: { type: Boolean, default: false },
+  createdAt: now
+}, options);
+notificationSchema.index({ userId: 1, createdAt: -1 });
+notificationSchema.index({ projectId: 1 });
+
+const messageSchema = new Schema({
+  _id: id('m'),
+  pair: { type: String, required: true }, // both student ids, sorted: one value per conversation
+  senderId: String, receiverId: String, content: String,
+  readAt: { type: Date, default: null },
+  timestamp: now
+}, options);
+messageSchema.index({ pair: 1, timestamp: 1 });
+messageSchema.index({ receiverId: 1, readAt: 1 });
+messageSchema.index({ senderId: 1 });
+
+const activitySchema = new Schema({ _id: id('ta'), projectId: String, actorId: String, text: String, createdAt: now }, options);
+activitySchema.index({ projectId: 1, createdAt: -1 });
+
+/** Uploaded photos, served from /api/images/:id. */
+const imageSchema = new Schema({ _id: id('img'), ownerId: String, type: String, data: Buffer, createdAt: now }, options);
+imageSchema.index({ ownerId: 1 });
+
+/** Signed-in browsers. _id is a hash of the cookie, so a leaked database can't be used to log in. */
+const sessionSchema = new Schema({ _id: String, userId: String, createdAt: now, expiresAt: Date }, options);
+sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+sessionSchema.index({ userId: 1 });
+
+const rateLimitSchema = new Schema({ _id: String, count: Number, expiresAt: Date }, options);
+rateLimitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+const metaSchema = new Schema({ _id: String, version: Number, at: Date }, options);
+
+export const User = mongoose.model('User', userSchema);
+export const Project = mongoose.model('Project', projectSchema);
+export const Application = mongoose.model('Application', applicationSchema);
+export const Notification = mongoose.model('Notification', notificationSchema);
+export const Message = mongoose.model('Message', messageSchema);
+export const Activity = mongoose.model('Activity', activitySchema);
+export const Image = mongoose.model('Image', imageSchema);
+export const Session = mongoose.model('Session', sessionSchema);
+export const RateLimit = mongoose.model('RateLimit', rateLimitSchema);
+export const Meta = mongoose.model('Meta', metaSchema);
+
+export const newId = (prefix) => id(prefix).default();
+export const pairKey = (a, b) => [a, b].sort().join('|');
