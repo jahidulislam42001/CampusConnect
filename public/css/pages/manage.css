@@ -122,3 +122,4 @@
 .milestone-add > input:not([type="date"]) { grid-area: t; }
 .milestone-add > input[type="date"] { grid-area: d; color-scheme: dark; }
 .milestone-add > button { grid-area: b; }
+.mp__banned { margin-top: var(--space-3); font-size: var(--fs-small); color: var(--color-danger-text); }

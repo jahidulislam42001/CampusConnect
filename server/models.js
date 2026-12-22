@@ -43,6 +43,7 @@ const userSchema = new Schema({
     notifyMessages: { type: Boolean, default: true },
     emailDigest: { type: Boolean, default: false }
   },
+  bannedAt: { type: Date, default: null }, banReason: { type: String, default: '' }, // set by an admin: can't log in, hidden everywhere
   lastActive: now, createdAt: now
 }, options);
 userSchema.index({ emailKey: 1 }, { unique: true });
@@ -64,6 +65,8 @@ const projectSchema = new Schema({
   isSample: { type: Boolean, default: false },
   teamMembers: { type: [{ _id: false, studentId: String, role: String, isLeader: Boolean }], default: [] },
   milestones: { type: [{ _id: false, title: String, date: Date, done: Boolean }], default: [] },
+  bannedAt: { type: Date, default: null }, banReason: { type: String, default: '' }, // set by an admin: only the owner and admins see it
+  ownerBanned: { type: Boolean, default: false }, // copied from the owner's account, so lists can skip it
   publishedAt: { type: Date, default: null },
   createdAt: now
 }, options);
@@ -126,6 +129,10 @@ emailTokenSchema.index({ userId: 1 });
 const rateLimitSchema = new Schema({ _id: String, count: Number, expiresAt: Date }, options);
 rateLimitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+/** What admins did. Kept after the student or project is gone. */
+const adminLogSchema = new Schema({ _id: id('log'), adminId: String, adminName: String, action: String, targetType: String, targetId: String, targetName: String, reason: String, createdAt: now }, options);
+adminLogSchema.index({ createdAt: -1 });
+
 const metaSchema = new Schema({ _id: String, version: Number, at: Date, minutes: Number }, options);
 
 export const User = mongoose.model('User', userSchema);
@@ -138,7 +145,11 @@ export const Image = mongoose.model('Image', imageSchema);
 export const Session = mongoose.model('Session', sessionSchema);
 export const EmailToken = mongoose.model('EmailToken', emailTokenSchema);
 export const RateLimit = mongoose.model('RateLimit', rateLimitSchema);
+export const AdminLog = mongoose.model('AdminLog', adminLogSchema);
 export const Meta = mongoose.model('Meta', metaSchema);
+
+/** Projects other students may see: not banned, and neither is their owner. */
+export const LISTED = { bannedAt: null, ownerBanned: { $ne: true } };
 
 export const newId = (prefix) => id(prefix).default();
 export const pairKey = (a, b) => [a, b].sort().join('|');

@@ -113,11 +113,13 @@
     ] }
   ];
 
+  const ADMIN_NAV = { group: 'Admin', items: [{ page: 'admin', href: 'admin.html', icon: 'shield', label: 'Admin panel' }] };
+
   function counts() { return { messages: CC.api.messages.unreadTotal(), notifications: CC.api.notifications.unreadCount() }; }
 
   function sidebar(page, me) {
     const c = counts();
-    const groups = APP_NAV.map((g) => '<div class="sidebar__group"><p class="sidebar__heading">' + g.group + '</p>' +
+    const groups = (me.admin ? [ADMIN_NAV].concat(APP_NAV) : APP_NAV).map((g) => '<div class="sidebar__group"><p class="sidebar__heading">' + g.group + '</p>' +
       g.items.map((it) => {
         const n = it.count ? c[it.count] : null;
         const current = it.page === page && !(page === 'profile' && CC.utils.param('id') && CC.utils.param('id') !== me.id);
@@ -146,6 +148,7 @@
             '<a class="dropdown__item" role="menuitem" href="profile.html">' + CC.icon('user', { size: 16 }) + 'View my portfolio</a>' +
             '<a class="dropdown__item" role="menuitem" href="profile.html?edit=1">' + CC.icon('pencil', { size: 16 }) + 'Edit profile</a>' +
             '<a class="dropdown__item" role="menuitem" href="settings.html">' + CC.icon('settings', { size: 16 }) + 'Settings</a>' +
+            (me.admin ? '<a class="dropdown__item" role="menuitem" href="admin.html">' + CC.icon('shield', { size: 16 }) + 'Admin panel</a>' : '') +
             '<a class="dropdown__item" role="menuitem" href="index.html">' + CC.icon('globe', { size: 16 }) + 'Public site</a>' +
             '<div class="dropdown__sep"></div><button type="button" class="dropdown__item dropdown__item--danger" role="menuitem" data-logout>' + CC.icon('log-out', { size: 16 }) + 'Log out</button>' +
           '</div></div>' +

@@ -1,6 +1,8 @@
 import { Router } from 'express';
-import { Activity, Application, Notification, Project, User } from '../models.js';
+import { Activity, Application, LISTED, Notification, Project, User } from '../models.js';
 import { ApiError, badRequest, conflict, forbidden, isDuplicateKey, notFound } from '../lib/errors.js';
+import { isAdmin } from '../lib/admin.js';
+import { deleteProjects } from '../lib/removal.js';
 import { logActivity, notify, notifyMatches } from '../lib/notify.js';
 import { limit } from '../lib/rateLimit.js';
 import { contains, dhakaDay, equalsIgnoreCase } from '../lib/search.js';
@@ -12,20 +14,22 @@ import * as schemas from '../lib/schemas.js';
 export const projects = Router();
 const HOUR = 3600000;
 
-/** Loads a project the viewer may see. Drafts exist only for their owner. */
+/** Loads a project the viewer may see. Drafts exist only for their owner, banned projects for their owner and admins. */
 async function findProject(req) {
   const p = await Project.findById(req.params.id).lean();
-  if (!p || (p.status === 'draft' && !(req.user && req.user._id === p.ownerId))) throw notFound('This project doesn’t exist or was removed.');
+  const mine = p && req.user && req.user._id === p.ownerId, banned = p && (p.bannedAt || p.ownerBanned);
+  if (!p || (!mine && p.status === 'draft') || (!mine && banned && !isAdmin(req.user))) throw notFound('This project doesn’t exist or was removed.');
   return p;
 }
-async function findOwnProject(req, message) {
+async function findOwnProject(req, message, evenBanned = false) {
   const p = await findProject(req);
   if (p.ownerId !== req.user._id) throw forbidden(message);
+  if (p.bannedAt && !evenBanned) throw forbidden('An admin banned this project, so it can’t be changed. You can still delete it.');
   return p;
 }
 /** Applies an update to the owner's project and answers with the result. */
 async function change(req, res, filter, update) {
-  const p = await Project.findOneAndUpdate({ _id: req.params.id, ownerId: req.user._id, ...filter }, update, { returnDocument: 'after' }).lean();
+  const p = await Project.findOneAndUpdate({ _id: req.params.id, ownerId: req.user._id, bannedAt: null, ...filter }, update, { returnDocument: 'after' }).lean();
   if (!p) throw conflict('This project changed in the meantime. Reload the page and try again.');
   res.json(await present.project(p, req.user));
 }
@@ -33,7 +37,7 @@ async function change(req, res, filter, update) {
 /* ------------------------------------------------------------- Browsing */
 projects.get('/', async (req, res) => {
   const f = schemas.parse(schemas.projectQuery, req.query);
-  const and = [{ status: f.status }];
+  const and = [{ status: f.status, ...LISTED }];
   if (f.q) {
     const owners = await User.find({ name: contains(f.q) }, '_id').limit(500).lean();
     and.push({ $or: [...['title', 'summary', 'description', 'requiredSkills'].map((k) => ({ [k]: contains(f.q) })), { ownerId: { $in: owners.map((u) => u._id) } }] });
@@ -59,7 +63,7 @@ projects.get('/', async (req, res) => {
 
 /** Hand-picked projects first, topped up with the newest ones. */
 projects.get('/featured', async (req, res) => {
-  const list = await Project.find({ status: 'active' }).sort({ featured: -1, createdAt: -1 }).limit(5).lean();
+  const list = await Project.find({ status: 'active', ...LISTED }).sort({ featured: -1, createdAt: -1 }).limit(5).lean();
   res.json(await present.projects(list, req.user));
 });
 
@@ -68,13 +72,13 @@ projects.get('/mine', requireUser, async (req, res) => {
 });
 
 projects.get('/bookmarks', requireUser, async (req, res) => {
-  const list = await Project.find({ _id: { $in: req.user.bookmarks }, status: { $ne: 'draft' } }).sort({ createdAt: -1 }).lean();
+  const list = await Project.find({ _id: { $in: req.user.bookmarks }, status: { $ne: 'draft' }, ...LISTED }).sort({ createdAt: -1 }).lean();
   res.json(await present.projects(list, req.user));
 });
 
 projects.get('/recommended', requireUser, async (req, res) => {
   const limitTo = Math.min(20, Math.max(1, Number(req.query.limit) || 4));
-  const open = await Project.find({ status: 'active', deadline: { $gte: dhakaDay(0) }, 'teamMembers.studentId': { $ne: req.user._id }, ownerId: { $ne: req.user._id } }).sort({ createdAt: -1 }).limit(500).lean();
+  const open = await Project.find({ status: 'active', ...LISTED, deadline: { $gte: dhakaDay(0) }, 'teamMembers.studentId': { $ne: req.user._id }, ownerId: { $ne: req.user._id } }).sort({ createdAt: -1 }).limit(500).lean();
   open.sort((a, b) => present.matchScore(b, req.user) - present.matchScore(a, req.user) || a.deadline - b.deadline);
   res.json(await present.projects(open.slice(0, limitTo), req.user));
 });
@@ -108,7 +112,7 @@ projects.patch('/:id', requireUser, async (req, res) => {
   if (firstTime && needsConfirmation(req.user)) throw forbidden(CONFIRM_FIRST);
   if (firstTime) patch.publishedAt = new Date();
   // matching on the old status means two clicks can't both count as "first published"
-  const saved = await Project.findOneAndUpdate({ _id: p._id, status: p.status }, { $set: patch }, { returnDocument: 'after' }).lean();
+  const saved = await Project.findOneAndUpdate({ _id: p._id, status: p.status, bannedAt: null }, { $set: patch }, { returnDocument: 'after' }).lean();
   if (!saved) throw conflict('This project changed in the meantime. Reload the page and try again.');
   if (saved.status !== p.status) await logActivity(p._id, req.user._id, 'changed the status to ' + saved.status);
   if (firstTime) await notifyMatches(saved);
@@ -116,12 +120,8 @@ projects.patch('/:id', requireUser, async (req, res) => {
 });
 
 projects.delete('/:id', requireUser, async (req, res) => {
-  const { _id } = await findOwnProject(req, 'Only the project owner can delete this project.');
-  await Project.deleteOne({ _id });
-  await Promise.all([
-    Application.deleteMany({ projectId: _id }), Activity.deleteMany({ projectId: _id }), Notification.deleteMany({ projectId: _id }),
-    User.updateMany({ bookmarks: _id }, { $pull: { bookmarks: _id } })
-  ]);
+  const { _id } = await findOwnProject(req, 'Only the project owner can delete this project.', true);
+  await deleteProjects([_id]);
   res.json(true);
 });
 
@@ -165,7 +165,7 @@ projects.post('/:id/invitations', requireUser, requireConfirmed, async (req, res
   const { studentId, role, note } = schemas.parse(schemas.invitation, req.body);
   if (p.status !== 'active') throw badRequest('Publish the project before you invite people.');
   const student = await User.findById(studentId).lean();
-  if (!student || present.hiddenReason(student, req.user)) throw notFound('Student not found');
+  if (!student || student.bannedAt || present.hiddenReason(student, req.user)) throw notFound('Student not found');
   if (present.isUnattended(student)) throw badRequest(student.name + ' is a sample profile, so nobody would get the invitation.');
   if (p.teamMembers.some((m) => m.studentId === studentId)) throw conflict('This student is already on the team.');
   await limit('invite', req.user._id, 40, HOUR);
@@ -207,9 +207,9 @@ projects.get('/:id/activity', requireUser, async (req, res) => {
 
 /* --------------------------------------------------- Applications to it */
 projects.get('/:id/applications', requireUser, async (req, res) => {
-  const p = await findOwnProject(req, 'Only the project owner can see applications.');
+  const p = await findOwnProject(req, 'Only the project owner can see applications.', true);
   const list = await Application.find({ projectId: p._id, status: { $ne: 'withdrawn' } }).sort({ createdAt: -1 }).lean();
-  const people = await User.find({ _id: { $in: list.map((a) => a.applicantId) } }).lean();
+  const people = await User.find({ _id: { $in: list.map((a) => a.applicantId) }, bannedAt: null }).lean();
   const byId = new Map(people.map((u) => [u._id, present.summary(u)]));
   res.json(list.map((a) => ({ ...present.applicationView(a), applicant: byId.get(a.applicantId) || null })).filter((a) => a.applicant));
 });
@@ -219,7 +219,7 @@ projects.post('/:id/applications', requireUser, requireConfirmed, async (req, re
   const me = req.user;
   const data = schemas.parse(schemas.application, req.body);
   if (p.isSample) throw new ApiError(409, 'sample', 'This is a sample project, so nobody would read your proposal.');
-  if (p.status !== 'active' || p.deadline < dhakaDay(0)) throw badRequest('Applications for this project are closed.');
+  if (p.status !== 'active' || p.bannedAt || p.ownerBanned || p.deadline < dhakaDay(0)) throw badRequest('Applications for this project are closed.');
   if (p.teamMembers.some((m) => m.studentId === me._id)) throw badRequest('You’re already on this team.');
   if (!p.requiredRoles.some((r) => r.title === data.role)) throw badRequest('Choose one of the project’s roles.');
   await limit('apply', me._id, 40, HOUR);

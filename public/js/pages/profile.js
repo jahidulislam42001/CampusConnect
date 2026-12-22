@@ -65,7 +65,7 @@
 
       main.innerHTML = wrap(
         (ctx.mode === 'public' ? '' : '') +
-        '<div class="page-enter">' + ui.profileHeader(s, { isMe: isMe }) + '</div>' +
+        '<div class="page-enter">' + ui.profileHeader(s, { isMe: isMe, admin: !isMe && (CC.api.auth.currentUser() || {}).admin }) + '</div>' +
         '<div class="pf"><div class="pf__main">' +
           '<section aria-labelledby="about-title"><div class="pf-section__head"><h2 id="about-title">About</h2>' + (isMe ? '<button type="button" class="btn btn--text btn--sm" data-edit-profile data-focus="bio">Edit</button>' : '') + '</div>' +
             (s.bio ? '<p class="pf-intro">' + U.esc(s.bio) + '</p>' : '') +

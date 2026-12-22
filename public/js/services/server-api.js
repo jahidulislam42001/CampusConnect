@@ -10,6 +10,7 @@
   'use strict';
   const demo = CC.demoApi;
   const DEMO_EMAIL = 'nafisa.rahman@g.bracu.ac.bd';
+  const DEMO_EMAILS = [DEMO_EMAIL, demo.auth.ADMIN_EMAIL];
   const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
   const enc = encodeURIComponent;
 
@@ -107,8 +108,8 @@
       currentUserId: () => (me ? me.id : null),
       currentUser: () => clone(me),
       login(email, password, remember) {
-        // The public demo account never touches the shared database: it opens the in-browser demo.
-        if (String(email).trim().toLowerCase() === DEMO_EMAIL) return demo.auth.login(email, password, true).then((s) => { CC.enterDemo(); return s; });
+        // The public demo accounts never touch the shared database: they open the in-browser demo.
+        if (DEMO_EMAILS.includes(String(email).trim().toLowerCase())) return demo.auth.login(email, password, true).then((s) => { CC.enterDemo(); return s; });
         return post('/auth/login', { email: email, password: password, remember: remember }).then(setMe);
       },
       register(data) {
@@ -193,6 +194,23 @@
       defaults: demo.settings.defaults,
       get() { return get('/settings'); },
       save(changes) { return patch('/settings', changes); }
+    },
+
+    /** Admin panel. The lists take { q, status, page } and answer { items, total, page, pages }. */
+    admin: {
+      overview() { return get('/admin/overview'); },
+      students(f) { return get('/admin/students' + query(f, ['q', 'status', 'page'])); },
+      projects(f) { return get('/admin/projects' + query(f, ['q', 'status', 'page'])); },
+      log(f) { return get('/admin/log' + query(f, ['page'])); },
+      banStudent(id, reason) { return post('/admin/students/' + enc(id) + '/ban', { reason: reason }); },
+      unbanStudent(id) { return del('/admin/students/' + enc(id) + '/ban'); },
+      deleteStudent(id) { return del('/admin/students/' + enc(id)); },
+      confirmEmail(id) { return post('/admin/students/' + enc(id) + '/confirm-email'); },
+      sendPasswordLink(id) { return post('/admin/students/' + enc(id) + '/password-link'); },
+      banProject(id, reason) { return post('/admin/projects/' + enc(id) + '/ban', { reason: reason }); },
+      unbanProject(id) { return del('/admin/projects/' + enc(id) + '/ban'); },
+      deleteProject(id) { return del('/admin/projects/' + enc(id)); },
+      setFeatured(id, on) { return patch('/admin/projects/' + enc(id), { featured: on }); }
     },
 
     platform: { stats() { return get('/stats'); } }

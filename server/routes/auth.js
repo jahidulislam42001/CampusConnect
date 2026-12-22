@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { EmailToken, Notification, Session, User } from '../models.js';
-import { ApiError, badRequest, conflict, isDuplicateKey, unauthorized } from '../lib/errors.js';
+import { ApiError, badRequest, conflict, forbidden, isDuplicateKey, unauthorized } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/passwords.js';
 import { expired, limitMail, mailReady, needsConfirmation, readToken, requireMail, sendLink } from '../lib/mail.js';
 import { limit } from '../lib/rateLimit.js';
@@ -47,6 +47,7 @@ auth.post('/login', async (req, res) => {
   if (!(await verifyPassword(password, user && user.passwordHash))) {
     throw new ApiError(400, 'wrong_login', 'That email and password don’t match an account. Check both and try again.');
   }
+  if (user.bannedAt) throw forbidden('This account was banned by an admin. Reason: ' + user.banReason); // only shown to someone who knows the password
   await endSession(req, res);
   await startSession(req, res, user._id, remember);
   res.json(await present.student(user, user));
@@ -71,7 +72,7 @@ auth.post('/password-reset', async (req, res) => {
   const emailKey = email.toLowerCase();
   await limitMail(emailKey, req.ip);
   const user = await User.findOne({ emailKey }).lean();
-  if (user && !present.isUnattended(user)) await sendLink('reset', user); // sample profiles have made-up addresses
+  if (user && !user.bannedAt && !present.isUnattended(user)) await sendLink('reset', user); // sample profiles have made-up addresses
   res.json(true); // the same answer when there is no such account
 });
 

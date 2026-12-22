@@ -15,7 +15,7 @@ const MATCH_AT_LEAST = 60, MATCH_LIMIT = 200;
 /** Tell students whose skills fit a newly published project. */
 export async function notifyMatches(project) {
   const users = await User.find({
-    'settings.notifyProjects': true, passwordHash: { $ne: null }, 'skills.0': { $exists: true },
+    'settings.notifyProjects': true, bannedAt: null, passwordHash: { $ne: null }, 'skills.0': { $exists: true },
     _id: { $nin: project.teamMembers.map((m) => m.studentId) }
   }, 'skills').sort({ lastActive: -1 }).limit(5000).lean();
   const fits = users.filter((u) => matchScore(project, u) >= MATCH_AT_LEAST).slice(0, MATCH_LIMIT);

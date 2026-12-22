@@ -1,5 +1,6 @@
 /** Turns database records into what the pages receive, leaving out whatever the viewer may not see. */
 import { Application, Project, User } from '../models.js';
+import { isAdmin } from './admin.js';
 import { needsConfirmation } from './mail.js';
 
 const norm = (s) => String(s || '').toLowerCase().trim();
@@ -26,7 +27,7 @@ export function hiddenReason(u, viewer) {
 /** Completed projects on the site, per student. */
 async function completedCounts(ids) {
   const rows = await Project.aggregate([
-    { $match: { status: 'completed', 'teamMembers.studentId': { $in: ids } } },
+    { $match: { status: 'completed', bannedAt: null, 'teamMembers.studentId': { $in: ids } } },
     { $unwind: '$teamMembers' }, { $match: { 'teamMembers.studentId': { $in: ids } } },
     { $group: { _id: '$teamMembers.studentId', n: { $sum: 1 } } }
   ]);
@@ -47,7 +48,7 @@ export async function students(users, viewer) {
       completedProjects,
       // sample records carry their own score; for everyone else it grows with the profile
       experienceScore: u.experienceScore || completedProjects * 2 + u.experience.length * 2 + u.achievements.length + u.portfolio.length,
-      ...(mine ? { email: u.email, emailUnconfirmed: needsConfirmation(u) } : {})
+      ...(mine ? { email: u.email, emailUnconfirmed: needsConfirmation(u), ...(isAdmin(u) ? { admin: true } : {}) } : {})
     };
   });
 }
@@ -78,13 +79,14 @@ export async function projects(list, viewer) {
   const applicants = new Map(counts.map((c) => [c._id, c.n]));
   const applied = new Map(mine.map((a) => [a.projectId, a]));
   return list.map((p) => {
-    const { _id, isSample, publishedAt, milestones, ...rest } = p;
+    const { _id, isSample, publishedAt, milestones, bannedAt, banReason, ownerBanned, ...rest } = p;
     const member = !!viewer && p.teamMembers.some((m) => m.studentId === viewer._id);
     const filled = p.teamMembers.filter((m) => !m.isLeader).length;
     const seats = p.requiredRoles.reduce((n, r) => n + r.count, 0);
     const application = applied.get(_id);
     return {
       id: _id, ...rest, sample: isSample,
+      banned: bannedAt ? { at: bannedAt, reason: viewer && (viewer._id === p.ownerId || isAdmin(viewer)) ? banReason : '' } : null,
       milestones: member ? milestones : [],
       teamMembers: p.teamMembers.map((m) => ({ ...m, student: byId.get(m.studentId) || null })),
       owner: byId.get(p.ownerId) || null,

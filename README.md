@@ -6,7 +6,7 @@ CampusConnect is one place where students post projects, find teammates by skill
 
 This repository holds the whole app:
 
-- **Frontend** (`public/`): 16 pages in plain HTML, CSS and JavaScript, with no framework and no build step.
+- **Frontend** (`public/`): 17 pages in plain HTML, CSS and JavaScript, with no framework and no build step.
 - **Backend** (`server/`): a Node.js and Express API with a MongoDB database. It handles accounts, projects, applications, teams, messages and notifications.
 
 Without a database the site still works, as a **demo** that runs on sample data in the visitor's own browser.
@@ -85,6 +85,7 @@ The first start creates the indexes and adds the sample students and projects. S
 | `SMTP_USER`, `SMTP_PASSWORD` | for emails | The account emails are sent from. See [Emails](#emails) |
 | `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | no | Another provider than Gmail, or another sender address |
 | `SITE_URL` | no | Address used in email links. Vercel fills this in by itself |
+| `ADMIN_EMAILS` | for the admin panel | Emails of the accounts that run the site, separated by commas. See [Admin panel](#admin-panel) |
 | `SEED_SAMPLES` | no | `false` starts without the sample students and projects |
 | `PORT` | no | Local port, 3000 by default |
 
@@ -119,6 +120,25 @@ Any provider with SMTP works. A free Gmail account needs no domain and sends up 
 
 Until this is done, nobody has to confirm an address and "Forgot password" says emails aren't set up. Afterwards, accounts that haven't confirmed can still log in and browse. Google doesn't recommend Gmail for busy sites, so move to a dedicated provider as the site grows.
 
+### Admin panel
+
+Admins are ordinary accounts whose email is listed in `ADMIN_EMAILS`. They get an **Admin panel** link in the sidebar, where they can:
+
+- search all students, see their email and student ID, ban or unban them, or delete an account with everything in it
+- confirm an email by hand, or send a student a link to choose a new password
+- ban, unban, feature or delete any posted project, with a reason the owner sees
+- read a log of what every admin did
+
+To make someone an admin:
+
+1. They sign up on the site and confirm their email. An unconfirmed address never gets admin rights.
+2. In Vercel, open **Settings, Environment Variables** and add `ADMIN_EMAILS` for **Production** only. Previews share the live database, so they don't need it.
+3. Redeploy.
+
+Banning can be undone and deleting can't. A banned email and student ID can't sign up again, while a deleted student can. Admins can't ban or delete each other. Drafts and private messages stay private, also from admins.
+
+To try the panel on sample data, log in as `admin.demo@campusconnect.example` / `campus123`. Like the other demo account, it only changes data in your own browser.
+
 ### Live chat
 
 An open chat keeps a connection to `/api/stream`, which `api/stream.js` serves in its own function. It closes in background tabs and after three idle minutes. It also stops for the month after 120 hours in total, because Vercel's free plan pauses the whole site when its memory allowance runs out. Whenever it is off, chats check for new messages every five seconds.
@@ -139,6 +159,7 @@ An open chat keeps a connection to `/api/stream`, which `api/stream.js` serves i
 - [x] Deployment setup for Vercel
 - [x] Emails to confirm an address and reset a password
 - [x] Live chat
+- [x] Admin panel
 - [ ] Email notifications
 
 ## Pages
@@ -191,7 +212,7 @@ server/
   index.js            local start; api/index.js and api/stream.js are the same app on Vercel
   app.js              Express app: security checks, routes, errors
   db.js, models.js    connection, first-time setup, Mongoose models and indexes
-  routes/             auth, students, projects, applications, inbox, site
+  routes/             auth, students, projects, applications, inbox, site, admin
   lib/                passwords, sessions, emails, live chat, rate limits, validation, search, what each reader may see
   scripts/            set-password, remove-samples
 test/                 API tests and frontend checks

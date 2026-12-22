@@ -96,6 +96,8 @@ export const invitation = z.object({ studentId: z.string().max(60), role: text('
 export const milestone = z.object({ title: text('Milestone', 120, 1), date: z.iso.datetime({ error: 'Pick a due date.' }).transform((v) => new Date(v)) });
 export const milestoneDone = z.object({ done: z.boolean() });
 export const message = z.object({ content: text('Message', 2000, 1) });
+export const adminReason = z.object({ reason: text('Reason', 300, 3) });
+export const adminProject = z.object({ featured: z.boolean() });
 export const notificationRead = z.object({ read: z.boolean() });
 
 /* ---- Query strings: ?skills=React&skills=Python arrives as a string or an array ---- */
@@ -110,6 +112,8 @@ export const projectQuery = z.object({
   bookmarked: z.stringbool().default(false), status: z.enum(['active', 'completed']).catch('active'),
   sort: z.enum(['newest', 'deadline', 'applicants', 'budget', 'match']).catch('newest')
 });
+
+export const adminQuery = z.object({ q: z.string().trim().max(100).default(''), status: z.string().max(20).default('all'), page: z.coerce.number().int().min(1).max(100000).catch(1) });
 
 export function parse(schema, input) {
   const result = schema.safeParse(input ?? {});
