@@ -223,9 +223,12 @@ animated background.
   starfield (drifting, twinkling), two slowly turning orbit rings and two
   drifting glows. It pauses when the tab is hidden and stays still when the
   system asks for reduced motion.
-- **Generated artwork** (project thumbnails, profile banners) re-colours
-  with the theme: SVG colours are mapped to CSS classes in
-  `public/css/components.css`.
+- **Category colours:** each project category has its own colour, defined at the
+  end of `public/css/tokens.css`. Put `data-cat="<category id>"` on an element
+  and use `--cat-bg`, `--cat-text` and the others inside it.
+- **Generated artwork:** project covers are SVG illustrations in the category
+  colour (`thumb()` in `public/js/components/avatar.js`), with small
+  differences per project. Profile banners re-colour with the theme.
 - Breakpoints: 560, 860, 1100, 1360px. Tested at 390, 820 and 1440px wide in
   both themes with no horizontal scrolling.
 

@@ -278,6 +278,15 @@ button.tag[aria-pressed="true"] { color: var(--color-text-inverse); background: 
 .project-card__ledger span { display: inline-flex; align-items: center; gap: 6px; }
 .project-card__ledger strong { color: var(--color-text); font-weight: var(--fw-semibold); }
 .project-card__actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; position: relative; z-index: var(--z-raised); }
+/* cover illustration, bleeding to the card's edges */
+.project-card__cover { position: relative; aspect-ratio: 16 / 7; margin: calc(var(--space-6) * -1) calc(var(--space-6) * -1) 0; overflow: hidden; border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+.project-card__cover .art-svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform var(--dur-slower) var(--ease-out); }
+.project-card:hover .project-card__cover .art-svg { transform: scale(1.05); }
+.project-card__chip { position: absolute; left: var(--space-4); bottom: var(--space-3); display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--radius-pill); background: #ffffff; color: var(--cat-deep); font-size: var(--fs-caption); font-weight: var(--fw-semibold); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18); }
+.project-card__cover .icon-toggle { position: absolute; top: var(--space-3); right: var(--space-3); z-index: var(--z-raised); background: #ffffff; border-color: transparent; color: #0d2b29; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.22); }
+.project-card__cover .icon-toggle[aria-pressed="true"] { color: #0f766e; }
+.project-card__category[data-cat] { display: inline-flex; align-items: center; gap: 6px; color: var(--cat-text); font-weight: var(--fw-medium); }
+.project-card .type-label::before { display: none; } /* the category colour does this job on cards */
 .seats { display: inline-flex; gap: 3px; }
 .seats i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--base-500); }
 .seats i.is-filled { background: var(--color-accent); border-color: var(--color-accent); }
@@ -286,10 +295,13 @@ button.tag[aria-pressed="true"] { color: var(--color-text-inverse); background: 
 .project-card--row { flex-direction: row; align-items: center; gap: var(--space-6); padding: var(--space-5) var(--space-6); }
 .project-card--row .project-card__main { flex: 1; min-width: 0; display: grid; gap: var(--space-2); }
 .project-card--row .project-card__ledger { border: 0; padding: 0; margin: 0; flex-shrink: 0; }
+.project-card--row .project-card__cover { flex: 0 0 92px; height: 92px; aspect-ratio: auto; margin: 0; border-radius: var(--radius-md); }
 /* Row cards adapt to the width of their container, not the viewport */
 .cq { container-type: inline-size; }
 @container (max-width: 700px) {
-  .project-card--row { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+  .project-card--row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); }
+  .project-card--row .project-card__cover { height: 72px; }
+  .project-card--row .project-card__ledger { grid-column: 1 / -1; }
   .project-card--row .project-card__ledger { border-top: var(--border); padding-top: var(--space-4); }
 }
 
@@ -565,6 +577,16 @@ body.has-modal { overflow: hidden; }
 :root[data-theme="light"] .btn--light:hover { --btn-bg: var(--color-accent-hover); }
 
 /* ---- Generated artwork colours (see themeable() in js/components/avatar.js) -- */
+/* Cover illustrations use the category colour of their [data-cat] */
+.art-cover .c-fill { fill: var(--cat-bg); }
+.art-cover .c-deep { fill: var(--cat-deep); }
+.art-cover .c-tint { fill: var(--cat-tint); }
+.art-cover .c-paper { fill: #ffffff; }
+.art-cover .c-line { fill: none; stroke: var(--cat-tint); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.art-cover .c-line--paper { stroke: #ffffff; stroke-width: 6; }
+.art-cover .c-line--thin { stroke-width: 2; }
+.cat-dot { flex-shrink: 0; width: 10px; height: 10px; margin: 5px -4px 0 0; border-radius: 3px; background: var(--cat-bg); }
+
 .art-svg { --art-accent: var(--teal-300); }
 :root[data-theme="light"] .art-svg { --art-accent: var(--teal-400); }
 .art-svg .f-0a1322 { fill: var(--base-950); } .art-svg .s-0a1322 { stroke: var(--base-950); }

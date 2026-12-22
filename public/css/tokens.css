@@ -309,3 +309,18 @@
     --dur-slower: 0ms;
   }
 }
+
+/* ---- Category colours --------------------------------------------------------
+   Set data-cat="<category id>" on an element and use --cat-* inside it.
+   bg/deep/tint draw covers and solid icons (white on top); text and soft are
+   for words and pills on the page, and change with the theme.             */
+[data-cat] { --cat-bg: #0f9f8f; --cat-deep: #0a5f56; --cat-tint: #a7f3e4; --cat-text-dark: #5eead4; --cat-text-light: #0f766e; }
+[data-cat="ai"] { --cat-bg: #8a55e8; --cat-deep: #50269c; --cat-tint: #e2d1ff; --cat-text-dark: #c9abff; --cat-text-light: #6a35c4; }
+[data-cat="data"] { --cat-bg: #2783dd; --cat-deep: #154b85; --cat-tint: #c3e0ff; --cat-text-dark: #8fc6ff; --cat-text-light: #1a5ea6; }
+[data-cat="app"] { --cat-bg: #6fa51c; --cat-deep: #3f630a; --cat-tint: #e2f5b4; --cat-text-dark: #bde36a; --cat-text-light: #46690f; }
+[data-cat="uiux"] { --cat-bg: #db4a93; --cat-deep: #8a2057; --cat-tint: #ffd3e7; --cat-text-dark: #ff9fcb; --cat-text-light: #ab286c; }
+[data-cat="research"] { --cat-bg: #e4603f; --cat-deep: #8f2f18; --cat-tint: #ffd6c8; --cat-text-dark: #ffa78d; --cat-text-light: #ab391b; }
+[data-cat="graphic"] { --cat-bg: #e69500; --cat-deep: #7d4d00; --cat-tint: #ffe8b3; --cat-text-dark: #f5bd47; --cat-text-light: #855600; }
+[data-cat="business"] { --cat-bg: #4a5cc4; --cat-deep: #28357f; --cat-tint: #d2d9ff; --cat-text-dark: #aab7ff; --cat-text-light: #3a4aa8; }
+[data-cat] { --cat-text: var(--cat-text-dark); --cat-soft: color-mix(in srgb, var(--cat-bg) 22%, transparent); }
+:root[data-theme="light"] [data-cat] { --cat-text: var(--cat-text-light); --cat-soft: color-mix(in srgb, var(--cat-bg) 14%, transparent); }

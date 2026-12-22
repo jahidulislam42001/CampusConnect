@@ -2,9 +2,8 @@
  * Avatar + generated artwork.
  *
  * Students without a photo get a monogram on one of a fixed set of palette
- * pairs, chosen deterministically from their id. Portfolio items and banners
- * without an image get a generated composition drawn from the palette and
- * keyed to their category — so fallbacks look designed, not broken.
+ * pairs, chosen deterministically from their id. Projects and portfolio items
+ * without an image get a cover illustration in their category's colour.
  */
 (function (CC) {
   'use strict';
@@ -38,19 +37,29 @@
   /* ---- Generated artwork ------------------------------------------------- */
   function rng(seed) { let s = U.hash(seed) || 1; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
+  /* One bold illustration per category on a 320x200 canvas. Only the middle
+     140px is safe: card covers crop the top and bottom. Classes: c-deep,
+     c-tint and c-paper are filled by components.css from the category colour. */
   const MOTIFS = {
-    web(r) { let o = ''; for (let i = 0; i < 3; i++) { const x = 40 + i * 34 + r() * 10, y = 34 + i * 22; o += '<g transform="translate(' + x + ' ' + y + ')"><rect width="150" height="96" rx="4" fill="#122139" stroke="' + (i === 2 ? '#f5a524' : '#4a6590') + '"/><line x1="0" y1="16" x2="150" y2="16" stroke="#314c74"/><circle cx="9" cy="8" r="2.5" fill="#f5a524"/><rect x="12" y="30" width="' + (50 + r() * 60) + '" height="6" rx="3" fill="#314c74"/><rect x="12" y="44" width="' + (40 + r() * 50) + '" height="6" rx="3" fill="#233b5e"/></g>'; } return o; },
-    ai(r) { const pts = []; for (let i = 0; i < 9; i++) pts.push([30 + r() * 260, 25 + r() * 150]); let o = ''; pts.forEach((p, i) => pts.slice(i + 1).forEach((q) => { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 120) o += '<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '" stroke="#314c74"/>'; })); pts.forEach((p, i) => { o += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i % 3 === 0 ? 7 : 4) + '" fill="' + (i % 3 === 0 ? '#f5a524' : '#a9b6ca') + '"/>'; }); return o; },
-    data(r) { let o = '<line x1="30" y1="170" x2="290" y2="170" stroke="#4a6590"/>'; for (let i = 0; i < 9; i++) { const h = 20 + r() * 120; o += '<rect x="' + (40 + i * 27) + '" y="' + (170 - h) + '" width="16" height="' + h + '" fill="' + (i === 6 ? '#f5a524' : '#233b5e') + '" stroke="#314c74"/>'; } return o; },
-    app(r) { let o = ''; for (let i = 0; i < 3; i++) { const x = 70 + i * 62, y = 30 + (i % 2) * 18; o += '<rect x="' + x + '" y="' + y + '" width="56" height="112" rx="9" fill="#122139" stroke="' + (i === 1 ? '#f5a524' : '#4a6590') + '" stroke-width="1.5"/><rect x="' + (x + 8) + '" y="' + (y + 16) + '" width="40" height="24" rx="2" fill="#233b5e"/><rect x="' + (x + 8) + '" y="' + (y + 48) + '" width="' + (20 + r() * 20) + '" height="4" rx="2" fill="#4a6590"/>'; } return o; },
-    uiux(r) { return '<rect x="60" y="40" width="130" height="90" fill="none" stroke="#4a6590" stroke-dasharray="4 4"/><rect x="110" y="70" width="140" height="90" fill="#172943" stroke="#a9b6ca"/><circle cx="' + (130 + r() * 30) + '" cy="100" r="14" fill="#f5a524"/><path d="M220 150 l18 8 -8 3 -3 8z" fill="#f7f2e8"/>'; },
-    research(r) { let o = ''; const cx = 160, cy = 100; for (let i = 1; i <= 4; i++) o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + i * 22 + '" fill="none" stroke="#314c74"/>'; for (let i = 0; i < 5; i++) { const a = r() * Math.PI * 2, rr = 22 * (1 + Math.floor(r() * 4)); o += '<circle cx="' + (cx + Math.cos(a) * rr) + '" cy="' + (cy + Math.sin(a) * rr) + '" r="' + (i === 0 ? 7 : 4) + '" fill="' + (i === 0 ? '#f5a524' : '#a9b6ca') + '"/>'; } return o + '<circle cx="160" cy="100" r="5" fill="#f7f2e8"/>'; },
-    graphic(r) { return '<circle cx="' + (110 + r() * 30) + '" cy="95" r="58" fill="#f5a524"/><rect x="150" y="60" width="100" height="100" fill="#233b5e" style="mix-blend-mode:screen"/><path d="M60 170 Q160 ' + (60 + r() * 40) + ' 280 170" fill="none" stroke="#f7f2e8" stroke-width="3"/>'; },
-    business(r) { let d = 'M30 160'; let y = 160; for (let i = 1; i <= 8; i++) { y -= 6 + r() * 16; d += ' L' + (30 + i * 32) + ' ' + y; } return '<path d="' + d + '" fill="none" stroke="#f5a524" stroke-width="3"/><path d="' + d + ' L286 175 L30 175 Z" fill="rgba(245,165,36,0.1)"/>'; }
+    web(r) {
+      if (r() * 10 % 1 < 0.5) { // code editor
+        let o = '<g transform="rotate(' + (-6 + r() * 4) + ' 160 100)"><rect class="c-tint" x="96" y="38" width="180" height="150" rx="12"/><rect class="c-deep" x="66" y="52" width="190" height="150" rx="12"/><circle class="c-tint" cx="82" cy="66" r="3.5"/><circle class="c-tint" cx="94" cy="66" r="3.5"/><circle class="c-tint" cx="106" cy="66" r="3.5"/>';
+        [0, 14, 28, 28, 14].forEach((x, i) => { const a = 26 + r() * 40, b = 24 + r() * 40, y = 84 + i * 17; o += '<rect class="' + (i % 2 ? 'c-fill' : 'c-paper') + '" x="' + (84 + x) + '" y="' + y + '" width="' + a + '" height="8" rx="4"/><rect class="' + (i % 2 ? 'c-paper' : 'c-tint') + '" x="' + (92 + x + a) + '" y="' + y + '" width="' + b + '" height="8" rx="4"/>'; });
+        return o + '</g>';
+      }
+      const w = 60 + r() * 50; return '<g transform="rotate(' + (-7 + r() * 5) + ' 160 100)"><rect class="c-deep" x="92" y="40" width="190" height="150" rx="12"/><rect class="c-paper" x="72" y="54" width="190" height="150" rx="12"/><path class="c-tint" d="M72 78V66a12 12 0 0 1 12-12h166a12 12 0 0 1 12 12v12z"/><circle class="c-deep" cx="87" cy="66" r="3.5"/><circle class="c-deep" cx="99" cy="66" r="3.5"/><circle class="c-deep" cx="111" cy="66" r="3.5"/><rect class="c-deep" x="88" y="92" width="' + w + '" height="11" rx="5.5"/><rect class="c-tint" x="88" y="111" width="' + (w - 18) + '" height="8" rx="4"/><rect class="c-fill" x="88" y="130" width="42" height="17" rx="8.5"/><rect class="c-fill" x="196" y="92" width="50" height="55" rx="8"/></g>';
+    },
+    ai(r) { const p = [[70, 62 + r() * 20], [74, 136 - r() * 16], [160, 48 + r() * 12], [160, 100], [160, 152 - r() * 12], [250, 76 + r() * 12], [250, 130 - r() * 8]]; let o = ''; [[0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 5], [2, 6], [3, 5], [3, 6], [4, 5], [4, 6]].forEach((l) => { o += '<path class="c-line" d="M' + p[l[0]] + 'L' + p[l[1]] + '"/>'; }); const hot = 2 + Math.floor(r() * 3); p.forEach((c, i) => { o += '<circle class="' + (i === hot ? 'c-paper' : i < 2 ? 'c-tint' : 'c-deep') + '" cx="' + c[0] + '" cy="' + c[1] + '" r="' + (i === hot ? 21 : 15) + '"/>'; }); return o + '<circle class="c-fill" cx="' + p[hot][0] + '" cy="' + p[hot][1] + '" r="9"/>'; },
+    data(r) { let o = ''; const hot = 2 + Math.floor(r() * 4); let line = ''; for (let i = 0; i < 6; i++) { const h = 38 + i * 9 + r() * 34, x = 58 + i * 36; o += '<rect class="' + (i === hot ? 'c-paper' : i % 2 ? 'c-tint' : 'c-deep') + '" x="' + x + '" y="' + (176 - h) + '" width="26" height="60%" rx="7"/>'; line += (i ? 'L' : 'M') + (x + 13) + ' ' + (158 - h); } return o + '<path class="c-line c-line--paper" d="' + line + '"/>'; },
+    app(r) { const t = 6 + r() * 8; const phone = (x, y, a, back) => '<g transform="rotate(' + a + ' ' + (x + 42) + ' ' + (y + 80) + ')"><rect class="' + (back ? 'c-deep' : 'c-paper') + '" x="' + x + '" y="' + y + '" width="84" height="164" rx="15"/>' + (back ? '<rect class="c-fill" x="' + (x + 8) + '" y="' + (y + 18) + '" width="68" height="146" rx="8"/>' : '<rect class="c-deep" x="' + (x + 31) + '" y="' + (y + 8) + '" width="22" height="5" rx="2.5"/><rect class="c-tint" x="' + (x + 10) + '" y="' + (y + 22) + '" width="64" height="44" rx="8"/><circle class="c-fill" cx="' + (x + 24) + '" cy="' + (y + 84) + '" r="8"/><rect class="c-deep" x="' + (x + 38) + '" y="' + (y + 80) + '" width="' + (22 + r() * 14) + '" height="8" rx="4"/><circle class="c-tint" cx="' + (x + 24) + '" cy="' + (y + 108) + '" r="8"/><rect class="c-tint" x="' + (x + 38) + '" y="' + (y + 104) + '" width="' + (18 + r() * 16) + '" height="8" rx="4"/>') + '</g>'; return phone(168, 46, t, true) + phone(94, 38, -t, false); },
+    uiux(r) { const y = 60 + r() * 22; return '<rect class="c-deep" x="66" y="56" width="104" height="104" rx="12"/><circle class="c-tint" cx="206" cy="104" r="50"/><path class="c-line c-line--paper" d="M62 146C104 ' + y + ' 176 ' + (190 - y / 3) + ' 262 62"/><path class="c-line c-line--thin" d="M62 146L98 74M262 62L214 138"/><rect class="c-paper" x="54" y="138" width="16" height="16" rx="3"/><rect class="c-paper" x="254" y="54" width="16" height="16" rx="3"/><circle class="c-paper" cx="98" cy="74" r="6"/><circle class="c-paper" cx="214" cy="138" r="6"/>'; },
+    research(r) { const l = 112 + r() * 18; return '<circle class="c-deep" cx="160" cy="112" r="72"/><path class="c-paper" d="M143 40h34v46l37 66a13 13 0 0 1-11 20h-86a13 13 0 0 1-11-20l37-66z"/><path class="c-fill" d="M' + (143 - (l - 86) * 0.56 + 6) + ' ' + l + 'h' + (34 + (l - 86) * 1.12 - 12) + 'L205 153a7 7 0 0 1-6 11h-78a7 7 0 0 1-6-11z"/><rect class="c-tint" x="135" y="34" width="50" height="12" rx="6"/><circle class="c-paper" cx="148" cy="' + (l + 20) + '" r="6"/><circle class="c-paper" cx="172" cy="' + (l + 30) + '" r="4"/><circle class="c-tint" cx="' + (212 + r() * 16) + '" cy="58" r="10"/><circle class="c-tint" cx="238" cy="84" r="5"/><circle class="c-tint" cx="' + (84 + r() * 14) + '" cy="70" r="7"/>'; },
+    graphic(r) { const T = [(x, y) => '<circle class="c-paper" cx="' + (x + 35) + '" cy="' + (y + 35) + '" r="35"/>', (x, y) => '<path class="c-deep" d="M' + x + ' ' + y + 'h70v70a70 70 0 0 1-70-70z"/>', (x, y) => '<path class="c-tint" d="M' + x + ' ' + (y + 70) + 'L' + (x + 70) + ' ' + y + 'v70z"/>', (x, y) => '<rect class="c-deep" x="' + x + '" y="' + y + '" width="70" height="70"/><circle class="c-tint" cx="' + (x + 35) + '" cy="' + (y + 35) + '" r="18"/>', (x, y) => '<path class="c-paper" d="M' + x + ' ' + (y + 70) + 'a70 70 0 0 1 70-70v70z"/>']; const s = Math.floor(r() * 5); let o = ''; for (let i = 0; i < 8; i++) o += T[(s + i * 2 + (i > 3 ? 1 : 0)) % 5](20 + (i % 4) * 70, 30 + Math.floor(i / 4) * 70); return o; },
+    business(r) { let o = ''; const h = [34, 58, 84, 112].map((v) => v + r() * 10); h.forEach((v, i) => { o += '<rect class="' + (i % 2 ? 'c-tint' : 'c-deep') + '" x="' + (56 + i * 50) + '" y="' + (182 - v) + '" width="50" height="' + (v + 30) + '"/>'; }); return o + '<path class="c-line c-line--paper" d="M62 118L128 88L166 98L240 46"/><path class="c-paper" d="M258 34l-7 30-22-24z"/>'; }
   };
 
   /**
-   * The motifs are written with fixed hex colours for readability. Before
+   * The banner is written with fixed hex colours for readability. Before
    * output, each fill/stroke hex becomes a class (f-xxxxxx / s-xxxxxx) that
    * components.css maps to theme variables, so artwork follows light/dark.
    */
@@ -62,14 +71,13 @@
     });
   }
 
-  /** 16:10 thumbnail SVG markup for a portfolio item or project. */
+  /** Cover illustration for a project or portfolio item, in its category's colour. */
   function thumb(seed, category, title) {
-    const r = rng(seed);
-    const motif = (MOTIFS[category] || MOTIFS.web)(r);
-    return themeable('<svg class="art-svg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + U.esc((title || 'Project') + ' illustration') + '">' +
-      '<rect width="320" height="200" fill="#0e1a2e"/>' +
-      '<g stroke="#172943">' + Array.from({ length: 9 }, (_, i) => '<line x1="' + i * 40 + '" y1="0" x2="' + i * 40 + '" y2="200"/>').join('') + Array.from({ length: 6 }, (_, i) => '<line x1="0" y1="' + i * 40 + '" x2="320" y2="' + i * 40 + '"/>').join('') + '</g>' +
-      motif + '</svg>');
+    const cat = Object.prototype.hasOwnProperty.call(MOTIFS, category) ? category : 'web';
+    const r = rng(seed); for (let i = 0; i < 4; i++) r(); // ids that differ by one digit start out alike
+    const flip = r() < 0.5 ? ' transform="matrix(-1 0 0 1 320 0)"' : '';
+    return '<svg class="art-svg art-cover" data-cat="' + cat + '" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" ' + (title ? 'role="img" aria-label="' + U.esc(title + ' illustration') + '"' : 'aria-hidden="true"') + '>' +
+      '<rect class="c-fill" width="320" height="200"/><g' + flip + '>' + MOTIFS[cat](r) + '</g></svg>';
   }
 
   /** Wide banner for profile headers: a contour field with the student's interests. */

@@ -113,7 +113,7 @@
       const v = values[g.key];
       const opts = g.options.map((o) => {
         const checked = g.type === 'radio' ? v === o.value : (v || []).includes(o.value);
-        return '<label class="check"><input type="' + (g.type || 'checkbox') + '" name="' + g.key + '" value="' + U.esc(o.value) + '"' + (checked ? ' checked' : '') + '><span>' + U.esc(o.label) + '</span>' +
+        return '<label class="check"><input type="' + (g.type || 'checkbox') + '" name="' + g.key + '" value="' + U.esc(o.value) + '"' + (checked ? ' checked' : '') + '>' + (g.key === 'categories' ? '<i class="cat-dot" data-cat="' + U.esc(o.value) + '"></i>' : '') + '<span>' + U.esc(o.label) + '</span>' +
           (o.count != null ? '<span class="filter-count">' + o.count + '</span>' : '') + '</label>';
       }).join('');
       return '<fieldset class="filter-group" style="border:0;padding:0"><legend class="filter-group__title" style="width:100%;margin-bottom:var(--space-3)">' + U.esc(g.title) + '</legend><div class="filter-group__opts">' + opts + '</div></fieldset>';

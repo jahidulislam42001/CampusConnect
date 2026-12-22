@@ -5,7 +5,7 @@
 /* ---- Dashboard -------------------------------------------------------------- */
 .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-6); flex-wrap: wrap; margin-bottom: var(--space-8); }
 .welcome__date { font-size: var(--fs-small); color: var(--color-text-muted); margin-bottom: var(--space-3); }
-.welcome__title { font-size: clamp(2.75rem, 2rem + 3vw, 4.5rem); line-height: 0.95; }
+.welcome__title { font-size: clamp(2.75rem, 2rem + 3vw, 4.5rem); line-height: 1.05; background: var(--gradient-heading); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.1em; }
 .welcome__sub { margin-top: var(--space-3); color: var(--color-text-secondary); max-width: 52ch; }
 .quick-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 

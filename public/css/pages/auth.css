@@ -12,7 +12,7 @@
 @media (max-width: 420px) { .auth__top .brand__word { display: none; } }
 .auth__top .text-sm a { color: var(--color-accent-text); font-weight: var(--fw-semibold); }
 .auth__form-wrap { width: 100%; max-width: 480px; margin: auto; padding-block: var(--space-9); }
-.auth__title { font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem); line-height: 1; }
+.auth__title { font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem); line-height: 1.05; background: var(--gradient-heading); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.1em; }
 .auth__sub { margin-top: var(--space-3); color: var(--color-text-secondary); }
 .auth__form { display: grid; gap: var(--space-5); margin-top: var(--space-8); }
 .auth__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }

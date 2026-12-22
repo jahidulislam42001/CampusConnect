@@ -57,7 +57,7 @@
         '<span title="Team seats filled">' + seats(p.seatsFilled, p.seatsTotal) + '<strong>' + open + '</strong> open</span>' +
         '<span>' + CC.icon('users', { size: 15 }) + '<strong>' + p.applicants + '</strong> applied</span>' +
         '<span>' + CC.icon('banknote', { size: 15 }) + '<strong>' + U.formatBudget(p.budget) + '</strong></span>' +
-        (o.variant === 'row' ? '' : '<span class="project-card__actions">' + bookmark + '<a class="btn btn--secondary btn--sm" href="' + link + '" tabindex="-1" aria-hidden="true">View details</a></span>') +
+        (o.variant === 'row' ? '' : '<span class="project-card__actions"><a class="btn btn--secondary btn--icon btn--sm" href="' + link + '" tabindex="-1" aria-hidden="true">' + CC.icon('arrow-right', { size: 16 }) + '</a></span>') +
       '</div>';
 
     const head = '<div class="project-card__head"><span class="type-label" data-type="' + p.projectType + '">' + U.esc(type.name) + '</span>' + (p.sample ? SAMPLE : '') +
@@ -65,19 +65,21 @@
     const owner = p.owner ? '<div class="project-card__owner">' + CC.ui.avatar(p.owner, 'xs') + '<span><strong>' + U.esc(p.owner.name) + '</strong> · ' + U.esc(p.owner.university) + '</span></div>' : '';
     const match = (o.showMatch && p.match != null) ? '<span class="tag tag--accent" title="Share of required skills you have">' + p.match + '% match</span>' : '';
 
+    const art = CC.ui.art.thumb(p.id, p.category);
+    const catLabel = (cls) => '<span class="' + cls + '" data-cat="' + U.esc(p.category) + '">' + CC.icon(cat.icon, { size: 14 }) + U.esc(cat.name) + '</span>';
+
     if (o.variant === 'row') {
       return '<div class="cq"><article class="project-card project-card--row">' +
-        '<div class="project-card__main">' + head +
+        '<div class="project-card__cover">' + art + '</div><div class="project-card__main">' + head +
           '<h3 class="project-card__title"><a href="' + link + '">' + U.esc(p.title) + '</a></h3>' +
-          '<div class="cluster" style="--cluster-gap:var(--space-3)">' + owner + '<span class="project-card__category">' + U.esc(cat.name) + '</span>' + match + '</div>' +
+          '<div class="cluster" style="--cluster-gap:var(--space-3)">' + owner + catLabel('project-card__category') + match + '</div>' +
         '</div>' + ledger.replace('</div>', '<span class="project-card__actions">' + bookmark + '</span></div>') +
       '</article></div>';
     }
-    return '<article class="project-card">' + head +
+    return '<article class="project-card"><div class="project-card__cover">' + art + catLabel('project-card__chip') + bookmark + '</div>' + head +
       '<div class="stack" style="--stack-gap:var(--space-2)"><h3 class="project-card__title"><a href="' + link + '">' + U.esc(p.title) + '</a></h3>' +
       '<p class="project-card__desc">' + U.esc(p.summary) + '</p></div>' +
-      '<div class="cluster" style="--cluster-gap:var(--space-3)">' + owner + '</div>' +
-      '<div class="cluster" style="--cluster-gap:var(--space-2)"><span class="project-card__category">' + CC.icon(cat.icon, { size: 14 }) + ' ' + U.esc(cat.name) + '</span>' + match + '</div>' +
+      '<div class="cluster" style="--cluster-gap:var(--space-3)">' + owner + match + '</div>' +
       skillList(p.requiredSkills, { max: o.maxSkills || 4, mine: me ? me.skills : [], label: 'Required skills' }) +
       ledger + '</article>';
   }
@@ -117,6 +119,20 @@
       '<div class="id-card__foot"><span><strong>' + s.completedProjects + '</strong> projects completed</span>' + (s.sample ? SAMPLE : badge(s.availability, avail.name)) + '</div>' +
       '<div class="id-card__strip" aria-hidden="true"></div>' +
     '</article>';
+  }
+
+  /** A short ID card on a strap, for the home page hero. Takes the colour of the student's first interest. */
+  function hangingCard(s) {
+    const photo = s.avatar ? '<img src="' + U.esc(s.avatar) + '" alt="">' : '<span>' + U.esc(U.initials(s.name)) + '</span>';
+    return '<li class="hang" data-cat="' + U.esc((s.interests || [])[0] || 'web') + '"><div class="hang__swing">' +
+      '<span class="hang__strap" aria-hidden="true"></span><span class="hang__clip" aria-hidden="true"></span>' +
+      '<a class="hang__card" href="profile.html?id=' + encodeURIComponent(s.id) + '">' +
+        '<span class="hang__photo" aria-hidden="true">' + photo + '</span>' +
+        '<strong class="hang__name">' + U.esc(s.name) + '</strong>' +
+        '<span class="hang__uni">' + U.esc(s.university) + '</span>' +
+        '<span class="hang__skills">' + s.skills.slice(0, 2).map((k) => '<span>' + U.esc(k) + '</span>').join('') + '</span>' +
+        '<span class="hang__strip" aria-hidden="true"></span>' +
+      '</a></div></li>';
   }
 
   /* ------------------------------------------------------ NotificationItem */
@@ -169,6 +185,7 @@
   CC.ui.projectCard = projectCard;
   CC.ui.bindBookmarks = bindBookmarks;
   CC.ui.studentCard = studentCard;
+  CC.ui.hangingCard = hangingCard;
   CC.ui.notificationItem = notificationItem;
   CC.ui.dashboardStat = dashboardStat;
   CC.ui.animateStats = animateStats;

@@ -201,22 +201,22 @@
 
 /* ---- Animated background ------------------------------------------------------------
    Fixed behind all content (see js/core/background.js): two soft glows that
-   drift, two orbit rings that turn slowly with a bright bead on each, and a
+   drift, two orbit rings that turn slowly, and a
    canvas starfield. Everything else sits above it at z-index 1+.            */
 .bg-scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 #app-root { position: relative; z-index: 1; }
 .bg-scene__stars { position: absolute; inset: 0; }
+:root[data-theme="light"] .bg-scene__stars { opacity: 0.4; } /* dark specks behind text read as dirt */
 .bg-scene__glow { position: absolute; border-radius: 50%; filter: blur(110px); }
 .bg-scene__glow--a { width: 52vw; height: 52vw; left: -12vw; top: -18vw; background: var(--glow-a); animation: cc-drift-a 26s ease-in-out infinite alternate; }
 .bg-scene__glow--b { width: 44vw; height: 44vw; right: -14vw; bottom: -16vw; background: var(--glow-b); animation: cc-drift-b 32s ease-in-out infinite alternate; }
 .bg-scene__orbit { position: absolute; left: 62%; top: 46%; border: 1px solid var(--orbit); border-radius: 50%; translate: -50% -50%; }
 .bg-scene__orbit--a { width: min(1100px, 120vw); aspect-ratio: 1; animation: cc-orbit 120s linear infinite; }
 .bg-scene__orbit--b { width: min(760px, 86vw); aspect-ratio: 1; animation: cc-orbit 90s linear infinite reverse; border-style: dashed; opacity: 0.7; }
-.bg-scene__orbit span { position: absolute; top: 50%; left: -4px; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--color-accent-text); box-shadow: 0 0 14px 3px var(--color-accent-soft), 0 0 4px var(--color-accent-text); }
 @keyframes cc-orbit { to { rotate: 360deg; } }
 @keyframes cc-drift-a { to { transform: translate(14vw, 10vh) scale(1.1); } }
 @keyframes cc-drift-b { to { transform: translate(-12vw, -8vh) scale(0.92); } }
 /* The app shell keeps the scene calmer so dense screens stay readable */
 [data-mode="app"] .bg-scene__orbit { opacity: 0.45; }
-[data-mode="app"] .bg-scene__stars { opacity: 0.55; }
+[data-mode="app"] .bg-scene__stars { opacity: 0.3; }
 @media (prefers-reduced-motion: reduce) { .bg-scene__glow, .bg-scene__orbit { animation: none; } }

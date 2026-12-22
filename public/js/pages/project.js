@@ -91,7 +91,7 @@
       main.innerHTML = wrap(
         '<a class="back-link" href="explore.html">' + CC.icon('arrow-left', { size: 16 }) + 'Back to projects</a>' +
         '<header class="pd-head page-enter"><div>' +
-          '<div class="pd-head__kicker"><span class="type-label" data-type="' + p.projectType + '">' + type.name + '</span><span>' + CC.icon(cat.icon, { size: 16 }) + U.esc(cat.name) + '</span>' + (p.status !== 'active' ? ui.badge(p.status) : '') + '<span>' + CC.icon('calendar', { size: 16 }) + 'Posted ' + U.timeAgo(p.createdAt) + '</span></div>' +
+          '<div class="pd-head__kicker"><span class="type-label" data-type="' + p.projectType + '">' + type.name + '</span><span class="project-card__category" data-cat="' + U.esc(p.category) + '">' + CC.icon(cat.icon, { size: 16 }) + U.esc(cat.name) + '</span>' + (p.status !== 'active' ? ui.badge(p.status) : '') + '<span>' + CC.icon('calendar', { size: 16 }) + 'Posted ' + U.timeAgo(p.createdAt) + '</span></div>' +
           '<h1 class="pd-head__title">' + U.esc(p.title) + '</h1>' +
           '<p class="pd-head__owner">' + ui.avatar(p.owner, 'sm') + '<span>Posted by <a href="profile.html?id=' + p.ownerId + '">' + U.esc(p.owner.name) + '</a> · ' + U.esc(p.owner.department) + ', ' + U.esc(p.owner.university) + '</span></p>' +
         '</div><div class="pd-head__actions">' +
