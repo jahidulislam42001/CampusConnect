@@ -6,7 +6,7 @@ CampusConnect is one place where students post projects, find teammates by skill
 
 This repository holds the whole app:
 
-- **Frontend** (`public/`): 14 pages in plain HTML, CSS and JavaScript, with no framework and no build step.
+- **Frontend** (`public/`): 16 pages in plain HTML, CSS and JavaScript, with no framework and no build step.
 - **Backend** (`server/`): a Node.js and Express API with a MongoDB database. It handles accounts, projects, applications, teams, messages and notifications.
 
 Without a database the site still works, as a **demo** that runs on sample data in the visitor's own browser.
@@ -25,7 +25,8 @@ Without a database the site still works, as a **demo** that runs on sample data 
 
 **Accounts**
 - Sign up with a university email and student details, with live validation and a password-strength meter
-- Log in with "remember me", change your password, and protected pages that send you to log in
+- Confirm your address with an emailed link before you post, apply or message
+- Log in with "remember me", reset a forgotten password by email, and protected pages that send you to log in
 
 **Find work and people**
 - **Explore Projects:** search, filters (category, skill, type, paid or unpaid, deadline, department), sorting, bookmarks, grid or list view and pagination
@@ -40,7 +41,7 @@ Without a database the site still works, as a **demo** that runs on sample data 
 **Your activity**
 - **Dashboard:** stats, recommended projects matched to your skills, deadlines, profile completion and quick actions
 - **My Applications:** track pending, accepted, rejected and withdrawn applications
-- **Messages:** one-to-one chat. New messages appear within about five seconds (replies are simulated in the demo)
+- **Messages:** one-to-one chat. New messages appear within about a second (replies are simulated in the demo)
 - **Notifications:** read or unread, remove, mark all read, clear
 
 **Profile and settings**
@@ -81,6 +82,9 @@ The first start creates the indexes and adds the sample students and projects. S
 |---|---|---|
 | `MONGODB_URI` | for real accounts | MongoDB connection string |
 | `MONGODB_DB` | no | Database name, when it isn't in the connection string |
+| `SMTP_USER`, `SMTP_PASSWORD` | for emails | The account emails are sent from. See [Emails](#emails) |
+| `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | no | Another provider than Gmail, or another sender address |
+| `SITE_URL` | no | Address used in email links. Vercel fills this in by itself |
 | `SEED_SAMPLES` | no | `false` starts without the sample students and projects |
 | `PORT` | no | Local port, 3000 by default |
 
@@ -104,6 +108,21 @@ The last two work on the database in your `.env`.
 3. Connect the new database to this project. Vercel adds `MONGODB_URI` for you.
 4. Redeploy. The next visit fills the empty database and the site switches from demo to real accounts.
 
+### Emails
+
+Any provider with SMTP works. A free Gmail account needs no domain and sends up to 500 emails a day. The site stops at 400.
+
+1. Use a Gmail account made for the site, because students see its address.
+2. Turn on 2-Step Verification, then create an [app password](https://myaccount.google.com/apppasswords).
+3. In Vercel, open **Settings, Environment Variables** and add `SMTP_USER` (the Gmail address) and `SMTP_PASSWORD` (the app password).
+4. Redeploy. `/api/health` then shows `"emailConfigured":true`.
+
+Until this is done, nobody has to confirm an address and "Forgot password" says emails aren't set up. Afterwards, accounts that haven't confirmed can still log in and browse. Google doesn't recommend Gmail for busy sites, so move to a dedicated provider as the site grows.
+
+### Live chat
+
+An open chat keeps a connection to `/api/stream`, which `api/stream.js` serves in its own function. It closes in background tabs and after three idle minutes. It also stops for the month after 120 hours in total, because Vercel's free plan pauses the whole site when its memory allowance runs out. Whenever it is off, chats check for new messages every five seconds.
+
 ## Tech stack
 
 - HTML5, CSS3 (custom properties, container queries, `:has()`), vanilla JavaScript (ES2020)
@@ -118,8 +137,9 @@ The last two work on the database in your `.env`.
 - [x] Light and dark themes with an animated background
 - [x] Backend API (Node.js, Express and MongoDB) with real authentication
 - [x] Deployment setup for Vercel
-- [ ] Email: address verification, password reset and notifications
-- [ ] Instant messages over a live connection
+- [x] Emails to confirm an address and reset a password
+- [x] Live chat
+- [ ] Email notifications
 
 ## Pages
 
@@ -129,6 +149,7 @@ All of them are in `public/`.
 |---|---|---|
 | `index.html` | Landing page | everyone |
 | `register.html`, `login.html`, `forgot-password.html` | Sign up, log in, reset password | signed-out visitors |
+| `reset-password.html`, `confirm-email.html` | Opened from an emailed link | everyone |
 | `dashboard.html` | Overview after login | signed in |
 | `explore.html` | Explore projects (search, filters, sort, bookmarks, pagination) | everyone |
 | `project.html?id=…` | Project details and application form | everyone (apply needs sign-in) |
@@ -167,11 +188,11 @@ public/               the site, served as it is
     pages/            one script per page
   assets/img/         favicon
 server/
-  index.js            local start; api/index.js is the same app on Vercel
+  index.js            local start; api/index.js and api/stream.js are the same app on Vercel
   app.js              Express app: security checks, routes, errors
   db.js, models.js    connection, first-time setup, Mongoose models and indexes
   routes/             auth, students, projects, applications, inbox, site
-  lib/                passwords, sessions, rate limits, validation, search, what each reader may see
+  lib/                passwords, sessions, emails, live chat, rate limits, validation, search, what each reader may see
   scripts/            set-password, remove-samples
 test/                 API tests and frontend checks
 ```
@@ -218,12 +239,12 @@ Every page talks to `CC.api`. On load, `public/js/services/connect.js` asks `/ap
 
 | Area | Endpoints (all under `/api`) |
 |---|---|
-| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset` |
+| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset`, `/auth/password-reset/finish`, `/auth/confirm-email`, `/auth/confirm-email/send` |
 | Students | `GET /students`, `GET` and `PATCH /students/:id`, `GET /students/:id/projects` |
 | Projects | `GET` and `POST /projects`, `GET`, `PATCH` and `DELETE /projects/:id`, `GET /projects/mine`, `/featured`, `/recommended`, `/bookmarks`, `PUT` and `DELETE /projects/:id/bookmark` |
 | Teams | `/projects/:id/members/:studentId`, `/invitations`, `/milestones`, `/activity` |
 | Applications | `GET` and `POST /projects/:id/applications`, `GET /applications`, `PATCH /applications/:id` |
-| Messages | `GET /conversations`, `GET` and `POST /conversations/:partnerId/messages`, `POST /conversations/:partnerId/read` |
+| Messages | `GET /conversations`, `GET` and `POST /conversations/:partnerId/messages`, `POST /conversations/:partnerId/read`, `GET /stream` |
 | Notifications | `GET` and `DELETE /notifications`, `PATCH` and `DELETE /notifications/:id`, `POST /notifications/read-all` |
 | Site | `GET /bootstrap`, `GET /stats`, `GET` and `PATCH /settings`, `GET /images/:id`, `GET /health` |
 
@@ -234,12 +255,12 @@ Errors come back as `{ "error": { "code": "…", "message": "…" } }` with a ma
 - Passwords are hashed with scrypt. Logins are random tokens in an `httpOnly` cookie, and the database keeps only a hash of each.
 - The server checks every request itself: who is signed in, who owns the project, and what the fields contain.
 - Repeated logins and sign-ups are rate limited, and changes are only accepted from the site's own pages.
+- Emailed links are random, expire, and are stored only as a hash. A reset link works once.
 - Email addresses and private profiles are left out of what other students receive.
 
 ## Not built yet
 
-- **Email.** Nothing is sent, so addresses aren't verified at sign-up and "Forgot password" says it isn't set up yet. Use `npm run set-password` until then.
-- **Instant messages.** An open chat checks for new messages every five seconds.
+- **Email notifications.** Emails are only sent to confirm an address or reset a password.
 - **Payments.** Paid projects only show a budget.
 
 The sample accounts have no password on the server, so nobody can log in as them there. Their cards carry a "Sample" label.

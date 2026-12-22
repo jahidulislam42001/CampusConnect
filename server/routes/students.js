@@ -2,11 +2,12 @@ import { Router } from 'express';
 import { Project, User } from '../models.js';
 import { forbidden, notFound } from '../lib/errors.js';
 import { deleteImages, storeImages } from '../lib/images.js';
+import { mailReady } from '../lib/mail.js';
 import { limit } from '../lib/rateLimit.js';
 import { requireUser } from '../lib/sessions.js';
 import * as present from '../lib/present.js';
 import * as schemas from '../lib/schemas.js';
-import { accountConflict } from './auth.js';
+import { accountConflict, sendConfirmation } from './auth.js';
 import { contains, equalsIgnoreCase } from '../lib/search.js';
 
 export const students = Router();
@@ -14,6 +15,7 @@ export const students = Router();
 students.get('/', async (req, res) => {
   const f = schemas.parse(schemas.studentQuery, req.query);
   const and = [{ $or: [{ 'settings.profileVisibility': { $in: req.user ? ['public', 'students'] : ['public'] } }, ...(req.user ? [{ _id: req.user._id }] : [])] }];
+  if (mailReady()) and.push({ $or: [{ emailVerifiedAt: { $ne: null } }, ...(req.user ? [{ _id: req.user._id }] : [])] }); // nobody is listed under an address they haven't confirmed
   if (f.q) and.push({ $or: ['name', 'department', 'university', 'bio', 'skills'].map((k) => ({ [k]: contains(f.q) })) });
   f.skills.forEach((s) => and.push({ skills: equalsIgnoreCase(s) }));
   if (f.departments.length) and.push({ department: { $in: f.departments } });
@@ -51,11 +53,13 @@ students.patch('/:id', requireUser, async (req, res) => {
   if (patch.email !== undefined) {
     if (patch.email.toLowerCase() !== me.emailKey) schemas.parse(schemas.uniEmail, patch.email);
     patch.emailKey = patch.email.toLowerCase();
+    if (patch.emailKey !== me.emailKey) patch.emailVerifiedAt = null;
   }
   if (patch.studentId !== undefined) patch.studentIdKey = patch.studentId.toLowerCase();
   const unused = await storeImages(me, patch);
   const user = await User.findByIdAndUpdate(me._id, { $set: patch }, { returnDocument: 'after' }).lean()
     .catch((err) => { throw accountConflict(err, patch.university || me.university); });
   await deleteImages(me._id, unused);
+  if (user.emailKey !== me.emailKey) await sendConfirmation(user, req.ip);
   res.json(await present.student(user, user));
 });

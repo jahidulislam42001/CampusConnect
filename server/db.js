@@ -8,7 +8,7 @@ import { sampleData } from './reference.js';
 mongoose.set('bufferCommands', false); // fail straight away instead of queueing while disconnected
 mongoose.set('strictQuery', true);
 
-const SETUP_VERSION = 1; // raise when indexes change
+const SETUP_VERSION = 2; // raise when indexes or stored fields change
 let ready = null;
 
 /** Connects once and reuses the connection, also between serverless invocations. */
@@ -39,10 +39,12 @@ async function open() {
   const done = await models.Meta.findById('setup').lean();
   if (done && done.version >= SETUP_VERSION) return;
   // Safe to run twice at once (two servers starting together): every step is idempotent.
-  for (const name of ['User', 'Project', 'Application', 'Notification', 'Message', 'Activity', 'Image', 'Session', 'RateLimit']) {
+  for (const name of ['User', 'Project', 'Application', 'Notification', 'Message', 'Activity', 'Image', 'Session', 'EmailToken', 'RateLimit']) {
     await models[name].createIndexes();
   }
   if (!done && config.seedSamples) await seed();
+  // Profiles that came with the site have no password and nobody signed up for them, so there is nothing to confirm.
+  await models.User.updateMany({ passwordHash: null, emailVerifiedAt: null }, { $set: { emailVerifiedAt: new Date() } });
   await models.Meta.updateOne({ _id: 'setup' }, { $set: { version: SETUP_VERSION, at: new Date() } }, { upsert: true });
 }
 

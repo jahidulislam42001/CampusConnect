@@ -12,9 +12,9 @@ test('the demo and the server offer the pages the same methods', () => {
   const groups = (api) => Object.keys(api).filter((k) => typeof api[k] === 'object').sort();
   const { demoApi, serverApi } = box.CC;
   assert.deepEqual(groups(demoApi), groups(serverApi));
-  const DEMO_ONLY = ['auth.touch', 'messages.simulateReply', 'messages.readMarks'];
+  const ONE_SIDED = ['auth.touch', 'messages.simulateReply', 'messages.readMarks', 'auth.resetPassword', 'auth.confirmEmail', 'auth.sendConfirmation', 'messages.listen'];
   for (const g of groups(demoApi)) {
-    const names = (api) => Object.keys(api[g]).map((k) => g + '.' + k).filter((k) => !DEMO_ONLY.includes(k)).sort();
+    const names = (api) => Object.keys(api[g]).map((k) => g + '.' + k).filter((k) => !ONE_SIDED.includes(k)).sort();
     assert.deepEqual(names(demoApi), names(serverApi));
   }
 });

@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { User, Notification } from '../models.js';
+import { EmailToken, Notification, Session, User } from '../models.js';
 import { ApiError, badRequest, conflict, isDuplicateKey, unauthorized } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/passwords.js';
+import { expired, limitMail, mailReady, needsConfirmation, readToken, requireMail, sendLink } from '../lib/mail.js';
 import { limit } from '../lib/rateLimit.js';
 import { endOtherSessions, endSession, requireUser, startSession } from '../lib/sessions.js';
 import * as schemas from '../lib/schemas.js';
@@ -16,6 +17,12 @@ export function accountConflict(err, university) {
   return conflict(err.keyPattern && err.keyPattern.emailKey ? 'An account with this email already exists.' : 'This student ID is already registered at ' + university + '.');
 }
 
+/** After signing up or changing the address. If it fails, the page offers to send it again. */
+export async function sendConfirmation(user, ip) {
+  if (!mailReady()) return;
+  try { await limitMail(user.emailKey, ip); await sendLink('confirm', user); } catch (err) { if (!(err instanceof ApiError)) throw err; }
+}
+
 auth.post('/register', async (req, res) => {
   const { password, ...data } = schemas.parse(schemas.register, req.body);
   await limit('register', req.ip, 40, 60 * MINUTE); // generous: a whole campus can share one address
@@ -23,6 +30,7 @@ auth.post('/register', async (req, res) => {
   const user = await User.create({ ...data, emailKey: data.email.toLowerCase(), studentIdKey: data.studentId.toLowerCase(), passwordHash })
     .catch((err) => { throw accountConflict(err, data.university); });
   await Notification.create({ userId: user._id, type: 'profile', title: 'Welcome to CampusConnect', description: 'Add your skills so the right projects can find you.', link: 'profile.html?edit=1' });
+  await sendConfirmation(user, req.ip);
   await endSession(req, res);
   await startSession(req, res, user._id, true);
   const me = user.toObject();
@@ -56,7 +64,40 @@ auth.post('/password', requireUser, async (req, res) => {
   res.json(true);
 });
 
-// Needs an email service, which the project doesn't have yet. Say so rather than pretend a link was sent.
-auth.post('/password-reset', () => {
-  throw new ApiError(501, 'email_not_set_up', 'Password reset emails aren’t set up yet. Ask the CampusConnect team to set a new password for you.');
+/* ---- Links sent by email ---- */
+auth.post('/password-reset', async (req, res) => {
+  requireMail();
+  const { email } = schemas.parse(schemas.emailOnly, req.body);
+  const emailKey = email.toLowerCase();
+  await limitMail(emailKey, req.ip);
+  const user = await User.findOne({ emailKey }).lean();
+  if (user && !present.isUnattended(user)) await sendLink('reset', user); // sample profiles have made-up addresses
+  res.json(true); // the same answer when there is no such account
+});
+
+auth.post('/password-reset/finish', async (req, res) => {
+  const { token, next } = schemas.parse(schemas.resetPassword, req.body);
+  await limit('link', req.ip, 60, 15 * MINUTE);
+  const passwordHash = await hashPassword(next);
+  const who = await readToken('reset', token);
+  const saved = await User.updateOne(who, { $set: { passwordHash, emailVerifiedAt: new Date() } }); // opening the link also proves the address
+  if (!saved.matchedCount) throw expired();
+  await Promise.all([Session.deleteMany({ userId: who._id }), EmailToken.deleteMany({ userId: who._id, kind: 'reset' })]);
+  res.json(true);
+});
+
+auth.post('/confirm-email', async (req, res) => {
+  const { token } = schemas.parse(schemas.confirmEmail, req.body);
+  await limit('link', req.ip, 60, 15 * MINUTE);
+  const saved = await User.updateOne(await readToken('confirm', token), { $set: { emailVerifiedAt: new Date() } });
+  if (!saved.matchedCount) throw expired();
+  res.json(true);
+});
+
+auth.post('/confirm-email/send', requireUser, async (req, res) => {
+  requireMail();
+  if (!needsConfirmation(req.user)) return res.json(true);
+  await limitMail(req.user.emailKey, req.ip);
+  await sendLink('confirm', req.user);
+  res.json(true);
 });

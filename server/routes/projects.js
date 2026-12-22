@@ -4,6 +4,7 @@ import { ApiError, badRequest, conflict, forbidden, isDuplicateKey, notFound } f
 import { logActivity, notify, notifyMatches } from '../lib/notify.js';
 import { limit } from '../lib/rateLimit.js';
 import { contains, dhakaDay, equalsIgnoreCase } from '../lib/search.js';
+import { CONFIRM_FIRST, needsConfirmation, requireConfirmed } from '../lib/mail.js';
 import { requireUser } from '../lib/sessions.js';
 import * as present from '../lib/present.js';
 import * as schemas from '../lib/schemas.js';
@@ -81,7 +82,7 @@ projects.get('/recommended', requireUser, async (req, res) => {
 projects.get('/:id', async (req, res) => { res.json(await present.project(await findProject(req), req.user)); });
 
 /* ----------------------------------------------------- Posting and editing */
-projects.post('/', requireUser, async (req, res) => {
+projects.post('/', requireUser, requireConfirmed, async (req, res) => {
   const data = schemas.parse(schemas.projectCreate, req.body);
   if (data.status === 'active') { schemas.checkPublishable(data); checkDeadline(data.deadline); }
   await limit('project', req.user._id, 20, HOUR);
@@ -104,6 +105,7 @@ projects.patch('/:id', requireUser, async (req, res) => {
     if (patch.deadline && +patch.deadline !== +p.deadline) checkDeadline(patch.deadline);
   }
   const firstTime = next.status === 'active' && !p.publishedAt;
+  if (firstTime && needsConfirmation(req.user)) throw forbidden(CONFIRM_FIRST);
   if (firstTime) patch.publishedAt = new Date();
   // matching on the old status means two clicks can't both count as "first published"
   const saved = await Project.findOneAndUpdate({ _id: p._id, status: p.status }, { $set: patch }, { returnDocument: 'after' }).lean();
@@ -158,7 +160,7 @@ projects.delete('/:id/members/:studentId', requireUser, async (req, res) => {
   await change(req, res, {}, { $pull: { teamMembers: { studentId } } });
 });
 
-projects.post('/:id/invitations', requireUser, async (req, res) => {
+projects.post('/:id/invitations', requireUser, requireConfirmed, async (req, res) => {
   const p = await findOwnProject(req, LEADER_ONLY);
   const { studentId, role, note } = schemas.parse(schemas.invitation, req.body);
   if (p.status !== 'active') throw badRequest('Publish the project before you invite people.');
@@ -212,7 +214,7 @@ projects.get('/:id/applications', requireUser, async (req, res) => {
   res.json(list.map((a) => ({ ...present.applicationView(a), applicant: byId.get(a.applicantId) || null })).filter((a) => a.applicant));
 });
 
-projects.post('/:id/applications', requireUser, async (req, res) => {
+projects.post('/:id/applications', requireUser, requireConfirmed, async (req, res) => {
   const p = await findProject(req);
   const me = req.user;
   const data = schemas.parse(schemas.application, req.body);

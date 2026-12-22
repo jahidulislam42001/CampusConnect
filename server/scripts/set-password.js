@@ -19,7 +19,7 @@ try {
   const password = newPassword.safeParse(await rl.question('New password for ' + user.name + ': '));
   rl.close();
   if (!password.success) throw new Error(password.error.issues[0].message);
-  await User.updateOne({ _id: user._id }, { $set: { passwordHash: await hashPassword(password.data) } });
+  await User.updateOne({ _id: user._id }, { $set: { passwordHash: await hashPassword(password.data), emailVerifiedAt: user.emailVerifiedAt || new Date() } });
   await Session.deleteMany({ userId: user._id });
   console.log('Done. ' + user.name + ' can log in with the new password.');
 } catch (err) { console.error(err.message); process.exitCode = 1; }

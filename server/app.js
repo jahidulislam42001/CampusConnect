@@ -5,7 +5,9 @@ import cookieParser from 'cookie-parser';
 import { config } from './config.js';
 import { connect } from './db.js';
 import { ApiError, forbidden, notFound } from './lib/errors.js';
-import { loadUser } from './lib/sessions.js';
+import { mailReady } from './lib/mail.js';
+import { stream } from './lib/live.js';
+import { loadUser, requireUser } from './lib/sessions.js';
 import { applications } from './routes/applications.js';
 import { auth } from './routes/auth.js';
 import { conversations, notifications } from './routes/inbox.js';
@@ -33,11 +35,12 @@ export function createApp() {
   const api = express.Router();
   api.use((req, res, next) => { res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); next(); });
   api.use(sameOriginOnly);
-  api.get('/health', (req, res) => { res.json({ ok: true, databaseConfigured: !!config.mongoUri }); }); // answers without the database
+  api.get('/health', (req, res) => { res.json({ ok: true, databaseConfigured: !!config.mongoUri, emailConfigured: mailReady() }); }); // answers without the database
   api.use(async (req, res, next) => { await connect(); next(); });
   api.use(express.json({ limit: '4mb' }));
   api.use(cookieParser());
   api.use(loadUser);
+  api.get('/stream', requireUser, stream);
   api.use('/auth', auth);
   api.use('/students', students);
   api.use('/projects', projects);

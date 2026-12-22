@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" class="is-booting">
+<head>
+  <meta charset="utf-8">
+  <script>/* Theme before first paint: saved choice, else system preference */try{var t=localStorage.getItem("cc:theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confirm your email · CampusConnect</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Confirm your CampusConnect email address.">
+  <meta name="theme-color" content="#051a19" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="css/tokens.css?v=20261222g">
+  <link rel="stylesheet" href="css/base.css?v=20261222g">
+  <link rel="stylesheet" href="css/components.css?v=20261222g">
+  <link rel="stylesheet" href="css/layout.css?v=20261222g">
+  <link rel="stylesheet" href="css/pages/auth.css?v=20261222g">
+  <script src="js/boot.js?v=20261222g" data-page="confirm" defer></script>
+</head>
+<body>
+  <noscript><p style="padding:1rem;background:#f5a524;color:#1d1304">CampusConnect needs JavaScript turned on.</p></noscript>
+  <div id="app-root" data-page="confirm" data-shell="bare">
+    <main id="main" class="auth" tabindex="-1">
+      <div class="auth__panel">
+        <div class="auth__top"><span data-brand></span><p class="text-sm text-secondary"><a href="login.html">Log in</a></p></div>
+        <div class="auth__form-wrap" data-confirm-wrap>
+          <h1 class="auth__title">Confirm your email</h1>
+          <p class="auth__sub">One click shows other students that this address is really yours.</p>
+          <form class="auth__form" data-confirm novalidate>
+            <div class="auth__error" role="alert" data-form-error><i data-icon="circle-alert" data-size="18"></i><span></span></div>
+            <button class="btn btn--primary btn--lg btn--block" type="submit">Confirm my email</button>
+          </form>
+        </div>
+      </div>
+      <aside class="auth__stage" aria-hidden="true">
+        <div class="envelope" data-envelope>
+          <svg class="envelope__svg" viewBox="0 0 280 200" fill="none">
+            <g class="letter"><rect x="40" y="30" width="200" height="140" rx="4" class="env-paper"/><rect x="60" y="54" width="110" height="8" rx="4" class="env-line-1"/><rect x="60" y="72" width="150" height="6" rx="3" class="env-line-2"/><rect x="60" y="86" width="130" height="6" rx="3" class="env-line-2"/><rect x="60" y="108" width="84" height="22" rx="11" class="env-accent"/></g>
+            <path class="env-body" d="M20 70 L140 140 L260 70 V190 H20 Z"/>
+            <path class="env-fold" d="M20 190 L110 120 M260 190 L170 120"/>
+            <path class="flap env-flap" d="M20 70 L140 140 L260 70 Z"/>
+          </svg>
+        </div>
+        <div class="auth__caption"><blockquote class="auth__quote">A real address means real teammates.<cite>Links work for 24 hours.</cite></blockquote></div>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>
