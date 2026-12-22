@@ -72,7 +72,7 @@
       const acc = main.querySelector('[data-account]');
       ui.bindForm(acc, (data) => {
         const email = data.get('email').trim();
-        ui.busy(acc.querySelector('[type="submit"]'), CC.api.students.update(me.id, { name: data.get('name').trim(), email: email, studentId: data.get('studentId').trim() })).then(() => ui.toast('Account saved')).catch((err) => ui.toast.error('Couldn’t save your account', err.message));
+        ui.busy(acc.querySelector('[type="submit"]'), CC.api.students.update(me.id, { name: data.get('name').trim(), email: email, studentId: data.get('studentId').trim() })).then((saved) => (saved.emailUnconfirmed && email !== me.email ? ui.toast('Account saved', 'We sent a link to ' + email + '. Open it to confirm the new address.') : ui.toast('Account saved'))).catch((err) => ui.toast.error('Couldn’t save your account', err.message));
       });
       acc.addEventListener('reset', () => setTimeout(() => U.qsa('.field', acc).forEach((f) => f.classList.remove('is-invalid', 'is-valid')), 0));
 

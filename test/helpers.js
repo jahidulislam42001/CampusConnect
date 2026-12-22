@@ -48,3 +48,35 @@ export function client(url) {
     patch: (p, b) => call('PATCH', p, b), put: (p) => call('PUT', p), del: (p) => call('DELETE', p)
   };
 }
+
+/** A tiny mail server that keeps what it receives, so tests can open the links. */
+export async function startMailServer() {
+  const { createServer } = await import('node:net');
+  const inbox = []; let refuse = false;
+  const server = createServer((socket) => {
+    let to = '', data = null, buffer = '';
+    socket.write('220 test\r\n');
+    socket.on('error', () => {});
+    socket.on('data', (chunk) => {
+      buffer += chunk;
+      for (let i; (i = buffer.indexOf('\r\n')) >= 0;) {
+        const line = buffer.slice(0, i); buffer = buffer.slice(i + 2);
+        if (data !== null) {
+          if (line === '.') { inbox.push({ to, text: data.replace(/=\r\n/g, '').replace(/=3D/g, '=') }); data = null; socket.write('250 ok\r\n'); } else data += line + '\r\n';
+        } else if (/^EHLO/i.test(line)) socket.write('250-test\r\n250 AUTH PLAIN\r\n');
+        else if (/^AUTH/i.test(line)) socket.write('235 ok\r\n');
+        else if (/^RCPT TO:<(.*?)>/i.test(line)) { to = line.match(/<(.*?)>/)[1]; socket.write(refuse ? '550 no\r\n' : '250 ok\r\n'); }
+        else if (/^DATA/i.test(line)) { data = ''; socket.write('354 go\r\n'); }
+        else if (/^QUIT/i.test(line)) socket.end('221 bye\r\n');
+        else socket.write('250 ok\r\n');
+      }
+    });
+  });
+  await new Promise((r) => server.listen(0, r));
+  return {
+    port: server.address().port, inbox, refuse(on) { refuse = on; },
+    /** The token in the newest email to this address. */
+    token(to, page) { const m = inbox.findLast((x) => x.to === to); return m && (m.text.match(new RegExp(page + '#([\\w-]{43})')) || [])[1]; },
+    stop: () => new Promise((r) => server.close(r))
+  };
+}

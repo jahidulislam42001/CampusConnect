@@ -4,6 +4,7 @@ import { Message, Notification, User, pairKey } from '../models.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { notify } from '../lib/notify.js';
 import { limit } from '../lib/rateLimit.js';
+import { requireConfirmed } from '../lib/mail.js';
 import { requireUser } from '../lib/sessions.js';
 import * as present from '../lib/present.js';
 import * as schemas from '../lib/schemas.js';
@@ -72,7 +73,7 @@ conversations.post('/:partnerId/read', async (req, res) => {
   res.json(await unreadCounts(me));
 });
 
-conversations.post('/:partnerId/messages', async (req, res) => {
+conversations.post('/:partnerId/messages', requireConfirmed, async (req, res) => {
   const { content } = schemas.parse(schemas.message, req.body);
   const me = req.user, to = req.params.partnerId;
   if (to === me._id) throw badRequest('You can’t message yourself.');

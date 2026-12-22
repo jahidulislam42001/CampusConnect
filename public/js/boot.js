@@ -21,7 +21,7 @@
     'core/motion.js', 'core/theme.js', 'core/background.js'
   ];
   // pages that share one script
-  var SHARED = { register: 'auth', login: 'auth', forgot: 'auth' };
+  var SHARED = { register: 'auth', login: 'auth', forgot: 'auth', reset: 'auth', confirm: 'auth' };
   if (page) files.push('pages/' + (SHARED[page] || page) + '.js');
   files.push('core/app.js');
   files.forEach(function (f) {

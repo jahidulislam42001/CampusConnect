@@ -40,9 +40,11 @@ export function endOtherSessions(req, userId) {
 /** Sets req.user (or null) for every API request. */
 export async function loadUser(req, res, next) {
   req.user = null;
+  req.sessionId = null;
   const token = req.cookies[COOKIE];
   if (token) {
     const session = await Session.findOne({ _id: sha(String(token)), expiresAt: { $gt: new Date() } }).lean();
+    if (session) req.sessionId = session._id;
     if (session) req.user = await User.findById(session.userId).lean();
     if (!req.user) clearCookies(req, res);
     else if (Date.now() - req.user.lastActive > 5 * 60000) {

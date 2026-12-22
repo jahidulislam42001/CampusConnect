@@ -1,7 +1,8 @@
 /**
  * Messaging: conversation list with search, thread with day separators and
  * timestamps, and composer (Enter to send, Shift+Enter for a new line).
- * With the server, the page checks for new messages every few seconds;
+ * With the server, new messages arrive live, and the page checks every few
+ * seconds whenever the live connection is off;
  * in the demo a simulated reply keeps the conversation alive.
  */
 (function (CC) {
@@ -15,6 +16,8 @@
     let convos = [];
     let active = U.param('to');
     let query = '';
+    let live = null;   // the server's live connection
+    let open = null;   // the conversation on screen: { receive, catchUp }
 
     main.innerHTML = '<div class="chat page-enter" data-chat>' +
       '<section class="chat__list" aria-label="Conversations"><div class="chat__list-head"><h1>Messages</h1>' + ui.searchBar({ id: 'convo-search', placeholder: 'Search conversations', size: 'sm', label: 'Search conversations' }) + '</div><div class="convos" data-convos role="list">' + ui.loading() + '</div></section>' +
@@ -55,7 +58,7 @@
     function dayLabel(iso) { const n = -U.daysUntil(iso); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : U.formatDate(iso, { weekday: 'long', day: 'numeric', month: 'short' }); }
 
     function openThread(pid, focus) {
-      active = pid;
+      active = pid; open = null;
       U.qsa('.convo', listEl).forEach((b) => b.setAttribute('aria-current', b.dataset.partner === pid));
       const partner = convos.find((c) => c.partner.id === pid).partner;
       chat.classList.add('show-thread');
@@ -75,6 +78,7 @@
         body.dataset.lastDay = last;
         body.scrollTop = body.scrollHeight;
         loadList();
+        open = { receive: receive, catchUp: catchUp };
         if (CC.api.mode === 'server') poll();
       }).catch((err) => { if (!body.isConnected) return; body.innerHTML = '<p class="day-sep">' + U.esc(err.message) + '</p>'; });
       const form = threadEl.querySelector('[data-composer]');
@@ -97,17 +101,20 @@
         }).catch((err) => { ui.toast.error('Couldn’t send your message', err.message); if (!input.value) { input.value = text; autosize(); } });
       });
 
-      /** Checks for new messages while this conversation is open; slows down in a background tab. */
+      /** Shows messages that are new here, and marks them read. */
+      function receive(msgs) {
+        if (!body.isConnected) return;
+        const fresh = msgs.filter((m) => !shown.has(m.id));
+        fresh.forEach(append);
+        if (fresh.some((m) => m.senderId === pid)) return CC.api.messages.markRead(pid).then(loadList);
+      }
+      function catchUp() { return CC.api.messages.since(pid, latest).then(receive); }
+      /** Backup for when the live connection is off. */
       function poll() {
         setTimeout(() => {
           if (!body.isConnected) return;
-          if (document.hidden) { poll(); return; }
-          CC.api.messages.since(pid, latest).then((msgs) => {
-            if (!body.isConnected) return;
-            const fresh = msgs.filter((m) => !shown.has(m.id));
-            fresh.forEach(append);
-            if (fresh.some((m) => m.senderId === pid)) return CC.api.messages.markRead(pid).then(loadList);
-          }).catch(() => { /* offline for a moment: the next check catches up */ }).then(poll);
+          if (document.hidden || live.isLive()) { poll(); return; }
+          catchUp().catch(() => { /* offline for a moment: the next check catches up */ }).then(poll);
         }, 5000);
       }
       function append(m) {
@@ -122,10 +129,20 @@
     }
 
     // conversations other than the open one
-    if (CC.api.mode === 'server') setInterval(() => { if (!document.hidden) loadList().catch(() => {}); }, 20000);
+    if (CC.api.mode === 'server') {
+      const quiet = () => { /* offline for a moment: the next check catches up */ };
+      live = CC.api.messages.listen({
+        open() { loadList().catch(quiet); if (open) open.catchUp().catch(quiet); },
+        message(m) {
+          const partner = m.senderId === meId ? m.receiverId : m.senderId;
+          Promise.resolve(open && partner === active ? open.receive([m]) : loadList()).catch(quiet);
+        }
+      });
+      setInterval(() => { if (!document.hidden && !live.isLive()) loadList().catch(quiet); }, 20000);
+    }
 
     U.on(listEl, 'click', '[data-partner]', (e, b) => openThread(b.dataset.partner));
-    U.on(threadEl, 'click', '[data-back]', () => { chat.classList.remove('show-thread'); active = null; history.replaceState(null, '', location.pathname); drawList(); });
+    U.on(threadEl, 'click', '[data-back]', () => { chat.classList.remove('show-thread'); active = null; open = null; history.replaceState(null, '', location.pathname); drawList(); });
     ui.bindSearch(main.querySelector('.chat__list .searchbar'), (q) => { query = q; drawList(); }, 100);
 
     return loadList().then(() => {

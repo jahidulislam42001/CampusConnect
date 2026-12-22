@@ -156,6 +156,15 @@
     return CC.demoByChoice ? '<div class="demo-bar" role="note"><span>You’re using the demo account. Everything here is sample data saved in this browser only.</span><a class="btn btn--text btn--sm" href="register.html" data-leave-demo>Create a real account</a></div>' : '';
   }
 
+  /** Until the emailed link has been opened, posting, applying and messaging are closed. */
+  function confirmBar(me) {
+    return me && me.emailUnconfirmed ? '<div class="demo-bar" role="note" data-confirm-bar><span>Confirm your email to post, apply and send messages. Open the link in your inbox at <strong>' + U.esc(me.email) + '</strong>. Not there? Check spam, or <a href="settings.html">correct the address</a>.</span><button type="button" class="btn btn--text btn--sm" data-send-confirm>Send a new link</button></div>' : '';
+  }
+  function bindConfirmBar(root) {
+    const btn = root.querySelector('[data-send-confirm]'); if (!btn) return;
+    btn.addEventListener('click', () => CC.ui.busy(btn, CC.api.auth.sendConfirmation()).then(() => CC.ui.toast('Link sent', 'Check your inbox. It works for 24 hours.')).catch((err) => CC.ui.toast.error('Couldn’t send the link', err.message)));
+  }
+
   function bindApp(root) {
     const sb = root.querySelector('.sidebar'); const bd = root.querySelector('.sidebar-backdrop'); const btn = root.querySelector('.topbar__menu');
     function set(open) { sb.classList.toggle('is-open', open); bd.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open); if (open) sb.querySelector('a').focus(); }
@@ -192,10 +201,11 @@
 
     if (mode === 'app') {
       main.classList.add('app__content');
-      const frame = U.el('<div class="app">' + sidebar(page, me) + '<div class="app__main">' + topbar(me) + demoBar() + '</div></div>');
+      const frame = U.el('<div class="app">' + sidebar(page, me) + '<div class="app__main">' + topbar(me) + demoBar() + confirmBar(me) + '</div></div>');
       frame.querySelector('.app__main').appendChild(main);
       root.innerHTML = skip; root.appendChild(frame);
       bindApp(root);
+      bindConfirmBar(root);
     } else if (mode === 'public') {
       const overlay = root.dataset.overlay != null;
       root.insertAdjacentHTML('afterbegin', skip + navbar(page, overlay));

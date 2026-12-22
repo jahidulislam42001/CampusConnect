@@ -61,6 +61,42 @@
   }
   const project = (id) => '/projects/' + enc(id);
 
+  /**
+   * Live messages while the page is in use: on.message(m) for each one, and
+   * on.open() after every (re)connect, to fetch what was missed in between.
+   * The stream closes in a background tab or after a few idle minutes, because
+   * an open one uses up the server's monthly allowance. isLive() says whether
+   * messages are arriving this way; when not, the page checks by itself.
+   */
+  function listen(on) {
+    const IDLE = 3 * 60000, STALLED = 40000, RETRY = 30000;
+    let source = null, heard = 0, used = Date.now(), waitUntil = 0;
+    const wanted = () => !document.hidden && Date.now() - used < IDLE;
+    const isLive = () => !!source && source.readyState === 1 && heard > 0 && Date.now() - heard < STALLED;
+    function close() { if (source) source.close(); source = null; heard = 0; }
+    function connect() {
+      if (source || !wanted() || Date.now() < waitUntil) return;
+      const started = Date.now();
+      const s = source = new EventSource('/api/stream');
+      s.addEventListener('ready', () => { heard = Date.now(); on.open(); });
+      s.addEventListener('beat', () => { heard = Date.now(); });
+      s.onmessage = (e) => { heard = used = Date.now(); on.message(JSON.parse(e.data)); };
+      s.onerror = () => { if (s === source && s.readyState === 2) { close(); waitUntil = started + RETRY; } }; // refused; a dropped stream reconnects by itself
+      s.started = started;
+    }
+    function active() { used = Date.now(); connect(); }
+    ['pointerdown', 'keydown', 'focus'].forEach((t) => window.addEventListener(t, active));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) active(); });
+    window.addEventListener('pagehide', close);
+    window.addEventListener('pageshow', (e) => { if (e.persisted) active(); });
+    setInterval(() => {
+      if (source && (!wanted() || Date.now() - Math.max(heard, source.started) > STALLED)) close();
+      connect();
+    }, 5000);
+    connect();
+    return { isLive: isLive };
+  }
+
   const api = {
     mode: 'server',
 
@@ -81,6 +117,10 @@
       },
       logout() { return post('/auth/logout').then(() => { me = null; return true; }); },
       requestPasswordReset(email) { return post('/auth/password-reset', { email: email }); },
+      /** The next two take the token from an emailed link and work without being signed in. */
+      resetPassword(token, next) { return post('/auth/password-reset/finish', { token: token, next: next }); },
+      confirmEmail(token) { return post('/auth/confirm-email', { token: token }); },
+      sendConfirmation() { return post('/auth/confirm-email/send'); },
       changePassword(current, next) { return post('/auth/password', { current: current, next: next }); },
       previewByEmail(email) { return email === DEMO_EMAIL ? demo.auth.previewByEmail(email) : null; }
     },
@@ -145,6 +185,7 @@
       /** Messages sent after `after`, with a few seconds of overlap because two can be saved out of order. The page skips ones it already shows. */
       since(id, after) { return get('/conversations/' + enc(id) + '/messages?after=' + enc(new Date(Math.max(0, new Date(after) - 10000)).toISOString())); },
       markRead(id) { return post('/conversations/' + enc(id) + '/read').then((c) => { Object.assign(counts, c); return true; }); },
+      listen: listen,
       send(id, content) { return post('/conversations/' + enc(id) + '/messages', { content: content }); }
     },
 

@@ -1,5 +1,6 @@
 /** Turns database records into what the pages receive, leaving out whatever the viewer may not see. */
 import { Application, Project, User } from '../models.js';
+import { needsConfirmation } from './mail.js';
 
 const norm = (s) => String(s || '').toLowerCase().trim();
 const SUMMARY_FIELDS = 'name department university academicYear avatar availability lastActive isSample passwordHash';
@@ -46,7 +47,7 @@ export async function students(users, viewer) {
       completedProjects,
       // sample records carry their own score; for everyone else it grows with the profile
       experienceScore: u.experienceScore || completedProjects * 2 + u.experience.length * 2 + u.achievements.length + u.portfolio.length,
-      ...(mine ? { email: u.email } : {})
+      ...(mine ? { email: u.email, emailUnconfirmed: needsConfirmation(u) } : {})
     };
   });
 }
