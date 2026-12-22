@@ -18,7 +18,8 @@
     { href: 'index.html', label: 'Home', page: 'landing' },
     { href: 'explore.html', label: 'Explore Projects', page: 'explore' },
     { href: 'students.html', label: 'Discover Students', page: 'students' },
-    { href: 'index.html#how-it-works', label: 'How It Works', page: 'how' }
+    { href: 'index.html#how-it-works', label: 'How It Works', page: 'how' },
+    { href: 'index.html#about', label: 'About Us', page: 'about' }
   ];
 
   /* --------------------------------------------------------------- Navbar */
@@ -68,7 +69,7 @@
     toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
     menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('is-open')) { setMenu(false); toggle.focus(); } });
-    window.addEventListener('resize', U.debounce(() => { if (window.innerWidth > 960) setMenu(false); moveTo(current); }, 150));
+    window.addEventListener('resize', U.debounce(() => { if (window.innerWidth > 1239) setMenu(false); moveTo(current); }, 150));
 
     const onScroll = () => nav.classList.toggle('is-scrolled', window.scrollY > 24);
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
@@ -83,7 +84,7 @@
           '<div class="footer__social">' +
             ['github', 'linkedin', 'instagram', 'facebook'].map((s) => '<a href="https://' + s + '.com/" target="_blank" rel="noopener" aria-label="CampusConnect on ' + s.charAt(0).toUpperCase() + s.slice(1) + ' (opens in a new tab)">' + CC.icon(s, { size: 18 }) + '</a>').join('') +
           '</div></div>' +
-        '<div><p class="footer__title">Platform</p><ul class="footer__list" role="list"><li><a href="index.html">Home</a></li><li><a href="explore.html">Explore projects</a></li><li><a href="students.html">Discover students</a></li><li><a href="index.html#how-it-works">How it works</a></li><li><a href="post-project.html">Post a project</a></li></ul></div>' +
+        '<div><p class="footer__title">Platform</p><ul class="footer__list" role="list"><li><a href="index.html">Home</a></li><li><a href="explore.html">Explore projects</a></li><li><a href="students.html">Discover students</a></li><li><a href="index.html#how-it-works">How it works</a></li><li><a href="index.html#about">About us</a></li><li><a href="post-project.html">Post a project</a></li></ul></div>' +
         '<div><p class="footer__title">Explore</p><ul class="footer__list" role="list">' + cats + '</ul></div>' +
         '<div><p class="footer__title">Contact</p><ul class="footer__list" role="list"><li>' + CC.icon('mail', { size: 16 }) + '<a href="mailto:hello@campusconnect.example">hello@campusconnect.example</a></li><li>' + CC.icon('phone', { size: 16 }) + '<a href="tel:+8801700000000">+880 1700-000000</a></li><li>' + CC.icon('map-pin', { size: 16 }) + '<span>Dhaka, Bangladesh</span></li></ul></div>' +
       '</div>' +
