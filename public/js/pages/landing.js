@@ -118,15 +118,32 @@
     }, () => {});
   }
 
+  /** Opened at index.html#about: the lists above it load late and push it down, so go there again once they are in. */
+  function keepAnchor(drawn) {
+    const target = location.hash && document.getElementById(location.hash.slice(1));
+    if (!target) return;
+    const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    let moved = false; // never pull back someone who has started scrolling
+    const onMove = () => { moved = true; };
+    moves.forEach((m) => window.addEventListener(m, onMove, { passive: true }));
+    const go = () => {
+      if (!moved) target.scrollIntoView({ behavior: 'instant' });
+      moves.forEach((m) => window.removeEventListener(m, onMove));
+    };
+    // two frames later, once the browser has settled its own scroll position around the new content
+    Promise.allSettled(drawn).then(() => requestAnimationFrame(() => requestAnimationFrame(go)));
+  }
+
   CC.pages.landing = function (main) {
     const figures = CC.api.platform.stats();
     heroFigures(main.querySelector('[data-hero-figures]'), figures);
     // decoration: falls back to its built-in titles when the list can't be loaded
     CC.api.projects.list({}).catch(() => []).then((list) => heroBoard(main.querySelector('[data-hboard]'), list));
-    stats(main.querySelector('[data-stats]'), figures);
-    featured(main.querySelector('[data-featured]'));
-    figures.then((f) => f.categories, () => ({})).then((counts) => categories(main.querySelector('[data-categories]'), counts));
-    students(main.querySelector('[data-students]'));
+    const drawn = [stats(main.querySelector('[data-stats]'), figures)];
+    drawn.push(featured(main.querySelector('[data-featured]')));
+    drawn.push(figures.then((f) => f.categories, () => ({})).then((counts) => categories(main.querySelector('[data-categories]'), counts)));
+    drawn.push(students(main.querySelector('[data-students]')));
+    keepAnchor(drawn);
     const author = CC.demoApi.students.getSync('stu-01'); // the sample quote's author
     main.querySelector('[data-proof-author]').innerHTML = CC.ui.avatar(author, 'md') + '<span><strong>' + U.esc(author.name) + '</strong><span>' + U.esc(author.department) + ', ' + U.esc(author.university) + '</span></span>';
   };
