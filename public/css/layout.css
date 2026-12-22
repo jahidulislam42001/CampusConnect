@@ -23,7 +23,7 @@
 .navbar.is-scrolled, .navbar:not(.is-overlay) { background: var(--color-bar); backdrop-filter: blur(12px) saturate(1.2); border-bottom-color: var(--color-border); }
 .navbar__inner { height: 100%; display: flex; align-items: center; gap: var(--space-7); }
 .navbar__links { position: relative; display: flex; gap: var(--space-1); margin-left: auto; }
-.navbar__link { position: relative; padding: var(--space-2) var(--space-4); font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--color-text-secondary); transition: color var(--dur-fast); }
+.navbar__link { position: relative; white-space: nowrap; padding: var(--space-2) var(--space-4); font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--color-text-secondary); transition: color var(--dur-fast); }
 .navbar__link:hover, .navbar__link[aria-current="page"] { color: var(--color-text); }
 .navbar__indicator { position: absolute; bottom: -2px; left: 0; height: 2px; width: 0; background: var(--color-accent); border-radius: var(--radius-pill); opacity: 0; transition: transform var(--dur-slow) var(--ease-out), width var(--dur-slow) var(--ease-out), opacity var(--dur-base); pointer-events: none; }
 .navbar__actions { display: flex; align-items: center; gap: var(--space-2); }
@@ -40,7 +40,7 @@
 .mobile-menu__links a:hover, .mobile-menu__links a:focus-visible { color: var(--color-accent); }
 .mobile-menu__foot { margin-top: auto; display: grid; gap: var(--space-3); }
 
-@media (max-width: 960px) {
+@media (max-width: 1239px) {
   .navbar__links, .navbar__actions { display: none; }
   .navbar .navbar__theme-mobile { display: inline-flex; margin-left: auto; position: relative; z-index: calc(var(--z-overlay) + 1); }
   .navbar .navbar__toggle { display: inline-grid; position: relative; z-index: calc(var(--z-overlay) + 1); }
