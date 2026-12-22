@@ -1,6 +1,6 @@
 /** What every page needs on load, plus settings, landing-page figures and photos. */
 import { Router } from 'express';
-import { Image, Project, User } from '../models.js';
+import { Image, LISTED, Project, User } from '../models.js';
 import { notFound } from '../lib/errors.js';
 import { requireUser } from '../lib/sessions.js';
 import * as present from '../lib/present.js';
@@ -26,8 +26,8 @@ site.patch('/settings', requireUser, async (req, res) => {
 
 site.get('/stats', async (req, res) => {
   const [students, projects, collaborations, categories] = await Promise.all([
-    User.countDocuments({}), Project.countDocuments({ status: { $ne: 'draft' } }), Project.countDocuments({ status: 'completed' }),
-    Project.aggregate([{ $match: { status: 'active' } }, { $group: { _id: '$category', n: { $sum: 1 } } }])
+    User.countDocuments({ bannedAt: null }), Project.countDocuments({ status: { $ne: 'draft' }, ...LISTED }), Project.countDocuments({ status: 'completed', ...LISTED }),
+    Project.aggregate([{ $match: { status: 'active', ...LISTED } }, { $group: { _id: '$category', n: { $sum: 1 } } }])
   ]);
   res.json({ students, projects, collaborations, categories: Object.fromEntries(categories.map((c) => [c._id, c.n])) });
 });

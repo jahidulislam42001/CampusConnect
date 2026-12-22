@@ -220,7 +220,7 @@ button.tag[aria-pressed="true"] { color: var(--color-text-inverse); background: 
 .badge--plain::before { display: none; }
 .badge--pending, .badge--draft { --badge-color: var(--color-accent-text); --badge-bg: var(--color-warning-soft); }
 .badge--accepted, .badge--active, .badge--open, .badge--available, .badge--completed { --badge-color: var(--color-success-text); --badge-bg: var(--color-success-soft); }
-.badge--rejected, .badge--closed { --badge-color: var(--color-danger-text); --badge-bg: var(--color-danger-soft); }
+.badge--rejected, .badge--closed, .badge--banned { --badge-color: var(--color-danger-text); --badge-bg: var(--color-danger-soft); }
 .badge--withdrawn, .badge--busy { --badge-color: var(--muted-400); --badge-bg: var(--color-info-soft); }
 .badge--limited { --badge-color: var(--color-accent-text); --badge-bg: var(--color-warning-soft); }
 .badge--pending::before { animation: cc-pulse 1.8s ease-in-out infinite; }
@@ -401,7 +401,7 @@ body.has-modal { overflow: hidden; }
 .notif__icon[data-type="accepted"] { color: var(--color-success-text); background: var(--color-success-soft); }
 .notif__icon[data-type="rejected"] { color: var(--color-danger-text); background: var(--color-danger-soft); }
 .notif__icon[data-type="application"], .notif__icon[data-type="invitation"] { color: var(--color-accent); background: var(--color-accent-soft); }
-.notif__icon[data-type="deadline"] { color: var(--amber-300); background: var(--color-warning-soft); }
+.notif__icon[data-type="deadline"], .notif__icon[data-type="admin"] { color: var(--amber-300); background: var(--color-warning-soft); }
 .notif__title { font-weight: var(--fw-semibold); font-size: var(--fs-body); }
 .notif__desc { color: var(--color-text-secondary); font-size: var(--fs-small); margin-top: 2px; }
 .notif__time { font-size: var(--fs-caption); color: var(--color-text-muted); margin-top: var(--space-2); }

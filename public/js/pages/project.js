@@ -23,7 +23,7 @@
     const openTotal = rows.reduce((n, r) => n + r.open, 0);
     const total = rows.reduce((n, r) => n + r.role.count, 0);
     const person = (m, lead) => '<span class="seat">' + ui.avatar(m.student, 'md') + '<span>' + (lead ? '<span class="seat__lead">Team leader</span>' : '') + '<a href="profile.html?id=' + m.studentId + '">' + U.esc(m.student.name) + '</a><span class="caption" style="display:block">' + U.esc(m.role) + '</span></span></span>';
-    const openSeat = (role) => '<button type="button" class="seat seat--open" data-apply-role="' + U.esc(role) + '"' + (p.status !== 'active' || p.sample ? ' disabled' : '') + '><span class="seat__plus">' + CC.icon('plus', { size: 16 }) + '</span>Open seat</button>';
+    const openSeat = (role) => '<button type="button" class="seat seat--open" data-apply-role="' + U.esc(role) + '"' + (p.status !== 'active' || p.sample || p.banned ? ' disabled' : '') + '><span class="seat__plus">' + CC.icon('plus', { size: 16 }) + '</span>Open seat</button>';
     return '<div class="seatmap">' +
       '<div class="seatmap__summary"><span><strong style="color:var(--color-text)">' + (total - openTotal) + ' of ' + total + '</strong> seats filled</span><div class="progress"><span style="--value:' + (total ? Math.round((total - openTotal) / total * 100) : 0) + '%"></span></div>' +
         (openTotal ? '<span>Still needed: ' + rows.filter((r) => r.open).map((r) => U.esc(r.role.title) + (r.open > 1 ? ' ×' + r.open : '')).join(', ') + '</span>' : '<span class="text-success">Team is complete</span>') + '</div>' +
@@ -34,7 +34,15 @@
     '</div>';
   }
 
+  /** Tells the owner why their project is hidden, and gives admins a way to the panel. */
+  function adminNotice(p, me) {
+    if (p.banned) return '<div class="ban-note" role="note">' + CC.icon('circle-alert', { size: 20 }) + '<div><strong>An admin banned this project</strong><p>Other students can’t see it.' + (p.banned.reason ? ' Reason: ' + U.esc(p.banned.reason) : '') + '</p></div>' + (me && me.admin ? adminLink('projects', p.id) : '') + '</div>';
+    return '';
+  }
+  const adminLink = (tab, id) => '<a class="btn btn--secondary btn--sm" href="admin.html?tab=' + tab + '&q=' + encodeURIComponent(id) + '">' + CC.icon('shield', { size: 16 }) + 'Manage as admin</a>';
+
   function applySection(p, me) {
+    if (p.banned) return '';
     if (p.sample) return '<section class="apply" id="apply"><div class="apply__head"><div><h2>This is a sample project</h2><p>It shows how CampusConnect works, so you can’t apply to it. Look for projects without the “Sample” label, or post your own.</p></div><a class="btn btn--primary" href="post-project.html">Post a project</a></div></section>';
     if (p.status !== 'active') return '<section class="apply"><div class="apply__head"><div><h2>Applications are closed</h2><p>This project is ' + (p.status === 'completed' ? 'completed' : 'not published yet') + '.</p></div></div></section>';
     if (!me) return '<section class="apply" id="apply"><div class="apply__head"><div><h2>Apply to join</h2><p>Log in or create a free account to send a proposal to ' + U.esc(p.owner.name.split(' ')[0]) + '.</p></div><div class="cluster"><a class="btn btn--primary" href="login.html?next=' + encodeURIComponent('project.html?id=' + p.id) + '">Log in to apply</a><a class="btn btn--secondary" href="register.html">Sign up</a></div></div></section>';
@@ -86,16 +94,16 @@
     return CC.api.projects.get(id).then((p) => {
       const type = D.findType(p.projectType), cat = D.findCategory(p.category);
       document.title = p.title + ' · CampusConnect';
-      const canApply = p.status === 'active' && !p.sample && U.daysUntil(p.deadline) >= 0 && (!me || p.ownerId !== me.id);
+      const canApply = p.status === 'active' && !p.banned && !p.sample && U.daysUntil(p.deadline) >= 0 && (!me || p.ownerId !== me.id);
       const paras = p.description.split(/\n+/).map((t) => '<p>' + U.esc(t) + '</p>').join('');
       main.innerHTML = wrap(
-        '<a class="back-link" href="explore.html">' + CC.icon('arrow-left', { size: 16 }) + 'Back to projects</a>' +
+        '<a class="back-link" href="explore.html">' + CC.icon('arrow-left', { size: 16 }) + 'Back to projects</a>' + adminNotice(p, me) +
         '<header class="pd-head page-enter"><div>' +
           '<div class="pd-head__kicker"><span class="type-label" data-type="' + p.projectType + '">' + type.name + '</span><span>' + CC.icon(cat.icon, { size: 16 }) + U.esc(cat.name) + '</span>' + (p.status !== 'active' ? ui.badge(p.status) : '') + '<span>' + CC.icon('calendar', { size: 16 }) + 'Posted ' + U.timeAgo(p.createdAt) + '</span></div>' +
           '<h1 class="pd-head__title">' + U.esc(p.title) + '</h1>' +
           '<p class="pd-head__owner">' + ui.avatar(p.owner, 'sm') + '<span>Posted by <a href="profile.html?id=' + p.ownerId + '">' + U.esc(p.owner.name) + '</a> · ' + U.esc(p.owner.department) + ', ' + U.esc(p.owner.university) + '</span></p>' +
-        '</div><div class="pd-head__actions">' +
-          (me ? '<button type="button" class="icon-toggle" style="width:48px;height:48px" data-bookmark="' + p.id + '" aria-pressed="' + p.bookmarked + '" aria-label="Bookmark this project">' + CC.icon('bookmark', { size: 20 }) + '</button>' : '') +
+        '</div><div class="pd-head__actions">' + (me && me.admin && !p.banned && p.status !== 'draft' ? adminLink('projects', p.id) : '') +
+          (me && !p.banned ? '<button type="button" class="icon-toggle" style="width:48px;height:48px" data-bookmark="' + p.id + '" aria-pressed="' + p.bookmarked + '" aria-label="Bookmark this project">' + CC.icon('bookmark', { size: 20 }) + '</button>' : '') +
           '<button type="button" class="btn btn--secondary" data-share>' + CC.icon('share-2', { size: 18 }) + 'Share</button>' +
           (canApply ? '<a class="btn btn--primary" href="#apply" data-goto-apply>Apply to join</a>' : '') +
         '</div></header>' +

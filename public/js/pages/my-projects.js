@@ -39,13 +39,15 @@
       const pending = a.filter((x) => x.status === 'pending').length;
       const type = D.findType(p.projectType);
       return '<article class="mp" data-id="' + p.id + '">' +
-        '<div><div class="mp__top"><span class="type-label" data-type="' + p.projectType + '">' + type.name + '</span>' + ui.badge(p.status) + '<span>' + CC.icon('clock', { size: 14 }) + ' ' + (p.status === 'completed' ? 'Ended ' + U.formatDate(p.deadline) : U.deadlineText(p.deadline)) + '</span><span>Posted ' + U.formatDate(p.createdAt) + '</span></div>' +
+        '<div><div class="mp__top"><span class="type-label" data-type="' + p.projectType + '">' + type.name + '</span>' + ui.badge(p.banned ? 'banned' : p.status) + '<span>' + CC.icon('clock', { size: 14 }) + ' ' + (p.status === 'completed' ? 'Ended ' + U.formatDate(p.deadline) : U.deadlineText(p.deadline)) + '</span><span>Posted ' + U.formatDate(p.createdAt) + '</span></div>' +
           '<h2 class="mp__title"><a href="project.html?id=' + p.id + '">' + U.esc(p.title) + '</a></h2>' +
           '<div class="mp__stats"><span>' + ui.seats(p.seatsFilled, p.seatsTotal) + '<strong>' + p.seatsFilled + '/' + p.seatsTotal + '</strong> team seats filled</span>' +
             '<span>' + CC.icon('file-text', { size: 15 }) + '<strong>' + a.length + '</strong> applications</span>' +
             (pending ? '<span class="mp__pending">' + CC.icon('circle-alert', { size: 15 }) + '<strong>' + pending + '</strong> waiting for review</span>' : '') +
             '<span>' + CC.icon('banknote', { size: 15 }) + U.formatBudget(p.budget) + '</span></div>' +
+          (p.banned ? '<p class="mp__banned">An admin banned this project, so other students can’t see it. Reason: ' + U.esc(p.banned.reason) + '</p>' : '') +
         '</div>' +
+        (p.banned ? '<div class="mp__actions"><button type="button" class="btn btn--danger-ghost btn--sm" data-delete="' + p.id + '">' + CC.icon('trash-2', { size: 16 }) + 'Delete project</button></div></article>' :
         '<div class="mp__actions">' +
           '<button type="button" class="btn btn--' + (pending ? 'primary' : 'secondary') + ' btn--sm" data-applicants="' + p.id + '">' + CC.icon('users', { size: 16 }) + 'Applicants' + (pending ? ' (' + pending + ')' : '') + '</button>' +
           (p.status !== 'draft' ? '<a class="btn btn--secondary btn--sm" href="team.html?project=' + p.id + '">' + CC.icon('layers', { size: 16 }) + 'Manage team</a>' : '') +
@@ -55,7 +57,7 @@
               TABS.map((t) => '<button type="button" class="dropdown__item" role="menuitemradio" aria-checked="' + (p.status === t[0]) + '" data-status="' + t[0] + '" data-id="' + p.id + '">' + CC.icon(t[0] === 'active' ? 'zap' : t[0] === 'draft' ? 'file-text' : 'circle-check', { size: 16 }) + (t[0] === 'draft' ? 'Draft' : t[1]) + (p.status === t[0] ? CC.icon('check', { size: 14, className: 'text-accent' }) : '') + '</button>').join('') +
               '<div class="dropdown__sep"></div><button type="button" class="dropdown__item dropdown__item--danger" role="menuitem" data-delete="' + p.id + '">' + CC.icon('trash-2', { size: 16 }) + 'Delete project</button>' +
             '</div></div>' +
-        '</div></article>';
+        '</div></article>');
     }
 
     function render() {
