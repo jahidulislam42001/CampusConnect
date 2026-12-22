@@ -1,5 +1,6 @@
 /**
- * Authentication pages: register, login, forgot password.
+ * Authentication pages: register, login, forgot password, and the two pages
+ * that emailed links open (choose a new password, confirm an email).
  * All three go through CC.api.auth (the server, or the in-browser demo).
  */
 (function (CC) {
@@ -120,6 +121,7 @@
     });
 
     if (U.param('loggedout')) ui.toast('You’ve logged out', { type: 'info', message: 'See you soon.' });
+    if (U.param('reset')) ui.toast('Password changed', 'Log in with your new password.');
     if (U.param('next')) ui.toast.info('Log in to continue', 'That page is only available to signed-in students.');
 
     ui.bindForm(form, (data) => {
@@ -154,6 +156,53 @@
           ui.busy(e.currentTarget, CC.api.auth.requestPasswordReset(email)).then(() => ui.toast('Reset link sent again', 'Sent to ' + email + '.'));
         });
         wrap.querySelector('h1').setAttribute('tabindex', '-1'); wrap.querySelector('h1').focus();
+      }).catch((err) => showFormError(form, err.message));
+    });
+  };
+
+  /* --------------------------------------------- Pages opened from an email */
+  /** The token after the #. Removed from the address bar, so it isn't left in the history. */
+  function takeToken() {
+    const token = location.hash.slice(1);
+    if (token) history.replaceState(null, '', location.pathname);
+    return token;
+  }
+  // These two always use the server, also when this browser was trying the demo.
+
+  CC.pages.reset = function (main) {
+    brand(main);
+    const token = takeToken();
+    const form = main.querySelector('[data-reset]');
+    form.querySelector('[data-fields]').outerHTML =
+      '<div class="field"><label class="field__label" for="password"><span>New password<span class="req" aria-hidden="true">*</span></span></label>' +
+        '<div class="input-group"><input class="input" id="password" name="password" type="password" required autocomplete="new-password" minlength="8" data-strong placeholder="At least 8 characters">' +
+        '<button type="button" class="input-group__action" data-toggle-password="password" aria-label="Show password" aria-pressed="false">' + CC.icon('eye', { size: 18 }) + '</button></div>' +
+        ui.strengthMeter() +
+        '<p class="field__error" id="password-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>' +
+      ui.field({ id: 'confirm', label: 'Confirm password', type: 'password', required: true, autocomplete: 'new-password', attrs: ' data-match="password"', placeholder: 'Type it again' });
+    ui.bindStrength(form.querySelector('#password'), form.querySelector('.strength'));
+    ui.bindForm(form, (data) => {
+      hideFormError(form);
+      ui.busy(form.querySelector('[type="submit"]'), CC.serverApi.auth.resetPassword(token, data.get('password')))
+        .then(() => { CC.leaveDemo(); location.href = 'login.html?reset=1'; })
+        .catch((err) => showFormError(form, err.message));
+    });
+  };
+
+  CC.pages.confirm = function (main) {
+    brand(main);
+    const token = takeToken();
+    const wrap = main.querySelector('[data-confirm-wrap]');
+    const form = main.querySelector('[data-confirm]');
+    // a button rather than automatic: some mail scanners open every link they see
+    ui.bindForm(form, () => {
+      hideFormError(form);
+      ui.busy(form.querySelector('[type="submit"]'), CC.serverApi.auth.confirmEmail(token)).then(() => {
+        CC.leaveDemo();
+        const env = document.querySelector('[data-envelope]'); if (env) env.classList.add('is-sent');
+        wrap.innerHTML = '<div class="sent" role="status"><span class="sent__icon">' + CC.icon('circle-check', { size: 28 }) + '</span><h1 class="auth__title" tabindex="-1">Email confirmed</h1>' +
+          '<p class="auth__sub">You can now post projects, apply and message other students.</p><a class="btn btn--primary" href="dashboard.html">Go to CampusConnect</a></div>';
+        wrap.querySelector('h1').focus();
       }).catch((err) => showFormError(form, err.message));
     });
   };

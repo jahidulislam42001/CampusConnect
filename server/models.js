@@ -18,6 +18,7 @@ const userSchema = new Schema({
   emailKey: { type: String, required: true }, // lower-cased, unique
   studentId: { type: String, required: true },
   studentIdKey: { type: String, required: true }, // lower-cased, unique per university
+  emailVerifiedAt: { type: Date, default: null }, // when they opened the link we emailed
   passwordHash: { type: String, default: null }, // null: nobody can log in to this account
   isSample: { type: Boolean, default: false },
   university: String, department: String, academicYear: String,
@@ -103,6 +104,7 @@ const messageSchema = new Schema({
 messageSchema.index({ pair: 1, timestamp: 1 });
 messageSchema.index({ receiverId: 1, readAt: 1 });
 messageSchema.index({ senderId: 1 });
+messageSchema.index({ timestamp: 1 });
 
 const activitySchema = new Schema({ _id: id('ta'), projectId: String, actorId: String, text: String, createdAt: now }, options);
 activitySchema.index({ projectId: 1, createdAt: -1 });
@@ -116,10 +118,15 @@ const sessionSchema = new Schema({ _id: String, userId: String, createdAt: now, 
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 sessionSchema.index({ userId: 1 });
 
+/** Links sent by email. _id is a hash of the link's token. */
+const emailTokenSchema = new Schema({ _id: String, kind: String, userId: String, emailKey: String, expiresAt: Date }, options);
+emailTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+emailTokenSchema.index({ userId: 1 });
+
 const rateLimitSchema = new Schema({ _id: String, count: Number, expiresAt: Date }, options);
 rateLimitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-const metaSchema = new Schema({ _id: String, version: Number, at: Date }, options);
+const metaSchema = new Schema({ _id: String, version: Number, at: Date, minutes: Number }, options);
 
 export const User = mongoose.model('User', userSchema);
 export const Project = mongoose.model('Project', projectSchema);
@@ -129,6 +136,7 @@ export const Message = mongoose.model('Message', messageSchema);
 export const Activity = mongoose.model('Activity', activitySchema);
 export const Image = mongoose.model('Image', imageSchema);
 export const Session = mongoose.model('Session', sessionSchema);
+export const EmailToken = mongoose.model('EmailToken', emailTokenSchema);
 export const RateLimit = mongoose.model('RateLimit', rateLimitSchema);
 export const Meta = mongoose.model('Meta', metaSchema);
 
