@@ -33,6 +33,7 @@ export function createApp() {
   const api = express.Router();
   api.use((req, res, next) => { res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); next(); });
   api.use(sameOriginOnly);
+  api.get('/health', (req, res) => { res.json({ ok: true, databaseConfigured: !!config.mongoUri }); }); // answers without the database
   api.use(async (req, res, next) => { await connect(); next(); });
   api.use(express.json({ limit: '4mb' }));
   api.use(cookieParser());

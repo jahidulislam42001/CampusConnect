@@ -9,8 +9,6 @@ import { unreadCounts } from './inbox.js';
 
 export const site = Router();
 
-site.get('/health', (req, res) => { res.json({ ok: true }); });
-
 site.get('/bootstrap', async (req, res) => {
   const me = req.user;
   if (!me) return res.json({ me: null });

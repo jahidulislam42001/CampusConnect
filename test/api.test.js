@@ -282,6 +282,7 @@ test('sample records: listed, labelled, and closed to applications', async () =>
   const s = (await c.get('/students/stu-01')).body; assert.deepEqual([s.sample, s.completedProjects], [true, 7]);
   assert.equal((await c.get('/students/stu-uiu-02')).body.sample, false);
   assert.equal((await c.get('/projects/featured')).body.length, 5);
+  assert.deepEqual((await c.get('/health')).body, { ok: true, databaseConfigured: true });
   assert.equal((await c.get('/stats')).body.categories.web >= 3, true);
 });
 
