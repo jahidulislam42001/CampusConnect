@@ -25,16 +25,16 @@
 }
 
 :root[data-theme="light"] {
-  --sc-sky: linear-gradient(180deg, #9fdcdf 0%, #c9eee8 50%, #fdf1d2 100%);
+  --sc-sky: linear-gradient(180deg, #86d3e0 0%, #a3dfe6 55%, #c4ebea 100%);
   --sc-orb: #ffd166; --sc-orb-glow: rgba(255, 209, 102, 0.55);
-  --sc-far: #a3d6d1; --sc-far-lit: #e8f7f3;
-  --sc-wall: #e9f3ee; --sc-side: #d3e8e2; --sc-gable: #14857b; --sc-roof: #0f766e; --sc-roof-hi: #0f766e;
-  --sc-stone: #fbf6e9; --sc-stone-hi: #ffffff; --sc-line: #0f766e;
-  --sc-lit: #f3bd4f; --sc-mint: #8fd8cc; --sc-pane: #5fb0a8; --sc-glass: #8fd8cc;
-  --sc-inside: #2f8f86; --sc-in-a: #57aaa1; --sc-in-b: #1f7a72;
+  --sc-far: #6db7bb; --sc-far-lit: #d9f3ef;
+  --sc-wall: #ffffff; --sc-side: #cfe5e4; --sc-gable: #0f766e; --sc-roof: #0b5f59; --sc-roof-hi: #0f766e;
+  --sc-stone: #fff8e6; --sc-stone-hi: #ffffff; --sc-line: #0b5f59;
+  --sc-lit: #f5a915; --sc-mint: #58bdb3; --sc-pane: #2c8a86; --sc-glass: #8fd8cc;
+  --sc-inside: #17706a; --sc-in-a: #2f938b; --sc-in-b: #0c5650;
   --sc-face: #ffffff; --sc-bulb: #fff3d0;
-  --sc-trunk: #6b4a2c; --sc-leaf-a: #2f9c7c; --sc-leaf-b: #47b08d; --sc-leaf-hi: #a5dfb4;
-  --sc-ground: #6cbf97; --sc-edge: rgba(15, 118, 110, 0.35); --sc-path: #f6e6bf; --sc-rug: #f5bd47;
+  --sc-trunk: #5f3f24; --sc-leaf-a: #1f8a63; --sc-leaf-b: #37a377; --sc-leaf-hi: #86d08f;
+  --sc-ground: #4fae7d; --sc-edge: rgba(11, 95, 89, 0.5); --sc-path: #f8e3b0; --sc-rug: #f5bd47;
   --sc-wood: #a87442; --sc-wood-lo: #7a5230; --sc-cork: #dcae72; --sc-crane: #e69500;
   --sc-paper: #ffffff; --sc-note-a: #ffd166; --sc-note-b: #8fe0d1; --sc-note-c: #c6f1dd; --sc-pin: #d6453d; --sc-print: #1c4543; --sc-screen: #1c4543;
   --sc-post: #e69500; --sc-post-lo: #c47f00; --sc-bell: #e69500; --sc-bell-lo: #b87700;
@@ -43,6 +43,8 @@
   --sc-text: #0a2624; --sc-text-2: #1c4543; --sc-text-3: #23504d;
   --sc-button: rgba(255, 255, 255, 0.86); --sc-button-line: rgba(13, 43, 41, 0.2);
 }
+/* Deep enough to read on the day sky. */
+:root[data-theme="light"] :is(.hero, .has-scene) { --gradient-heading: linear-gradient(90deg, #0d2b29, #0b4f4a 55%, #0b5f59); }
 
 .scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--sc-sky); }
 .scene__art { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
