@@ -118,11 +118,14 @@
       },
       logout() { return post('/auth/logout').then(() => { me = null; return true; }); },
       requestPasswordReset(email) { return post('/auth/password-reset', { email: email }); },
-      /** Emails an approved address a link to choose an admin password. With a name: sign-up; without: forgotten password. */
+      /** With a name: asks the CampusConnect team to approve a new admin. Without: emails an admin a link to choose a new password. */
       requestAdminAccess(email, name) { return post('/auth/admin-access', { email: email, name: name }); },
-      /** The next two take the token from an emailed link and work without being signed in. */
+      /** The next four take the token from an emailed link and work without being signed in. */
       resetPassword(token, next, as) { return post('/auth/password-reset/finish', { token: token, next: next, as: as }); },
       confirmEmail(token) { return post('/auth/confirm-email', { token: token }); },
+      /** For the email to the site's inbox: who asks to be an admin, and the decision. */
+      adminRequest(token) { return post('/auth/admin-request', { token: token }); },
+      decideAdmin(token, approve) { return post('/auth/admin-request/decide', { token: token, approve: approve }); },
       sendConfirmation() { return post('/auth/confirm-email/send'); },
       changePassword(current, next) { return post('/auth/password', { current: current, next: next }); },
       previewByEmail(email) { return email === DEMO_EMAIL ? demo.auth.previewByEmail(email) : null; }

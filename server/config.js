@@ -7,8 +7,6 @@ export const config = {
   get mongoDb() { return process.env.MONGODB_DB || ''; },
   /** Fill an empty database with the sample students and projects. */
   get seedSamples() { return process.env.SEED_SAMPLES !== 'false'; },
-  /** Emails that may have an admin account, separated by commas. */
-  get adminEmails() { return (process.env.ADMIN_EMAILS || '').split(/[\s,;]+/).filter(Boolean).map((e) => e.toLowerCase()); },
   /** Emails are switched off until SMTP_USER and SMTP_PASSWORD are set. */
   get smtp() {
     const env = process.env, host = env.SMTP_HOST || 'smtp.gmail.com';
@@ -18,6 +16,8 @@ export const config = {
       password: host === 'smtp.gmail.com' ? password.replace(/\s/g, '') : password // Google shows app passwords with spaces
     };
   },
+  /** Gets the emails asking to approve or reject a new admin: the address the site sends from. */
+  get adminInbox() { return this.smtp.user.includes('@') ? this.smtp.user : this.smtp.from; },
   /** Where links in emails point. Never taken from the request, which a visitor controls. */
   get siteUrl() {
     const env = process.env;

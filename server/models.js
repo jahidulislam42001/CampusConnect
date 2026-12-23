@@ -54,6 +54,7 @@ userSchema.index({ lastActive: -1 });
 const adminSchema = new Schema({
   _id: id('adm'), name: { type: String, required: true }, email: { type: String, required: true },
   emailKey: { type: String, required: true }, // lower-cased, unique
+  status: { type: String, default: 'pending' }, // pending | approved | rejected (also when access was taken away)
   passwordHash: { type: String, default: null }, // null until they open the link we emailed
   lastActive: now, createdAt: now
 }, options);
