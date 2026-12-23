@@ -127,6 +127,7 @@ Admins have their own accounts with a name, an email and a password. They need n
 - search all students, see their email and student ID, ban or unban them, or delete an account with everything in it
 - confirm an email by hand, or send a student a link to choose a new password
 - ban, unban, feature or delete any posted project, with a reason the owner sees
+- see everything in the database, delete single records, or clear a whole kind such as all messages
 - read a log of what every admin did
 
 To make someone an admin:
@@ -137,7 +138,9 @@ To make someone an admin:
 
 This needs [emails](#emails) to be set up. To take someone's access away later, open the same email and choose **Remove access**. Anyone who can read that inbox can approve admins, so keep its password safe and don't forward these emails.
 
-Banning can be undone and deleting can't. A banned email and student ID can't sign up again, while a deleted student can. Drafts and private messages stay private, also from admins.
+Banning can be undone and deleting can't. A banned email and student ID can't sign up again, while a deleted student can. The text of drafts and private messages stays private, also from admins.
+
+**Database** lists students, projects, applications, messages, notifications, team updates, photos, admins, sign-ins, emailed links and the admin log. It never shows passwords, sign-in codes, emailed links, message text or drafts, and says so on each record. `server/lib/records.js` decides what is shown: a new field stays hidden until it is added there. Rate limits aren't listed, because they hold IP addresses. Deletions can't be undone and are logged; clearing a whole kind also asks the admin to type its name. Admins can't delete their own account or current sign-in there, or the link that lets the CampusConnect inbox remove an admin.
 
 To try it on sample data, choose **As admin** on the login page and press "Fill in demo account" (`admin.demo@campusconnect.example` / `campus123`). Like the other demo account, it only changes data in your own browser.
 
@@ -269,6 +272,7 @@ Every page talks to `CC.api`. On load, `public/js/services/connect.js` asks `/ap
 | Applications | `GET` and `POST /projects/:id/applications`, `GET /applications`, `PATCH /applications/:id` |
 | Messages | `GET /conversations`, `GET` and `POST /conversations/:partnerId/messages`, `POST /conversations/:partnerId/read`, `GET /stream` |
 | Notifications | `GET` and `DELETE /notifications`, `PATCH` and `DELETE /notifications/:id`, `POST /notifications/read-all` |
+| Admins | `GET /admin/overview`, `/admin/log`, `/admin/students`, `/admin/projects`, `/admin/records`, `/admin/records/:kind`, `POST /admin/records/:kind/delete`, and the actions in `server/routes/admin.js` |
 | Site | `GET /bootstrap`, `GET /stats`, `GET` and `PATCH /settings`, `GET /images/:id`, `GET /health` |
 
 Errors come back as `{ "error": { "code": "…", "message": "…" } }` with a matching HTTP status.

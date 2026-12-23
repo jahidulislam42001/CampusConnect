@@ -1,6 +1,6 @@
 /**
  * Admin dashboard: figures, newest students and projects; students (ban, delete, confirm email, password link),
- * projects (ban, delete, feature) and a log of what admins did.
+ * projects (ban, delete, feature), the database (admin-database.js) and a log of what admins did.
  * The server checks every request again; this page only decides what to show.
  */
 (function (CC) {
@@ -15,6 +15,7 @@
     overview: ['Admin dashboard', 'What is happening on CampusConnect, and what needs your attention.'],
     students: ['Students', 'Search every account. Ban, delete or help the student behind it.'],
     projects: ['Projects', 'Every posted project. Ban or delete what doesn’t belong here, and feature the best ones.'],
+    database: ['Database', 'Everything stored on the site. Open a record to see all of it, or delete what shouldn’t be there.'],
     log: ['Activity log', 'Everything admins did, newest first.']
   };
   const STATUS = {
@@ -42,6 +43,7 @@
     }
     const wanted = U.param('tab');
     const view = { tab: Object.hasOwn(SECTIONS, wanted) ? wanted : 'overview', q: U.param('q') || '', status: U.param('status') || 'all', page: Number(U.param('page')) || 1 };
+    view.kind = U.param('kind') || 'students';
     let items = [];
     let request = 0; // answers to an older search are ignored
 
@@ -54,6 +56,7 @@
 
     function remember() {
       const q = new URLSearchParams({ tab: view.tab });
+      if (view.tab === 'database') q.set('kind', view.kind);
       if (view.q) q.set('q', view.q); if (view.status !== 'all') q.set('status', view.status); if (view.page > 1) q.set('page', view.page);
       history.replaceState(null, '', '?' + q);
     }
@@ -64,6 +67,7 @@
     function open() {
       remember();
       if (view.tab === 'overview') return overview();
+      if (view.tab === 'database') return CC.pages.adminDatabase(panel, view, remember, failed);
       if (view.tab === 'log') { panel.innerHTML = '<div class="adm-list" data-list>' + ui.loading() + '</div><div class="adm-pages" data-pages></div>'; return load(); }
       const noun = view.tab === 'students' ? 'student' : 'project';
       panel.innerHTML = '<div class="adm-tools"><div class="adm-tools__search" data-search>' + ui.searchBar({ id: 'admin-q', size: 'sm', value: view.q, label: 'Search ' + view.tab, placeholder: noun === 'student' ? 'Name, email or student ID' : 'Title, text or owner' }) + '</div>' +
@@ -162,7 +166,7 @@
 
     function logRow(l) {
       const d = DONE[l.action] || ['activity', '', l.action];
-      return '<article class="adm-row adm-row--action"><div class="adm-row__who"><span class="adm-row__icon" data-tone="' + d[1] + '">' + CC.icon(d[0], { size: 18 }) + '</span><div><p class="text-sm"><strong>' + U.esc(l.adminName) + '</strong> ' + U.esc(d[2]) + ' ' + (l.targetType === 'project' ? 'the project ' : '') + '<strong>' + U.esc(l.targetName) + '</strong></p>' +
+      return '<article class="adm-row adm-row--action"><div class="adm-row__who"><span class="adm-row__icon" data-tone="' + d[1] + '">' + CC.icon(d[0], { size: 18 }) + '</span><div><p class="text-sm"><strong>' + U.esc(l.adminName) + '</strong> ' + U.esc(d[2]) + ' ' + ({ project: 'the project ', admin: l.action === 'delete' ? 'the admin account of ' : '' }[l.targetType] || '') + '<strong>' + U.esc(l.targetName) + '</strong></p>' +
         '<p class="adm-row__meta"><time datetime="' + l.createdAt + '">' + U.formatDate(l.createdAt) + ', ' + U.formatTime(l.createdAt) + '</time>' + (l.reason ? '<span>Reason: ' + U.esc(l.reason) + '</span>' : '') + '</p></div></div></article>';
     }
     const ROW = { students: studentRow, projects: projectRow, log: logRow };

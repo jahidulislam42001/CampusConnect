@@ -22,6 +22,7 @@
   ];
   // pages that share one script
   var SHARED = { register: 'auth', login: 'auth', forgot: 'auth', reset: 'auth', confirm: 'auth', request: 'auth' };
+  if (page === 'admin') files.push('pages/admin-database.js');
   if (page) files.push('pages/' + (SHARED[page] || page) + '.js');
   files.push('core/app.js');
   files.forEach(function (f) {
