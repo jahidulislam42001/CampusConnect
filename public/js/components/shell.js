@@ -82,11 +82,11 @@
       '<div class="footer__grid">' +
         '<div class="footer__about">' + brand() + '<p>A community where university students find collaborators, take on freelance work and build portfolios from real projects.</p>' +
           '<div class="footer__social">' +
-            ['github', 'linkedin', 'instagram', 'facebook'].map((s) => '<a href="https://' + s + '.com/" target="_blank" rel="noopener" aria-label="CampusConnect on ' + s.charAt(0).toUpperCase() + s.slice(1) + ' (opens in a new tab)">' + CC.icon(s, { size: 18 }) + '</a>').join('') +
+            [['github', 'GitHub', 'https://github.com/jahidulislam42001'], ['linkedin', 'LinkedIn', 'https://www.linkedin.com/in/jahidul-islam-097949378']].map((s) => '<a href="' + s[2] + '" target="_blank" rel="noopener" aria-label="Jahidul Islam on ' + s[1] + ' (opens in a new tab)">' + CC.icon(s[0], { size: 18 }) + '</a>').join('') +
           '</div></div>' +
         '<div><p class="footer__title">Platform</p><ul class="footer__list" role="list"><li><a href="index.html">Home</a></li><li><a href="explore.html">Explore projects</a></li><li><a href="students.html">Discover students</a></li><li><a href="index.html#how-it-works">How it works</a></li><li><a href="index.html#about">About us</a></li><li><a href="post-project.html">Post a project</a></li></ul></div>' +
         '<div><p class="footer__title">Explore</p><ul class="footer__list" role="list">' + cats + '</ul></div>' +
-        '<div><p class="footer__title">Contact</p><ul class="footer__list" role="list"><li>' + CC.icon('mail', { size: 16 }) + '<a href="mailto:hello@campusconnect.example">hello@campusconnect.example</a></li><li>' + CC.icon('phone', { size: 16 }) + '<a href="tel:+8801700000000">+880 1700-000000</a></li><li>' + CC.icon('map-pin', { size: 16 }) + '<span>Dhaka, Bangladesh</span></li></ul></div>' +
+        '<div><p class="footer__title">Contact</p><ul class="footer__list" role="list"><li>' + CC.icon('mail', { size: 16 }) + '<a href="mailto:jahidulislam42001@gmail.com">jahidulislam42001@gmail.com</a></li><li>' + CC.icon('phone', { size: 16 }) + '<a href="tel:+8801609545219">+880 1609-545219</a></li><li>' + CC.icon('map-pin', { size: 16 }) + '<span>Dhaka, Bangladesh</span></li></ul></div>' +
       '</div>' +
       '</div><div class="footer__bottom container"><span>© ' + new Date().getFullYear() + ' CampusConnect. A student project.</span><span data-demo-only>Front-end demo: data is stored in your browser only.</span></div></footer>';
   }

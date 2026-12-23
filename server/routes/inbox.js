@@ -81,6 +81,7 @@ conversations.post('/:partnerId/messages', requireConfirmed, async (req, res) =>
   if (!partner) throw notFound('Student not found');
   if (partner.bannedAt) throw badRequest('This account isn’t available any more, so nobody would read your message.');
   if (present.isUnattended(partner)) throw badRequest(partner.name + ' is a sample profile, so nobody would read your message.');
+  if (present.isUnclaimed(partner)) throw badRequest(partner.name + ' hasn’t started using this account yet, so nobody would read your message.');
   await limit('message', me._id, 40, 60000, 'You’re sending messages very quickly. Wait a minute and try again.');
   const msg = await Message.create({ pair: pairKey(me._id, to), senderId: me._id, receiverId: to, content });
   // one notification per conversation until it is read

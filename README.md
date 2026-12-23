@@ -189,6 +189,7 @@ All of them are in `public/`.
 | `messages.html` (`?to=…`) | Messaging | signed in |
 | `notifications.html` | Notifications | signed in |
 | `settings.html` | Account, visibility, notifications, security | signed in |
+| `404.html` | Shown for an address that doesn't exist | everyone |
 
 ## Folder structure
 
@@ -200,6 +201,7 @@ public/               the site, served as it is
     components.css    buttons, inputs, tags, badges, cards, modals, toasts, tables, tabs…
     layout.css        navbar, footer, sidebar, topbar, app shell
     scene.css         the drawn campus: day and night colours, page headers
+    glow.css          the soft glow on every button and card under the cursor (load last)
     pages/*.css       styles used by one page or one group of pages
   js/
     boot.js           loads the scripts in order, then the page script
@@ -250,6 +252,8 @@ animated background.
 - **Campus scenes:** `public/js/components/scene.js` draws them as SVG from
   shared parts. `CC.ui.scene('board')` returns one for any element with the
   class `has-scene`; all colours are the `--sc-*` variables in `css/scene.css`.
+- **Hover glow:** `public/css/glow.css` lights up every button and card. `.btn`
+  is covered already; add a new kind of card or button to its lists.
 - **Background animation:** `public/js/core/background.js` adds a fixed canvas
   starfield (drifting, twinkling), two slowly turning orbit rings and two
   drifting glows. It pauses when the tab is hidden and stays still when the
@@ -288,7 +292,7 @@ Errors come back as `{ "error": { "code": "…", "message": "…" } }` with a ma
 - The server checks every request itself: who is signed in, who owns the project, and what the fields contain.
 - Repeated logins and sign-ups are rate limited, and changes are only accepted from the site's own pages.
 - Emailed links are random, expire, and are stored only as a hash. A reset link works once.
-- Email addresses and private profiles are left out of what other students receive.
+- Email addresses and private profiles are left out of what other students receive. Student IDs are only sent to people who are logged in.
 
 ## Not built yet
 

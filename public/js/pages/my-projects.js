@@ -42,7 +42,7 @@
         '<div><div class="mp__top"><span class="type-label" data-type="' + p.projectType + '">' + type.name + '</span>' + ui.badge(p.banned ? 'banned' : p.status) + '<span>' + CC.icon('clock', { size: 14 }) + ' ' + (p.status === 'completed' ? 'Ended ' + U.formatDate(p.deadline) : U.deadlineText(p.deadline)) + '</span><span>Posted ' + U.formatDate(p.createdAt) + '</span></div>' +
           '<h2 class="mp__title"><a href="project.html?id=' + p.id + '">' + U.esc(p.title) + '</a></h2>' +
           '<div class="mp__stats"><span>' + ui.seats(p.seatsFilled, p.seatsTotal) + '<strong>' + p.seatsFilled + '/' + p.seatsTotal + '</strong> team seats filled</span>' +
-            '<span>' + CC.icon('file-text', { size: 15 }) + '<strong>' + a.length + '</strong> applications</span>' +
+            '<span>' + CC.icon('file-text', { size: 15 }) + '<strong>' + a.length + '</strong> application' + (a.length === 1 ? '' : 's') + '</span>' +
             (pending ? '<span class="mp__pending">' + CC.icon('circle-alert', { size: 15 }) + '<strong>' + pending + '</strong> waiting for review</span>' : '') +
             '<span>' + CC.icon('banknote', { size: 15 }) + U.formatBudget(p.budget) + '</span></div>' +
           (p.banned ? '<p class="mp__banned">An admin banned this project, so other students can’t see it. Reason: ' + U.esc(p.banned.reason) + '</p>' : '') +

@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { client, startServer } from './helpers.js';
+import { User } from '../server/models.js';
 
 let app;
 before(async () => { app = await startServer(); });
@@ -280,7 +281,7 @@ test('sample records: listed, labelled, and closed to applications', async () =>
   assert.equal((await c.post('/projects/p-03/applications', PROPOSAL)).status, 409);
   assert.equal((await c.get('/projects/p-16')).status, 404, 'the sample draft stays hidden');
   const s = (await c.get('/students/stu-01')).body; assert.deepEqual([s.sample, s.completedProjects], [true, 7]);
-  assert.equal((await c.get('/students/stu-uiu-02')).body.sample, false);
+  const own = (await c.get('/students/stu-uiu-02')).body; assert.deepEqual([own.sample, own.unclaimed], [false, true]);
   assert.equal((await c.get('/projects/featured')).body.length, 5);
   assert.deepEqual((await c.get('/health')).body, { ok: true, databaseConfigured: true, emailConfigured: false });
   assert.equal((await c.get('/stats')).body.categories.web >= 3, true);
@@ -295,6 +296,29 @@ test('the real students in the sample file can save their existing profile', asy
     assert.equal(out.achievements.length, achievements.length);
     achievements.forEach((a, i) => Object.keys(a).forEach((k) => assert.deepEqual(out.achievements[i][k], a[k], s.id + '.' + k)));
   }
+});
+
+test('a real student’s profile takes no messages or invitations until they choose a password', async () => {
+  const c = await signUp('Eager Writer'), p = await post(c);
+  const say = () => c.post('/conversations/stu-uiu-02/messages', { content: 'hi' });
+  const res = await say(); assert.equal(res.status, 400); assert.match(res.body.error.message, /hasn’t started using/);
+  assert.equal((await c.post('/projects/' + p.id + '/invitations', { studentId: 'stu-uiu-02', role: 'Frontend developer', note: '' })).status, 400);
+  await User.updateOne({ _id: 'stu-uiu-02' }, { $set: { passwordHash: 'x' } });
+  assert.equal((await say()).status, 201);
+  await User.updateOne({ _id: 'stu-uiu-02' }, { $set: { passwordHash: null } });
+});
+
+test('student IDs are only shown to people who are logged in', async () => {
+  const c = await signUp('Id Holder'), guest = client(app.url);
+  assert.ok((await guest.get('/students')).body.every((s) => !('studentId' in s)));
+  assert.equal('studentId' in (await guest.get('/students/' + c.me.id)).body, false);
+  assert.equal((await c.get('/students/' + c.me.id)).body.studentId, c.me.studentId);
+  assert.ok((await c.get('/students')).body.every((s) => s.studentId));
+});
+
+test('an unknown address gets the not-found page', async () => {
+  const res = await fetch(app.url + '/no/such-page.html');
+  assert.equal(res.status, 404); assert.match(await res.text(), /Page not found · CampusConnect/);
 });
 
 test('malformed requests get a clear 4xx', async () => {

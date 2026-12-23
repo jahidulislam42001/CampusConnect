@@ -65,6 +65,6 @@ export function createApp() {
 
   // On Vercel the CDN serves these files and only /api reaches Express.
   app.use(express.static(path.join(import.meta.dirname, '..', 'public')));
-  app.use((req, res) => { res.status(404).type('txt').send('Page not found'); });
+  app.use((req, res) => { res.status(404).sendFile(path.join(import.meta.dirname, '..', 'public', '404.html')); });
   return app;
 }

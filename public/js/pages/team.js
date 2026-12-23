@@ -127,7 +127,7 @@
 
     function openInvite(students) {
       const memberIds = current.teamMembers.map((m) => m.studentId);
-      const candidates = students.filter((s) => !memberIds.includes(s.id) && !s.sample);
+      const candidates = students.filter((s) => !memberIds.includes(s.id) && !s.sample && !s.unclaimed);
       const body = U.el('<div class="stack" style="--stack-gap:var(--space-4)">' + ui.searchBar({ id: 'invite-search', placeholder: 'Search by name or skill', size: 'sm', label: 'Search students' }) +
         ui.field({ id: 'invite-role', label: 'Role', required: true, placeholder: 'e.g. Backend developer', value: (current.requiredRoles[0] || {}).title || '' }) +
         '<div data-cands style="display:grid;gap:var(--space-2);max-height:320px;overflow:auto"></div></div>');
