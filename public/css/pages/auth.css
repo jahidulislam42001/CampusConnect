@@ -68,6 +68,8 @@
 
 /* Confirmation state (forgot password) */
 .sent { display: grid; gap: var(--space-5); justify-items: start; animation: cc-rise var(--dur-slow) var(--ease-out); }
+.sent h1:focus { outline: none; } /* focused by the page for screen readers, not by the visitor */
+.sent p a { color: var(--color-accent-text); text-decoration: underline; }
 .sent__icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--color-accent-soft); color: var(--color-accent); }
 .envelope { width: 280px; position: relative; }
 .envelope svg { width: 100%; height: auto; overflow: visible; }

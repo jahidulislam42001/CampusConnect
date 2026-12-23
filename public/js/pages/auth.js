@@ -53,17 +53,65 @@
     U.qsa('[data-bind="university"]', card).forEach((el) => { el.dataset.empty = admin ? 'Admin' : 'Your university'; if (el.classList.contains('is-placeholder') || admin) el.textContent = el.dataset.empty; });
   }
   /** Replaces a form with "check your inbox". `send` runs again from the button. */
-  function showSent(wrap, message, back, send, title) {
+  function showSent(wrap, message, back, send) {
     const env = document.querySelector('[data-envelope]'); if (env) env.classList.add('is-sent');
     wrap.innerHTML =
       '<div class="sent" role="status"><span class="sent__icon">' + CC.icon('mail', { size: 28 }) + '</span>' +
-      '<h1 class="auth__title">' + (title || 'Check your inbox') + '</h1><p class="auth__sub">' + message + '</p>' +
-      (send ? '<p class="text-sm text-muted">Nothing there after a few minutes? Check your spam folder or send it again.</p>' : '') +
-      '<div class="cluster" style="--cluster-gap:var(--space-3)"><a class="btn btn--primary" href="' + back + '">Back to log in</a>' + (send ? '<button type="button" class="btn btn--secondary" data-resend>Send again</button>' : '') + '</div></div>';
-    if (send) wrap.querySelector('[data-resend]').addEventListener('click', (e) => { ui.busy(e.currentTarget, send()).then(() => ui.toast('Sent again')).catch((err) => ui.toast.error('Couldn’t send it', err.message)); });
+      '<h1 class="auth__title">Check your inbox</h1><p class="auth__sub">' + message + '</p>' +
+      '<p class="text-sm text-muted">Nothing there after a few minutes? Check your spam folder or send it again.</p>' +
+      '<div class="cluster" style="--cluster-gap:var(--space-3)"><a class="btn btn--primary" href="' + back + '">Back to log in</a><button type="button" class="btn btn--secondary" data-resend>Send again</button></div></div>';
+    wrap.querySelector('[data-resend]').addEventListener('click', (e) => { ui.busy(e.currentTarget, send()).then(() => ui.toast('Sent again')).catch((err) => ui.toast.error('Couldn’t send it', err.message)); });
     wrap.querySelector('h1').setAttribute('tabindex', '-1'); wrap.querySelector('h1').focus();
   }
   const strong = (email) => '<strong style="color:var(--color-text)">' + U.esc(email) + '</strong>';
+
+  /* ---- Waiting for an admin account to be approved ---- */
+  /** Remembered in this browser, so the answer also shows when they come back later. */
+  const WAIT_KEY = 'cc:admin-request';
+  const waiting = {
+    get() { try { return JSON.parse(localStorage.getItem(WAIT_KEY)); } catch (e) { return null; } },
+    set(w) { try { if (w) localStorage.setItem(WAIT_KEY, JSON.stringify(w)); else localStorage.removeItem(WAIT_KEY); } catch (e) { /* storage is off: the emails still arrive */ } }
+  };
+  /** Asks for the decision now, on returning to the tab, and every now and then for an hour. */
+  function watchRequest(w, decided) {
+    let timer = 0, pause = 8000, over = false; const started = Date.now();
+    function check() {
+      clearTimeout(timer); if (over || document.hidden) return;
+      CC.serverApi.auth.adminStatus(w.ticket).then((r) => { if (r.status !== 'pending' && !over) { over = true; decided(r.status); } }).catch(() => {}).then(() => {
+        clearTimeout(timer); pause = Math.min(pause * 1.1, 60000);
+        if (!over && Date.now() - started < 3600000) timer = setTimeout(check, pause);
+      });
+    }
+    document.addEventListener('visibilitychange', check); check();
+    return () => { over = true; clearTimeout(timer); };
+  }
+  const isGmail = (email) => /@(gmail|googlemail)\.com$/i.test(email);
+
+  /** The sign-up page after asking for an admin account: waits, then shows the answer. */
+  function showRequest(wrap, w) {
+    function draw(icon, title, message, buttons) {
+      wrap.innerHTML = '<div class="sent" role="status"><span class="sent__icon">' + CC.icon(icon, { size: 28 }) + '</span><h1 class="auth__title" tabindex="-1">' + title + '</h1>' + message +
+        '<div class="cluster" style="--cluster-gap:var(--space-3)">' + buttons + '</div></div>';
+      wrap.querySelector('h1').focus();
+    }
+    const again = '<button type="button" class="btn btn--secondary" data-again>Ask with another email</button>', logIn = '<a class="btn btn--secondary" href="login.html?as=admin">Log in as admin</a>';
+    draw('hourglass', 'Waiting for approval', '<p class="auth__sub">We told the CampusConnect team that ' + strong(w.email) + ' would like an admin account.</p>' +
+      '<p class="text-sm text-muted">You can keep this page open, it shows the answer by itself. You’ll also get an email.</p>', again);
+    const stop = watchRequest(w, (status) => {
+      if (status === 'done') { waiting.set(null); location.href = 'login.html?as=admin'; return; }
+      if (status === 'rejected') {
+        waiting.set(null); document.title = 'Request not approved · CampusConnect';
+        draw('circle-x', 'Your request wasn’t approved', '<p class="auth__sub">The CampusConnect team didn’t approve an admin account for ' + strong(w.email) + '. You can still join as a student.</p>', '<a class="btn btn--primary" href="register.html">Sign up as a student</a>');
+        return;
+      }
+      const card = document.querySelector('[data-auth-card]'); if (card) card.classList.add('is-verified');
+      document.title = 'You’re approved! · CampusConnect';
+      draw('circle-check', 'You’re approved!', '<p class="auth__sub">Your admin account is ready. Check your ' + (isGmail(w.email) ? 'Gmail ' : '') + 'inbox: we sent ' + strong(w.email) + ' a link to choose your password.</p>' +
+        '<p class="text-sm text-muted">The link works for 24 hours. Nothing there? Check your spam folder, or <a href="forgot-password.html?as=admin">get a new link</a>.</p>',
+        (isGmail(w.email) ? '<a class="btn btn--primary" href="https://mail.google.com/mail/" target="_blank" rel="noopener">Open Gmail</a>' : '') + logIn);
+    });
+    U.on(wrap, 'click', '[data-again]', () => { stop(); waiting.set(null); location.href = 'register.html?as=admin'; });
+  }
 
   /* ------------------------------------------------------------- Register */
   CC.pages.register = function (main) {
@@ -105,10 +153,11 @@
     U.on(main, 'change', '[name="as"]', showRole);
     if (U.param('as') === 'admin') main.querySelector('[name="as"][value="admin"]').checked = true;
     showRole();
+    if (U.param('as') === 'admin' && waiting.get()) { showRequest(wrap, waiting.get()); return; } // they came back to see the answer
     ui.bindForm(adminForm, (data) => {
       hideFormError(adminForm);
       const email = data.get('admin-email').trim(), name = data.get('admin-name').trim();
-      ui.busy(adminForm.querySelector('[type="submit"]'), CC.api.auth.requestAdminAccess(email, name)).then(() => showSent(wrap, 'The CampusConnect team got an email to approve or reject it. Once it’s approved, we’ll email ' + strong(email) + ' a link to choose your password.', 'login.html?as=admin', null, 'Request sent')).catch((err) => showFormError(adminForm, err.message));
+      ui.busy(adminForm.querySelector('[type="submit"]'), CC.api.auth.requestAdminAccess(email, name)).then((r) => { const w = { ticket: r.ticket, email: email }; waiting.set(w); showRequest(wrap, w); }).catch((err) => showFormError(adminForm, err.message));
     });
     form.querySelector('[data-terms]').addEventListener('click', (e) => {
       e.preventDefault();
@@ -182,6 +231,12 @@
     if (U.param('loggedout')) ui.toast('You’ve logged out', { type: 'info', message: 'See you soon.' });
     if (U.param('reset')) ui.toast('Password saved', 'Log in with your new password.');
     if (next) ui.toast.info('Log in to continue', forAdmin ? 'That page is only available to admins.' : 'That page is only available to signed-in students.');
+
+    const w = waiting.get();
+    if (w) CC.serverApi.auth.adminStatus(w.ticket).then((r) => {
+      if (r.status === 'approved') ui.toast('You’re approved as an admin', { message: 'Check the inbox of ' + w.email + ' for the link to choose your password.', duration: 15000 });
+      if (r.status === 'done' || r.status === 'rejected') waiting.set(null);
+    }).catch(() => {});
 
     ui.bindForm(form, (data) => {
       hideFormError(form);

@@ -33,6 +33,7 @@ const linkToken = z.string({ error: 'This link is incomplete. Open it from the e
 export const emailOnly = z.object({ email });
 export const adminAccess = z.object({ email, name: name.optional() }); // no name: they forgot their password
 export const adminRequest = z.object({ token: linkToken });
+export const adminTicket = z.object({ ticket: linkToken });
 export const adminDecision = z.object({ token: linkToken, approve: z.boolean() });
 export const adminProfile = z.object({ name });
 export const confirmEmail = z.object({ token: linkToken });
