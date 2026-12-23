@@ -31,7 +31,7 @@
     const open = ctx.mode === 'public' ? '<div class="container">' : '';
     const close = ctx.mode === 'public' ? '</div>' : '';
     main.innerHTML = open +
-      '<header class="dir-head page-enter"><div><h1 class="dir-head__title">Discover students</h1><p class="dir-head__sub">Find collaborators by what they can do. Search a skill like “Figma” or “Python”, or a department.</p></div>' +
+      '<header class="dir-head has-scene page-enter">' + CC.ui.scene('lawn') + '<div><h1 class="dir-head__title">Discover students</h1><p class="dir-head__sub">Find collaborators by what they can do. Search a skill like “Figma” or “Python”, or a department.</p></div>' +
         '<div class="dir-head__count" aria-live="polite"><strong data-total>' + all.length + '</strong><span>students</span></div></header>' +
       '<div class="dir-bar">' + ui.searchBar({ id: 'student-search', placeholder: 'Search by name, skill or department', value: state.q, label: 'Search students' }) +
         '<label class="visually-hidden" for="sort">Sort students</label><select class="select" id="sort">' + SORTS.map((s) => '<option value="' + s.value + '"' + (s.value === state.sort ? ' selected' : '') + '>' + s.label + '</option>').join('') + '</select>' +

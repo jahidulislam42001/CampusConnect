@@ -55,7 +55,8 @@
     const me = CC.api.auth.currentUser();
     const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     main.innerHTML =
-      '<section class="welcome page-enter"><div><p class="welcome__date">' + today + ' · ' + U.esc(me.name) + '</p><h1 class="welcome__title">Welcome back!</h1>' +
+      (U.param('welcome') ? '<section class="onboard page-enter"><div><h2>Your account is ready</h2><p>Add skills and a first portfolio project so the right teams can find you.</p></div><a class="btn btn--primary" href="profile.html?edit=1">Set up my profile</a></section>' : '') +
+      '<section class="welcome has-scene page-enter">' + ui.scene('library', { w: 1130, c: 885, clear: 0.2, seed: 11 }) + '<div><p class="welcome__date">' + today + ' · ' + U.esc(me.name) + '</p><h1 class="welcome__title">Welcome back!</h1>' +
         '<p class="welcome__sub">Discover new opportunities and continue building something meaningful.</p></div>' +
         '<nav class="quick-actions" aria-label="Quick actions">' +
           '<a class="btn btn--primary" href="post-project.html">' + CC.icon('plus', { size: 18 }) + 'Post a project</a>' +
@@ -63,7 +64,6 @@
           '<a class="btn btn--secondary" href="students.html">' + CC.icon('users', { size: 18 }) + 'Discover students</a>' +
           '<a class="btn btn--secondary" href="profile.html?edit=1">' + CC.icon('pencil', { size: 18 }) + 'Edit portfolio</a>' +
         '</nav></section>' +
-      (U.param('welcome') ? '<section class="onboard page-enter"><div><h2>Your account is ready</h2><p>Add skills and a first portfolio project so the right teams can find you.</p></div><a class="btn btn--primary" href="profile.html?edit=1">Set up my profile</a></section>' : '') +
       '<section class="stat-strip" aria-label="Your numbers" data-stats>' + Array.from({ length: 4 }, () => '<div><div class="skeleton" style="height:48px;width:60%"></div><div class="skeleton skeleton-line" style="margin-top:12px;width:70%"></div></div>').join('') + '</section>' +
       '<div class="dash-grid"><div class="dash-grid__main">' +
         '<section aria-labelledby="rec-title"><div class="block-head"><h2 class="block-head__title" id="rec-title">Recommended for you</h2><a class="block-head__link" href="explore.html?sort=match">See all matches</a></div><div class="stack-list" data-recommended>' + ui.skeletonCards(3) + '</div></section>' +

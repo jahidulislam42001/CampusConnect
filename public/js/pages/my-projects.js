@@ -17,7 +17,7 @@
     let tab = U.param('tab') || 'active';
 
     main.innerHTML =
-      '<header class="page-head page-enter"><div><h1 class="page-head__title">My projects</h1><p class="page-head__sub">Projects you’ve posted. Review applicants, build your team and keep the status up to date.</p></div>' +
+      '<header class="page-head has-scene page-enter">' + CC.ui.scene('crane') + '<div><h1 class="page-head__title">My projects</h1><p class="page-head__sub">Projects you’ve posted. Review applicants, build your team and keep the status up to date.</p></div>' +
         '<div class="page-head__actions"><a class="btn btn--primary" href="post-project.html">' + CC.icon('plus', { size: 18 }) + 'Post a project</a></div></header>' +
       '<div class="tabs" role="tablist" aria-label="Project status" data-tabs>' + TABS.map((t) => '<button type="button" class="tab" role="tab" data-value="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + '<span class="tab__count" data-count="' + t[0] + '">0</span></button>').join('') + '</div>' +
       '<div class="mp-list" style="margin-top:var(--space-5)" data-list role="tabpanel">' + ui.skeletonCards(2) + '</div>';

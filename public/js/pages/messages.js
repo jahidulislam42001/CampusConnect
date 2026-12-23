@@ -20,8 +20,8 @@
     let open = null;   // the conversation on screen: { receive, catchUp }
 
     main.innerHTML = '<div class="chat page-enter" data-chat>' +
-      '<section class="chat__list" aria-label="Conversations"><div class="chat__list-head"><h1>Messages</h1>' + ui.searchBar({ id: 'convo-search', placeholder: 'Search conversations', size: 'sm', label: 'Search conversations' }) + '</div><div class="convos" data-convos role="list">' + ui.loading() + '</div></section>' +
-      '<section class="thread" aria-label="Conversation" data-thread><div class="thread__empty">' + ui.emptyState({ art: 'chat', title: 'Pick a conversation', message: 'Or message someone from their profile or a project page.', compact: true }) + '</div></section>' +
+      '<section class="chat__list" aria-label="Conversations"><div class="chat__list-head has-scene">' + ui.scene('table', { w: 760, c: 390, clear: 0, seed: 4 }) + '<h1>Messages</h1>' + ui.searchBar({ id: 'convo-search', placeholder: 'Search conversations', size: 'sm', label: 'Search conversations' }) + '</div><div class="convos" data-convos role="list">' + ui.loading() + '</div></section>' +
+      '<section class="thread" aria-label="Conversation" data-thread><div class="thread__empty has-scene">' + ui.scene('table', { w: 900, c: 520, clear: 0 }) + ui.emptyState({ art: 'chat', title: 'Pick a conversation', message: 'Or message someone from their profile or a project page.', compact: true }) + '</div></section>' +
     '</div>';
     const chat = main.querySelector('[data-chat]');
     const listEl = main.querySelector('[data-convos]');
