@@ -1,6 +1,7 @@
 /**
- * Authentication pages: register, login, forgot password, and the two pages
- * that emailed links open (choose a new password, confirm an email).
+ * Authentication pages: register, login, forgot password, and the pages
+ * that emailed links open (choose a new password, confirm an email, decide
+ * about a new admin).
  * All three go through CC.api.auth (the server, or the in-browser demo).
  */
 (function (CC) {
@@ -52,18 +53,17 @@
     U.qsa('[data-bind="university"]', card).forEach((el) => { el.dataset.empty = admin ? 'Admin' : 'Your university'; if (el.classList.contains('is-placeholder') || admin) el.textContent = el.dataset.empty; });
   }
   /** Replaces a form with "check your inbox". `send` runs again from the button. */
-  function showSent(wrap, message, back, send) {
+  function showSent(wrap, message, back, send, title) {
     const env = document.querySelector('[data-envelope]'); if (env) env.classList.add('is-sent');
     wrap.innerHTML =
       '<div class="sent" role="status"><span class="sent__icon">' + CC.icon('mail', { size: 28 }) + '</span>' +
-      '<h1 class="auth__title">Check your inbox</h1><p class="auth__sub">' + message + '</p>' +
-      '<p class="text-sm text-muted">Nothing there after a few minutes? Check your spam folder or send it again.</p>' +
-      '<div class="cluster" style="--cluster-gap:var(--space-3)"><a class="btn btn--primary" href="' + back + '">Back to log in</a><button type="button" class="btn btn--secondary" data-resend>Send again</button></div></div>';
-    wrap.querySelector('[data-resend]').addEventListener('click', (e) => { ui.busy(e.currentTarget, send()).then(() => ui.toast('Sent again')).catch((err) => ui.toast.error('Couldn’t send it', err.message)); });
+      '<h1 class="auth__title">' + (title || 'Check your inbox') + '</h1><p class="auth__sub">' + message + '</p>' +
+      (send ? '<p class="text-sm text-muted">Nothing there after a few minutes? Check your spam folder or send it again.</p>' : '') +
+      '<div class="cluster" style="--cluster-gap:var(--space-3)"><a class="btn btn--primary" href="' + back + '">Back to log in</a>' + (send ? '<button type="button" class="btn btn--secondary" data-resend>Send again</button>' : '') + '</div></div>';
+    if (send) wrap.querySelector('[data-resend]').addEventListener('click', (e) => { ui.busy(e.currentTarget, send()).then(() => ui.toast('Sent again')).catch((err) => ui.toast.error('Couldn’t send it', err.message)); });
     wrap.querySelector('h1').setAttribute('tabindex', '-1'); wrap.querySelector('h1').focus();
   }
   const strong = (email) => '<strong style="color:var(--color-text)">' + U.esc(email) + '</strong>';
-  const adminSent = (email) => 'If ' + strong(email) + ' is approved for an admin account, a link to choose your password is on its way. It works for one hour.';
 
   /* ------------------------------------------------------------- Register */
   CC.pages.register = function (main) {
@@ -91,24 +91,24 @@
     ui.bindStrength(form.querySelector('#password'), form.querySelector('.strength'));
     bindCard(form);
 
-    /* Admins: no student details. The password is chosen from the emailed link, which proves the address is theirs. */
+    /* Admins: no student details. The CampusConnect team decides by email; an approved admin then chooses a password from an emailed link. */
     const wrap = main.querySelector('[data-signup-wrap]'), adminForm = main.querySelector('[data-admin-signup]');
     adminForm.querySelector('[data-fields]').outerHTML =
       ui.field({ id: 'admin-name', label: 'Full name', required: true, autocomplete: 'name', attrs: ' minlength="3" data-msg-minlength="Enter your full name."' }) +
-      ui.field({ id: 'admin-email', label: 'Email', type: 'email', required: true, placeholder: 'you@example.com', autocomplete: 'email', hint: 'Any email works, as long as it has been approved for an admin account.' });
+      ui.field({ id: 'admin-email', label: 'Email', type: 'email', required: true, placeholder: 'you@example.com', autocomplete: 'email', hint: 'Any email works. We’ll send the answer here.' });
     function showRole() {
       const admin = main.querySelector('[name="as"]:checked').value === 'admin';
       form.hidden = admin; adminForm.hidden = !admin; cardRole(admin);
       wrap.querySelector('.auth__title').textContent = admin ? 'Create your admin account' : 'Create your student account';
-      wrap.querySelector('[data-sub]').textContent = admin ? 'You don’t need a student ID or a profile. We’ll email you a link to choose your password.' : 'Use your university email so other students know you’re one of them.';
+      wrap.querySelector('[data-sub]').textContent = admin ? 'You don’t need a student ID or a profile. The CampusConnect team approves every new admin.' : 'Use your university email so other students know you’re one of them.';
     }
     U.on(main, 'change', '[name="as"]', showRole);
     if (U.param('as') === 'admin') main.querySelector('[name="as"][value="admin"]').checked = true;
     showRole();
     ui.bindForm(adminForm, (data) => {
       hideFormError(adminForm);
-      const email = data.get('admin-email').trim(), send = () => CC.api.auth.requestAdminAccess(email, data.get('admin-name').trim());
-      ui.busy(adminForm.querySelector('[type="submit"]'), send()).then(() => showSent(wrap, adminSent(email), 'login.html?as=admin', send)).catch((err) => showFormError(adminForm, err.message));
+      const email = data.get('admin-email').trim(), name = data.get('admin-name').trim();
+      ui.busy(adminForm.querySelector('[type="submit"]'), CC.api.auth.requestAdminAccess(email, name)).then(() => showSent(wrap, 'The CampusConnect team got an email to approve or reject it. Once it’s approved, we’ll email ' + strong(email) + ' a link to choose your password.', 'login.html?as=admin', null, 'Request sent')).catch((err) => showFormError(adminForm, err.message));
     });
     form.querySelector('[data-terms]').addEventListener('click', (e) => {
       e.preventDefault();
@@ -206,7 +206,7 @@
       const email = data.get('email');
       hideFormError(form);
       const send = () => (admin ? CC.api.auth.requestAdminAccess(email) : CC.api.auth.requestPasswordReset(email));
-      ui.busy(form.querySelector('[type="submit"]'), send()).then(() => showSent(wrap, admin ? adminSent(email) : 'If an account exists for ' + strong(email) + ', a reset link is on its way. It expires in 30 minutes.', back, send))
+      ui.busy(form.querySelector('[type="submit"]'), send()).then(() => showSent(wrap, admin ? 'If ' + strong(email) + ' has an admin account, a link to choose a new password is on its way. It works for 24 hours.' : 'If an account exists for ' + strong(email) + ', a reset link is on its way. It expires in 30 minutes.', back, send))
         .catch((err) => showFormError(form, err.message));
     });
   };
@@ -218,7 +218,7 @@
     if (token) history.replaceState(null, '', location.pathname);
     return token;
   }
-  // These two always use the server, also when this browser was trying the demo.
+  // These always use the server, also when this browser was trying the demo.
 
   CC.pages.reset = function (main) {
     brand(main);
@@ -258,5 +258,31 @@
         wrap.querySelector('h1').focus();
       }).catch((err) => showFormError(form, err.message));
     });
+  };
+
+  /** Opened from the site's own inbox. Nothing changes until a button here is pressed, because some mail scanners open every link. */
+  CC.pages.request = function (main) {
+    brand(main);
+    const wrap = main.querySelector('[data-request-wrap]'), box = wrap.querySelector('[data-request]'), title = wrap.querySelector('.auth__title');
+    const reject = U.param('do') === 'reject', token = takeToken(); // takeToken clears the address
+    const CHOICES = { pending: reject ? ['reject', 'approve'] : ['approve', 'reject'], approved: ['reject'], rejected: ['approve'] };
+    function draw(r, decided) {
+      const env = document.querySelector('[data-envelope]'); if (env && decided) env.classList.add('is-sent');
+      const buttons = CHOICES[r.status];
+      const label = { approve: 'Approve', reject: r.status === 'approved' ? 'Remove access' : 'Reject' };
+      title.textContent = r.status === 'pending' ? (reject ? 'Reject this admin?' : 'Approve this admin?') : r.status === 'approved' ? 'Approved' : 'Not an admin';
+      box.innerHTML = '<p class="auth__sub">' + (r.status === 'pending' ? 'Asked on ' + U.formatDate(r.createdAt) + '. An admin can ban and delete students and projects.'
+          : r.status === 'approved' ? 'This person can be an admin. We emailed them a link to choose their password.' : 'This person has no admin access.') + '</p>' +
+        '<dl class="request-card"><div><dt>Name</dt><dd>' + U.esc(r.name) + '</dd></div><div><dt>Email</dt><dd>' + U.esc(r.email) + '</dd></div></dl>' +
+        '<div class="auth__form"><div class="auth__error" role="alert" data-form-error>' + CC.icon('circle-alert', { size: 18 }) + '<span></span></div>' +
+        buttons.map((b, i) => '<button type="button" class="btn btn--lg btn--block ' + (b === 'reject' ? (i || r.status === 'approved' ? 'btn--danger-ghost' : 'btn--danger') : i || r.status === 'rejected' ? 'btn--secondary' : 'btn--primary') + '" data-decide="' + b + '">' + label[b] + '</button>').join('') + '</div>';
+      if (decided) { title.setAttribute('tabindex', '-1'); title.focus(); }
+    }
+    U.on(box, 'click', '[data-decide]', (e, b) => {
+      hideFormError(box);
+      ui.busy(b, CC.serverApi.auth.decideAdmin(token, b.dataset.decide === 'approve')).then((r) => draw(r, true)).catch((err) => showFormError(box, err.message));
+    });
+    box.innerHTML = ui.loading();
+    CC.serverApi.auth.adminRequest(token).then((r) => draw(r)).catch((err) => { box.innerHTML = '<p class="auth__sub">' + U.esc(err.message) + '</p>'; });
   };
 })(window.CC = window.CC || {});

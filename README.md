@@ -85,7 +85,6 @@ The first start creates the indexes and adds the sample students and projects. S
 | `SMTP_USER`, `SMTP_PASSWORD` | for emails | The account emails are sent from. See [Emails](#emails) |
 | `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | no | Another provider than Gmail, or another sender address |
 | `SITE_URL` | no | Address used in email links. Vercel fills this in by itself |
-| `ADMIN_EMAILS` | for the admin panel | Emails that may have an admin account, separated by commas. See [Admin panel](#admin-panel) |
 | `SEED_SAMPLES` | no | `false` starts without the sample students and projects |
 | `PORT` | no | Local port, 3000 by default |
 
@@ -131,11 +130,11 @@ Admins have their own accounts with a name, an email and a password. They need n
 
 To make someone an admin:
 
-1. In Vercel, open **Settings, Environment Variables** and add their email to `ADMIN_EMAILS` for **Production** only. Any address works, it doesn't have to be a university one. Previews share the live database, so they don't need it.
-2. Redeploy.
-3. They open **Sign up**, choose **As admin**, and get an email with a link to choose their password. This needs [emails](#emails) to be set up.
+1. They open **Sign up**, choose **As admin** and enter their name and email. Any address works, it doesn't have to be a university one.
+2. The site's own address (`SMTP_USER`) gets an email with **Approve** and **Reject**. Both open a page that asks once more, so a mail scanner that opens links can't approve anyone.
+3. After approval, the new admin gets an email with a link to choose their password. After a rejection, they get an email that says so.
 
-Only approved addresses get that email, so strangers can't make themselves an admin. Taking an address out of `ADMIN_EMAILS` ends their access.
+This needs [emails](#emails) to be set up. To take someone's access away later, open the same email and choose **Remove access**. Anyone who can read that inbox can approve admins, so keep its password safe and don't forward these emails.
 
 Banning can be undone and deleting can't. A banned email and student ID can't sign up again, while a deleted student can. Drafts and private messages stay private, also from admins.
 
@@ -172,7 +171,7 @@ All of them are in `public/`.
 |---|---|---|
 | `index.html` | Landing page | everyone |
 | `register.html`, `login.html`, `forgot-password.html` | Sign up, log in, reset password | signed-out visitors |
-| `reset-password.html`, `confirm-email.html` | Opened from an emailed link | everyone |
+| `reset-password.html`, `confirm-email.html`, `admin-request.html` | Opened from an emailed link | everyone |
 | `dashboard.html` | Overview after login | signed in |
 | `explore.html` | Explore projects (search, filters, sort, bookmarks, pagination) | everyone |
 | `project.html?id=…` | Project details and application form | everyone (apply needs sign-in) |
@@ -262,7 +261,7 @@ Every page talks to `CC.api`. On load, `public/js/services/connect.js` asks `/ap
 
 | Area | Endpoints (all under `/api`) |
 |---|---|
-| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset`, `/auth/password-reset/finish`, `/auth/confirm-email`, `/auth/confirm-email/send` |
+| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset`, `/auth/password-reset/finish`, `/auth/admin-access`, `/auth/admin-request`, `/auth/admin-request/decide`, `/auth/confirm-email`, `/auth/confirm-email/send` |
 | Students | `GET /students`, `GET` and `PATCH /students/:id`, `GET /students/:id/projects` |
 | Projects | `GET` and `POST /projects`, `GET`, `PATCH` and `DELETE /projects/:id`, `GET /projects/mine`, `/featured`, `/recommended`, `/bookmarks`, `PUT` and `DELETE /projects/:id/bookmark` |
 | Teams | `/projects/:id/members/:studentId`, `/invitations`, `/milestones`, `/activity` |
@@ -283,7 +282,7 @@ Errors come back as `{ "error": { "code": "…", "message": "…" } }` with a ma
 
 ## Not built yet
 
-- **Email notifications.** Emails are only sent to confirm an address or reset a password.
+- **Email notifications.** Emails are only sent to confirm an address, reset a password, or decide about a new admin.
 - **Payments.** Paid projects only show a budget.
 
 The sample accounts have no password on the server, so nobody can log in as them there. Their cards carry a "Sample" label.

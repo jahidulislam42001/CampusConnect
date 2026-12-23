@@ -7,7 +7,7 @@ let app, mail, boss;
 const PASSWORD = 'Good-pass-1'; let n = 0;
 before(async () => {
   mail = await startMailServer();
-  Object.assign(process.env, { SMTP_HOST: 'localhost', SMTP_PORT: String(mail.port), SMTP_USER: 'site@example.com', SMTP_PASSWORD: 'x', SITE_URL: 'https://site.example/', ADMIN_EMAILS: 'Boss@Gmail.com, second@example.com, both@uiu.ac.bd' });
+  Object.assign(process.env, { SMTP_HOST: 'localhost', SMTP_PORT: String(mail.port), SMTP_USER: 'site@example.com', SMTP_PASSWORD: 'x', SITE_URL: 'https://site.example/' });
   app = await startServer();
   boss = await adminUp('The Boss', 'boss@gmail.com');
 });
@@ -16,10 +16,14 @@ after(async () => { await app.stop(); await mail.stop(); });
 const logIn = (c, email, as) => c.post('/auth/login', { email, password: PASSWORD, as });
 const access = (email, name) => client(app.url).post('/auth/admin-access', { email, name });
 const adminToken = (email) => mail.token(email, 'reset-password.html\\?as=admin');
-/** Signs up as an admin: no student details, and the password is chosen from the emailed link. */
+const INBOX = 'site@example.com';
+const reviewToken = () => mail.token(INBOX, 'admin-request.html\\?do=approve');
+const decide = (token, approve) => client(app.url).post('/auth/admin-request/decide', { token, approve });
+/** Signs up as an admin: approved from the site's inbox, then the password is chosen from the emailed link. */
 async function adminUp(name, email) {
   const c = client(app.url);
   assert.equal((await access(email, name)).status, 200);
+  assert.equal((await decide(reviewToken(), true)).body.status, 'approved');
   assert.equal((await c.post('/auth/password-reset/finish', { token: adminToken(email), next: PASSWORD, as: 'admin' })).status, 200);
   const res = await logIn(c, email, 'admin'); assert.equal(res.status, 200, JSON.stringify(res.body));
   return Object.assign(c, { me: res.body, email });
@@ -54,27 +58,44 @@ test('only admins open the admin panel', async () => {
   assert.equal((await boss.get('/admin/overview')).status, 200);
 });
 
-test('admin sign-up: approved addresses only, through the emailed link', async () => {
-  const sent = mail.inbox.length;
-  assert.equal((await access('stranger@gmail.com', 'A Stranger')).status, 200, 'the answer doesn’t show who is approved');
-  assert.equal(mail.inbox.length, sent); assert.equal(await Admin.countDocuments({ emailKey: 'stranger@gmail.com' }), 0);
+test('admin sign-up is approved from the site’s inbox', async () => {
+  const sent = () => mail.inbox.slice(from).map((m) => m.to), c = client(app.url); let from = mail.inbox.length;
   assert.equal((await access('second@example.com', 'Al')).status, 400);
-  assert.equal((await access('Second@example.com', 'Secnod Typo')).status, 200); await access('second@example.com', 'Second Admin');
-  const c = client(app.url), token = adminToken('Second@example.com');
-  assert.equal((await logIn(c, 'second@example.com', 'admin')).status, 400, 'no password yet');
-  assert.equal((await c.post('/auth/password-reset/finish', { token, next: PASSWORD })).status, 400, 'not a student link');
-  assert.equal((await c.post('/auth/password-reset/finish', { token, next: PASSWORD, as: 'admin' })).status, 200);
-  assert.equal((await c.post('/auth/password-reset/finish', { token, next: PASSWORD, as: 'admin' })).status, 400, 'works once');
+  assert.equal((await access('Second@example.com', 'Secnod Typo')).status, 200); await access('second@example.com', 'Second <b>Admin</b>');
+  assert.deepEqual(sent(), [INBOX, INBOX], 'the person gets nothing before a decision');
+  const html = mail.inbox.at(-1).text; assert.match(html, /do=approve#/); assert.match(html, /do=reject#/); assert.match(html, /Second@example\.com/); assert.match(html, /&#60;b&#62;Admin/);
+  await access('second@example.com', 'Second Admin');
+  const token = reviewToken();
+  assert.equal((await logIn(c, 'second@example.com', 'admin')).status, 400);
+  for (let i = 0; i < 2; i++) { const r = await c.post('/auth/admin-request', { token }); assert.deepEqual([r.body.name, r.body.email, r.body.status], ['Second Admin', 'Second@example.com', 'pending'], 'opening the link changes nothing'); }
+  assert.equal((await decide('x'.repeat(43), true)).status, 400); assert.equal((await c.post('/auth/admin-request/decide', { token })).status, 400);
+  assert.equal((await c.post('/auth/password-reset/finish', { token, next: PASSWORD, as: 'admin' })).status, 400, 'a review link sets no password');
+
+  from = mail.inbox.length; assert.equal((await decide(token, true)).body.status, 'approved'); assert.deepEqual(sent(), ['Second@example.com']);
+  const link = adminToken('Second@example.com');
+  assert.equal((await decide(link, true)).status, 400, 'a new admin’s own link approves nobody');
+  assert.equal((await c.post('/auth/password-reset/finish', { token: link, next: PASSWORD })).status, 400, 'not a student link');
+  assert.equal((await c.post('/auth/password-reset/finish', { token: link, next: PASSWORD, as: 'admin' })).status, 200);
+  assert.equal((await c.post('/auth/password-reset/finish', { token: link, next: PASSWORD, as: 'admin' })).status, 400, 'works once');
   assert.deepEqual((({ name, email, admin }) => ({ name, email, admin }))((await logIn(c, 'SECOND@example.com', 'admin')).body), { name: 'Second Admin', email: 'Second@example.com', admin: true });
-  await access('second@example.com', 'Someone Else'); assert.equal((await Admin.findOne({ emailKey: 'second@example.com' })).name, 'Second Admin', 'others can’t rename an admin');
+  const l = await lastLog(); assert.deepEqual([l.action, l.targetType, l.targetName, l.adminName], ['approve-admin', 'admin', 'Second Admin', 'CampusConnect inbox']);
+
+  from = mail.inbox.length; await access('second@example.com'); assert.deepEqual(sent(), ['Second@example.com'], 'a forgotten password needs no new approval');
   await c.post('/auth/password-reset/finish', { token: adminToken('Second@example.com'), next: 'Other-pass-2', as: 'admin' });
   assert.equal((await c.get('/bootstrap')).body.me, null, 'a new password signs out everywhere');
-
   assert.equal((await c.post('/auth/login', { email: 'second@example.com', password: 'Other-pass-2', as: 'admin' })).status, 200);
-  const list = process.env.ADMIN_EMAILS; process.env.ADMIN_EMAILS = 'boss@gmail.com';
-  assert.equal((await c.get('/bootstrap')).body.me, null, 'taking the address off the list ends access');
-  assert.equal((await c.post('/auth/login', { email: 'second@example.com', password: 'Other-pass-2', as: 'admin' })).status, 400);
-  process.env.ADMIN_EMAILS = ''; assert.equal((await access('second@example.com', 'Second Admin')).status, 501); process.env.ADMIN_EMAILS = list;
+  from = mail.inbox.length; assert.equal((await decide(token, false)).body.status, 'rejected'); assert.equal((await lastLog()).action, 'remove-admin');
+  assert.equal((await c.get('/bootstrap')).body.me, null, 'the same link takes the access away');
+  assert.equal((await c.post('/auth/login', { email: 'second@example.com', password: 'Other-pass-2', as: 'admin' })).status, 400); assert.deepEqual(sent(), []);
+});
+
+test('a rejected admin request', async () => {
+  await access('stranger@gmail.com', 'A Stranger'); const token = reviewToken();
+  assert.equal((await decide(token, false)).body.status, 'rejected'); assert.match(mail.inbox.at(-1).text, /approved/); assert.equal(mail.inbox.at(-1).to, 'stranger@gmail.com');
+  const sent = mail.inbox.length;
+  assert.equal((await access('stranger@gmail.com', 'A Stranger')).status, 200); await access('stranger@gmail.com'); await access('nobody@gmail.com');
+  assert.equal(mail.inbox.length, sent, 'asking again sends nothing'); assert.equal(await Admin.countDocuments({ emailKey: 'nobody@gmail.com' }), 0);
+  assert.equal((await decide(token, true)).body.status, 'approved', 'a mistake can be put right');
 });
 
 test('admin and student accounts are separate', async () => {

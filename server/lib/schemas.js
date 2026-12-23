@@ -29,10 +29,12 @@ export const register = z.object({
   university: oneOf('university', ref.UNIVERSITIES), department: oneOf('department', ref.DEPARTMENTS), academicYear: oneOf('academic year', ref.ACADEMIC_YEARS)
 });
 export const login = z.object({ email: z.string().max(200), password: z.string().max(200), remember: z.boolean().default(false), as: z.enum(['student', 'admin']).default('student') });
+const linkToken = z.string({ error: 'This link is incomplete. Open it from the email again.' }).regex(/^[\w-]{43}$/, 'This link is incomplete. Open it from the email again.');
 export const emailOnly = z.object({ email });
 export const adminAccess = z.object({ email, name: name.optional() }); // no name: they forgot their password
+export const adminRequest = z.object({ token: linkToken });
+export const adminDecision = z.object({ token: linkToken, approve: z.boolean() });
 export const adminProfile = z.object({ name });
-const linkToken = z.string({ error: 'This link is incomplete. Open it from the email again.' }).regex(/^[\w-]{43}$/, 'This link is incomplete. Open it from the email again.');
 export const confirmEmail = z.object({ token: linkToken });
 export const resetPassword = z.object({ token: linkToken, next: newPassword, as: z.enum(['student', 'admin']).default('student') });
 export const changePassword = z.object({ current: z.string().max(200), next: newPassword });

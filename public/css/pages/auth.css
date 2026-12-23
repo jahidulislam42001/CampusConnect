@@ -19,6 +19,9 @@
 .auth__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .auth__meta a { font-size: var(--fs-small); color: var(--color-accent-text); }
 .auth__meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.request-card { display: grid; gap: var(--space-4); margin: var(--space-6) 0; padding: var(--space-5); border: var(--border); border-radius: var(--radius-md); background: var(--color-surface); }
+.request-card dt { font-size: var(--fs-caption); color: var(--color-text-muted); }
+.request-card dd { margin: 2px 0 0; font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
 .auth__form[hidden] { display: none; }
 .auth-card.is-admin .id-card__meta { visibility: hidden; }
 .auth__as { border: 0; padding: 0; margin: 0; min-width: 0; }

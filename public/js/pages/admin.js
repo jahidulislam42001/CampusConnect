@@ -29,6 +29,7 @@
   const DONE = {
     ban: ['circle-x', 'danger', 'banned'], unban: ['undo-2', 'good', 'unbanned'], delete: ['trash-2', 'danger', 'deleted'],
     'confirm-email': ['mail', 'good', 'confirmed the email of'], 'password-link': ['key-round', '', 'sent a password link to'],
+    'approve-admin': ['shield', 'good', 'approved the admin account of'], 'reject-admin': ['circle-x', '', 'rejected the admin request of'], 'remove-admin': ['circle-x', 'danger', 'took admin access away from'],
     feature: ['star', 'good', 'featured'], unfeature: ['star', '', 'stopped featuring']
   };
 
