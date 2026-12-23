@@ -54,8 +54,9 @@
 @keyframes swing { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
 @media (prefers-reduced-motion: reduce) { .lanyard-hang { animation: none; } }
 
-.auth-card { width: 340px; margin-top: 10px; box-shadow: var(--shadow-lg), 0 0 0 1px var(--color-accent-softer); }
-.auth-card:hover { transform: none; }
+/* It hangs in front of the campus drawing, so it is solid and has a clear edge in both themes */
+.auth-card { width: 340px; margin-top: 10px; border: 2px solid var(--teal-300); background-color: var(--color-surface-solid); backdrop-filter: none; box-shadow: var(--shadow-lg); }
+.id-card.auth-card:hover { transform: none; border-color: var(--teal-300); }
 .auth-card .id-card__photo { transition: background var(--dur-slow); }
 .auth-card [data-bind] { transition: color var(--dur-base); }
 .auth-card .is-placeholder { color: var(--base-500); }
