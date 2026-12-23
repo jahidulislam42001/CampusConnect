@@ -153,7 +153,7 @@
       : '<a class="btn btn--primary" href="messages.html?to=' + s.id + '">' + CC.icon('message-square', { size: 18 }) + 'Message</a><button type="button" class="btn btn--secondary" data-invite>' + CC.icon('user-plus', { size: 18 }) + 'Invite to project</button>';
     const admin = o.admin ? '<a class="btn btn--secondary" href="admin.html?tab=students&q=' + encodeURIComponent(s.id) + '">' + CC.icon('shield', { size: 18 }) + 'Manage as admin</a>' : '';
     return '<header class="profile-header">' +
-      '<div class="profile-header__banner">' + CC.ui.art.banner(s.id) + '</div>' +
+      '<div class="profile-header__banner">' + CC.ui.sceneFor(s.id, { clear: 0 }) + '</div>' +
       '<div class="profile-header__inner">' +
         '<div class="profile-header__photo" style="' + CC.ui.avatarStyle(s.id) + '">' + photo + '</div>' +
         '<div><h1 class="profile-header__name">' + U.esc(s.name) + '</h1>' +

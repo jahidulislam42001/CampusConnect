@@ -59,7 +59,7 @@
 .burger[aria-expanded="true"] span::after { transform: rotate(-45deg); }
 
 /* ---- Footer -------------------------------------------------------------------- */
-.footer { position: relative; z-index: 1; background: var(--color-bg-deepest); border-top: var(--border); padding-top: var(--space-11); overflow: hidden; }
+.footer { position: relative; z-index: 1; background: var(--color-bg-deepest); border-top: var(--border); padding-top: var(--space-6); overflow: hidden; }
 .footer__grid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: var(--space-8); }
 .footer__about p { margin-top: var(--space-4); color: var(--color-text-secondary); font-size: var(--fs-small); max-width: 36ch; }
 .footer__title { font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--color-text); margin-bottom: var(--space-4); }
@@ -212,7 +212,6 @@
 .bg-scene__orbit { position: absolute; left: 62%; top: 46%; border: 1px solid var(--orbit); border-radius: 50%; translate: -50% -50%; }
 .bg-scene__orbit--a { width: min(1100px, 120vw); aspect-ratio: 1; animation: cc-orbit 120s linear infinite; }
 .bg-scene__orbit--b { width: min(760px, 86vw); aspect-ratio: 1; animation: cc-orbit 90s linear infinite reverse; border-style: dashed; opacity: 0.7; }
-.bg-scene__orbit span { position: absolute; top: 50%; left: -4px; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--color-accent-text); box-shadow: 0 0 14px 3px var(--color-accent-soft), 0 0 4px var(--color-accent-text); }
 @keyframes cc-orbit { to { rotate: 360deg; } }
 @keyframes cc-drift-a { to { transform: translate(14vw, 10vh) scale(1.1); } }
 @keyframes cc-drift-b { to { transform: translate(-12vw, -8vh) scale(0.92); } }

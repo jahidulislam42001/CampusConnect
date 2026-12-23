@@ -13,18 +13,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap">
-  <link rel="stylesheet" href="css/tokens.css?v=20261223e">
-  <link rel="stylesheet" href="css/base.css?v=20261223e">
-  <link rel="stylesheet" href="css/components.css?v=20261223e">
-  <link rel="stylesheet" href="css/layout.css?v=20261223e">
-  <link rel="stylesheet" href="css/pages/landing.css?v=20261223e">
-  <script src="js/boot.js?v=20261223e" data-page="landing" defer></script>
+  <link rel="stylesheet" href="css/tokens.css?v=20261223f">
+  <link rel="stylesheet" href="css/base.css?v=20261223f">
+  <link rel="stylesheet" href="css/components.css?v=20261223f">
+  <link rel="stylesheet" href="css/layout.css?v=20261223f">
+  <link rel="stylesheet" href="css/scene.css?v=20261223f">
+  <link rel="stylesheet" href="css/pages/landing.css?v=20261223f">
+  <script src="js/boot.js?v=20261223f" data-page="landing" defer></script>
 </head>
 <body>
   <noscript><p style="padding:1rem;background:#f5a524;color:#1d1304">CampusConnect needs JavaScript turned on.</p></noscript>
   <div id="app-root" data-page="landing" data-shell="public" data-overlay>
     <main id="main" tabindex="-1">
-      <section class="hero" aria-labelledby="hero-title">
+      <section class="hero has-scene" aria-labelledby="hero-title" data-hero>
         <div class="container hero__inner">
           <div class="hero__copy">
             <p class="pill-badge"><i data-icon="sparkles" data-size="14"></i>For every university and department</p>
@@ -37,15 +38,9 @@
             <div class="hero__ctas">
               <a class="btn btn--primary btn--lg" href="explore.html">Explore Projects<i data-icon="arrow-right" class="icon-trail"></i></a>
               <a class="btn btn--secondary btn--lg" href="register.html">Join CampusConnect</a>
-              <dl class="hero__figures" data-hero-figures>
-                <div><dt>Students</dt><dd data-fig="students">4,820+</dd></div>
-                <div><dt>Open projects</dt><dd data-fig="projects">1,265+</dd></div>
-              </dl>
             </div>
           </div>
-          <div class="hboard" data-hboard aria-label="Preview: open projects on CampusConnect and a team filling its seats" role="img"></div>
         </div>
-        <a class="hero__scroll" href="#why" aria-label="Scroll to the next section"><i data-icon="chevron-down" data-size="22"></i></a>
       </section>
 
       <section class="section" id="why" aria-labelledby="why-title">

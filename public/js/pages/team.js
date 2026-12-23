@@ -15,7 +15,7 @@
     let teams = [];
     let current = null;
 
-    main.innerHTML = '<header class="page-head page-enter"><div><h1 class="page-head__title">My team</h1><p class="page-head__sub">Teams you lead or belong to, with roles, milestones and what everyone has been doing.</p></div></header><div data-switch></div><div data-team>' + ui.loading('Loading your teams…') + '</div>';
+    main.innerHTML = '<header class="page-head has-scene page-enter">' + CC.ui.scene('table') + '<div><h1 class="page-head__title">My team</h1><p class="page-head__sub">Teams you lead or belong to, with roles, milestones and what everyone has been doing.</p></div></header><div data-switch></div><div data-team>' + ui.loading('Loading your teams…') + '</div>';
 
     const drawn = CC.api.projects.forMember().then((list) => {
       teams = list.sort((a, b) => (a.status === 'completed') - (b.status === 'completed'));
@@ -49,7 +49,7 @@
       const nextMs = p.milestones.find((m) => !m.done);
 
       main.querySelector('[data-team]').innerHTML =
-        '<section class="team-hero page-enter"><div class="team-hero__bg">' + ui.art.banner(p.id) + '</div><div>' +
+        '<section class="team-hero has-scene page-enter">' + ui.sceneFor(p.id) + '<div>' +
           '<div class="cluster" style="--cluster-gap:var(--space-3)"><span class="type-label" data-type="' + p.projectType + '">' + D.findType(p.projectType).name + '</span>' + ui.badge(p.status) + '</div>' +
           '<h2 style="margin-top:var(--space-3)"><a href="project.html?id=' + p.id + '">' + U.esc(p.title) + '</a></h2>' +
           '<div class="team-hero__meta"><span>' + CC.icon('crown', { size: 16 }) + 'Led by ' + U.esc(leader ? leader.s.name : '—') + '</span><span>' + CC.icon('users', { size: 16 }) + U.plural(members.length, 'member') + '</span><span>' + CC.icon('calendar', { size: 16 }) + 'Deadline ' + U.formatDate(p.deadline) + '</span>' + (nextMs ? '<span>' + CC.icon('flag', { size: 16 }) + 'Next: ' + U.esc(nextMs.title) + ', ' + U.formatShortDate(nextMs.date) + '</span>' : '') + '</div></div>' +

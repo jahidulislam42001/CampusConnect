@@ -17,7 +17,7 @@
     const nav = NAV.filter((n) => (demo || n[0] !== 'demo') && !(admin && ['profile-vis', 'notify'].includes(n[0])));
     return (admin ? Promise.resolve({}) : CC.api.settings.get()).then((st) => {
       main.innerHTML =
-        '<header class="page-head page-enter"><div><h1 class="page-head__title">Settings</h1><p class="page-head__sub">' + (admin ? 'Manage your admin account.' : 'Manage your account, who can see your profile and what we notify you about.') + '</p></div></header>' +
+        '<header class="page-head has-scene page-enter">' + CC.ui.scene('observatory') + '<div><h1 class="page-head__title">Settings</h1><p class="page-head__sub">' + (admin ? 'Manage your admin account.' : 'Manage your account, who can see your profile and what we notify you about.') + '</p></div></header>' +
         '<div class="settings"><nav class="settings__nav" aria-label="Settings sections">' + nav.map((n, i) => '<a href="#' + n[0] + '"' + (i === 0 ? ' class="is-current"' : '') + '>' + CC.icon(n[2], { size: 18 }) + n[1] + '</a>').join('') + '</nav>' +
         '<div class="settings__body">' +
 

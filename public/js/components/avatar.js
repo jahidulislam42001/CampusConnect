@@ -2,7 +2,7 @@
  * Avatar + generated artwork.
  *
  * Students without a photo get a monogram on one of a fixed set of palette
- * pairs, chosen deterministically from their id. Portfolio items and banners
+ * pairs, chosen deterministically from their id. Portfolio items
  * without an image get a generated composition drawn from the palette and
  * keyed to their category — so fallbacks look designed, not broken.
  */
@@ -72,18 +72,7 @@
       motif + '</svg>');
   }
 
-  /** Wide banner for profile headers: a contour field with the student's interests. */
-  function banner(seed) {
-    const r = rng(seed); let paths = '';
-    for (let i = 0; i < 14; i++) {
-      const y = 10 + i * 15; let d = 'M0 ' + y;
-      for (let x = 0; x <= 1200; x += 100) d += ' Q' + (x + 50) + ' ' + (y + (r() - 0.5) * 40) + ' ' + (x + 100) + ' ' + y;
-      paths += '<path d="' + d + '" fill="none" stroke="' + (i === 7 ? '#f5a524' : '#1c3150') + '" stroke-width="' + (i === 7 ? 1.5 : 1) + '"/>';
-    }
-    return themeable('<svg class="art-svg" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1200" height="200" fill="#0a1322"/>' + paths + '</svg>');
-  }
-
   CC.ui.avatar = avatar;
   CC.ui.avatarStyle = styleFor;
-  CC.ui.art = { thumb: thumb, banner: banner };
+  CC.ui.art = { thumb: thumb };
 })(window.CC = window.CC || {});
