@@ -7,6 +7,10 @@
  *   CC.ui.scene('library', { seed: 5 })       same place, other neighbours
  *   CC.ui.sceneFor(id)                        a steady pick for a record
  *
+ * The scene is alive: students walk past, windows brighten and dim, leaves sway.
+ * The movement is CSS (css/scene.css); it stops off screen and for people who
+ * ask their device for reduced motion.
+ *
  * Every colour is a --sc-* variable (css/scene.css), so the same drawing is
  * a night campus on the dark theme and a daytime one on the light theme.
  */
@@ -17,6 +21,7 @@
   const H = 420;
   const G = 372; // ground line
   let count = 0; // gradient ids must be unique on the page
+  let life = Math.random; // timing of the movement; its own sequence, so it never changes what is drawn
 
   const v = (name) => 'fill="var(--sc-' + name + ')"';
   const n = (x) => Math.round(x * 10) / 10;
@@ -29,6 +34,11 @@
   function random(seed) {
     let s = (Math.abs(seed) % 2147483646) + 1;
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  }
+  /** Class and timing for a moving part: between a and b seconds, starting part-way through. */
+  function moves(name, a, b) {
+    const t = a + life() * (b - a);
+    return 'class="scene__' + name + '" style="--t:' + n(t) + 's;--d:-' + n(life() * t) + 's"';
   }
   function hash(text) {
     let h = 7;
@@ -44,20 +54,25 @@
     for (let a = x; a + cw <= x + w + 0.1; a += cw + gx) {
       for (let b = y; b + ch <= y + h + 0.1; b += ch + gy) {
         const k = r();
-        out += rect(a, b, cw, ch, k < lit ? 'lit' : k < lit + 0.12 ? 'mint' : 'pane', 'rx="1"' + (k < lit + 0.12 ? ' opacity="' + n(0.7 + r() * 0.3) + '"' : ''));
+        const on = k < lit + 0.12;
+        out += rect(a, b, cw, ch, k < lit ? 'lit' : on ? 'mint' : 'pane', 'rx="1"' + (on ? ' opacity="' + n(0.7 + r() * 0.3) + '"' : '') + (on && life() < 0.5 ? ' ' + moves('window', 5, 12) : ''));
+        if (!on && life() < 0.14) out += rect(a, b, cw, ch, 'lit', 'rx="1" ' + moves('switch', 16, 34)); // someone turns a light on, then off
       }
     }
     return out;
   }
   const block = (r, x, w, h, lit) => rect(x, -h, w, h, 'wall') + rect(x - 4, -h - 6, w + 8, 7, 'roof') + windows(r, x + 12, -h + 16, w - 24, h - 34, 13, 10, 9, 11, lit);
 
-  const tree = (x, k, tone) => at(x, 4, rect(-3, -30, 6, 32, 'trunk') + circle(0, -54, 25, tone) + circle(-19, -40, 18, tone) + circle(19, -41, 19, tone) + circle(6, -62, 13, 'leaf-hi', 'opacity=".5"'), k);
-  const palm = (x, k) => at(x, 4, line('M0 0C3-30-3-60 3-92', 'trunk', 6) + line('M3-92C-14-112-34-108-44-90M3-92C18-114 38-108 48-90M3-92C-8-104-30-88-34-68M3-92C14-104 34-88 38-68M3-92C0-114-10-122-24-124M3-92C8-114 18-122 30-122', 'leaf-a', 6), k);
-  const bush = (x, k) => at(x, 4, circle(-12, -8, 12, 'leaf-b') + circle(4, -12, 15, 'leaf-a') + circle(19, -7, 11, 'leaf-b'), k);
-  const lamp = (x, glow) => at(x, 0, '<circle class="scene__glow" cx="0" cy="-50" r="34" fill="url(#' + glow + ')"/>' + rect(-1.5, -48, 3, 50, 'trunk') + circle(0, -50, 5, 'bulb'));
+  /** One leaf that flutters on a crown. */
+  const leaf = (x, y, turn) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + turn + ')">' + path('M-5 0q5-6 10 0q-5 6-10 0z', 'leaf-hi', moves('leaf', 1.6, 3.2)) + '</g>';
+  const tree = (x, k, tone) => at(x, 4, rect(-3, -30, 6, 32, 'trunk') + '<g ' + moves('leaves', 4, 7) + '>' + circle(0, -54, 25, tone) + circle(-19, -40, 18, tone) + circle(19, -41, 19, tone) + circle(6, -62, 13, 'leaf-hi', 'opacity=".5"') +
+    leaf(-24, -44, -30) + leaf(-10, -62, 20) + leaf(-5, -40, -15) + leaf(14, -46, 35) + leaf(27, -38, -20) + '</g>' + (life() < 0.4 ? '<g ' + moves('fall', 9, 16) + '>' + path('M-3 0q3-4 6 0q-3 4-6 0z', 'leaf-hi') + '</g>' : ''), k);
+  const palm = (x, k) => at(x, 4, line('M0 0C3-30-3-60 3-92', 'trunk', 6) + '<g ' + moves('fronds', 4, 7) + '>' + line('M3-92C-14-112-34-108-44-90M3-92C18-114 38-108 48-90M3-92C-8-104-30-88-34-68M3-92C14-104 34-88 38-68M3-92C0-114-10-122-24-124M3-92C8-114 18-122 30-122', 'leaf-a', 6) + '</g>', k);
+  const bush = (x, k) => at(x, 4, '<g ' + moves('bush', 4, 7) + '>' + circle(-12, -8, 12, 'leaf-b') + circle(4, -12, 15, 'leaf-a') + circle(19, -7, 11, 'leaf-b') + '</g>', k);
+  const lamp = (x, glow) => at(x, 0, '<g ' + moves('lamp', 4, 8) + '><circle class="scene__glow" cx="0" cy="-50" r="34" fill="url(#' + glow + ')"/></g>' + rect(-1.5, -48, 3, 50, 'trunk') + circle(0, -50, 5, 'bulb'));
 
   const HAIR = ['cap', 'bun', 'scarf', 'long'];
-  /** A student, 58 units tall. pose: stand, wave, reach or sit. */
+  /** A student, 58 units tall. pose: stand, walk, wave, reach or sit. */
   function person(x, k, o) {
     const top = o.top || 'top-a';
     const hair = o.hair || 'cap';
@@ -68,18 +83,43 @@
     if (o.bag) s += rect(o.bag === 'left' ? -13 : 6, -41, 7, 16, 'bag', 'rx="3"');
     s += pose === 'sit'
       ? path('M-8-23h15c5 0 13 0 16 6l3 14c0 3-5 3-6 1l-3-11-11 1v3h-14z', 'legs')
-      : path('M-7-22h14l1 21h-6l-2-15-2 15h-6z', 'legs');
+      : pose === 'walk'
+        ? path('M-3.5-23h7l-.5 22h5v3h-11z', 'legs', 'class="scene__limb"') + path('M-3.5-23h7l-.5 22h5v3h-11z', 'legs', 'class="scene__limb scene__limb--b"')
+        : path('M-7-22h14l1 21h-6l-2-15-2 15h-6z', 'legs');
     s += path('M-9-37c0-5 4-7 9-7s9 2 9 7l1 17h-20z', top);
-    const arm = { stand: 'M-8-37l-3 14M8-37l3 14', wave: 'M-8-37l-3 14M8-37l9-6 2-12', reach: 'M-8-37l-3 14M7-37l13-5', sit: 'M-7-36l3 12 10 1' }[pose];
-    s += line(arm, top, 5);
+    const arm = { stand: 'M-8-37l-3 14M8-37l3 14', wave: 'M-8-37l-3 14', reach: 'M-8-37l-3 14M7-37l13-5', sit: 'M-7-36l3 12 10 1' }[pose];
+    if (pose === 'walk') s += line('M-7-36l-2 14', top, 5, 'class="scene__arm"') + line('M7-36l2 14', top, 5, 'class="scene__arm scene__arm--b"');
+    else s += line(arm, top, 5);
+    if (pose === 'wave') s += line('M8-37l9-6 2-12', top, 5, 'class="scene__wave"');
     s += rect(-2.5, -47, 5, 5, o.skin || 'skin-a') + circle(0, -51, 6.6, o.skin || 'skin-a');
     if (hair === 'scarf') s += path('M-8-50c0-11 16-11 16 0 0 6-1 10-4 13h-8c-3-3-4-7-4-13zM-4-50c0 8 8 8 8 0 0-6-8-6-8 0z', o.scarf || 'top-b', 'fill-rule="evenodd"');
     else s += path('M-7-51c-1-10 15-10 14 0-2-4-5-5-8-4-3 1-5 1-6 4z', 'hair') + (hair === 'bun' ? circle(-5, -60, 4, 'hair') : '');
-    return at(x, 12, '<g transform="translate(0 ' + lift + ')' + (o.flip ? ' scale(-1 1)' : '') + '">' + s + '</g>', k);
+    return at(x, o.y == null ? 12 : o.y, '<g transform="translate(0 ' + lift + ')' + (o.flip ? ' scale(-1 1)' : '') + '">' + s + '</g>', k);
   }
   function crowd(r, spots, k) {
     const tops = ['top-a', 'top-b', 'top-c', 'top-d'];
     return spots.map((x, i) => person(x, k * (0.94 + r() * 0.1), { top: tops[(i + Math.floor(r() * 2)) % 4], hair: HAIR[Math.floor(r() * 4)], skin: r() < 0.5 ? 'skin-a' : 'skin-b', bag: r() < 0.7 ? (r() < 0.5 ? 'left' : 'right') : '', flip: r() < 0.5, scarf: tops[(i + 2) % 4] })).join('');
+  }
+
+  /** People crossing from x0 to the right edge at an easy pace, some with a friend. `size` as for person. */
+  function walkers(r, x0, w, size, near) {
+    const span = w - x0 + 120;
+    const tops = ['top-a', 'top-b', 'top-c', 'top-d'];
+    const groups = Math.max(3, Math.round(span / 280));
+    const lane = [];
+    for (let i = 0; i < groups; i++) {
+      const y = near ? 20 + (i % 3) * 6 : 5 + (i % 2) * 2;
+      const k = size * (near ? 1 + (y - 20) / 100 : 1);
+      const left = i % 2 === 1;
+      const speed = (19 + r() * 9) * k;
+      const from = left ? w + 60 : x0 - 60, to = left ? x0 - 60 : w + 60;
+      const t = span / speed;
+      const place = (i + 0.2 + r() * 0.6) / groups; // spread out, so there is always someone in view
+      const look = (j) => ({ y: 0, pose: 'walk', flip: left, top: tops[Math.floor(r() * 4)], hair: HAIR[(i + j) % 4], scarf: tops[(i + j + 1) % 4], skin: r() < 0.5 ? 'skin-a' : 'skin-b', bag: r() < 0.6 ? 'left' : '' });
+      const who = person(0, k, look(0)) + (r() < 0.4 ? person(26 * k, k * 0.96, look(2)) : '');
+      lane.push([y, '<g class="scene__walker" style="--from:' + from + 'px;--to:' + to + 'px;--rest:' + n(from + (to - from) * place) + 'px;--t:' + n(t) + 's;--d:-' + n(t * place) + 's;--step:' + n(17 * k / speed * 10) / 10 + 's"><g transform="translate(0 ' + y + ')">' + who + '</g></g>']);
+    }
+    return lane.sort((a, b) => a[0] - b[0]).map((p) => p[1]).join('');
   }
 
   const columns = (x, w, count_, top, height) => {
@@ -89,7 +129,12 @@
     return s;
   };
   const steps = (x, w) => rect(x - 8, -10, w + 16, 6, 'stone') + rect(x - 18, -4, w + 36, 8, 'roof');
-  const clock = (y, r) => circle(0, y, r, 'face') + line('M0 ' + y + 'v-' + n(r * 0.62) + 'M0 ' + y + 'l' + n(r * 0.42) + ' ' + n(r * 0.26), 'print', 2.5);
+  /** A clock that shows the visitor's own time. */
+  function clock(y, r) {
+    const now = new Date();
+    const hand = (turn, length) => 'M0 ' + y + 'l' + n(Math.sin(turn * 2 * Math.PI) * length) + ' ' + n(-Math.cos(turn * 2 * Math.PI) * length);
+    return circle(0, y, r, 'face') + line(hand(now.getMinutes() / 60, r * 0.7) + hand((now.getHours() % 12 + now.getMinutes() / 60) / 12, r * 0.45), 'print', 2.5);
+  }
 
   /* ---- Focal points, each centred on x = 0 ---- */
   const FOCUS = {
@@ -97,8 +142,8 @@
       const tower = at(-157, 0, rect(-27, -250, 54, 250, 'side') + rect(-27, -250, 14, 250, 'gable') + path('M-35-250L0-306L35-250z', 'roof-hi') + rect(-1.5, -326, 3, 24, 'line') +
         '<circle class="scene__glow" cx="0" cy="-216" r="40" fill="url(#' + g.glow + ')"/>' + circle(0, -216, 22, 'line') + clock(-216, 19) + windows(r, -7, -178, 26, 150, 8, 12, 8, 14, 0.5));
       return tower + path('M-144-142L0-206L144-142z', 'gable') + path('M-110-148L0-194L110-148z', 'side') + circle(0, -164, 12, 'lit') + rect(-144, -142, 288, 14, 'stone') +
-        rect(-130, -128, 260, 128, 'inside') + '<rect x="-122" y="-122" width="244" height="116" fill="url(#' + g.inside + ')"/>' + columns(-126, 252, 7, -128, 122) + steps(-130, 260) +
-        crowd(r, [-108, -84, 62, 176, 198], 1);
+        rect(-130, -128, 260, 128, 'inside') + '<rect class="scene__hall" x="-122" y="-122" width="244" height="116" fill="url(#' + g.inside + ')"/>' + columns(-126, 252, 7, -128, 122) + steps(-130, 260) +
+        crowd(r, [-108, -84, 176, 198], 1);
     },
     board(r) {
       const papers = [['paper', -122, -178, 62, 74], ['note-a', -50, -184, 78, 48], ['note-b', 38, -178, 66, 66], ['note-c', -50, -124, 50, 58], ['paper', 10, -100, 60, 42], ['note-a', -116, -94, 54, 34], ['paper', 80, -102, 42, 46]];
@@ -175,13 +220,17 @@
     hall(r, g) {
       return rect(-190, -122, 380, 126, 'wall') + rect(-198, -130, 396, 9, 'roof') + windows(r, -176, -106, 84, 90, 16, 26, 12, 14, 0.55) + windows(r, 96, -106, 84, 90, 16, 26, 12, 14, 0.55) +
         rect(-46, -218, 92, 60, 'side') + columns(-42, 84, 4, -214, 52) + rect(-54, -226, 108, 10, 'stone') + path('M-50-226C-50-290 50-290 50-226z', 'gable') + path('M-50-226C-50-280-14-276 0-274-26-262-28-240-28-226z', 'stone') + rect(-1.5, -326, 3, 54, 'line') + '<g class="scene__flag">' + path('M2-326c14-8 22 8 38 0v22c-16 8-24-8-38 0z', 'note-a') + '</g>' +
-        path('M-96-128L0-168L96-128z', 'gable') + rect(-96, -130, 192, 10, 'stone') + '<rect x="-84" y="-120" width="168" height="114" fill="url(#' + g.inside + ')"/>' + columns(-88, 176, 5, -120, 114) + steps(-92, 184) + crowd(r, [-120, 116, 140], 1.15);
+        path('M-96-128L0-168L96-128z', 'gable') + rect(-96, -130, 192, 10, 'stone') + '<rect class="scene__hall" x="-84" y="-120" width="168" height="114" fill="url(#' + g.inside + ')"/>' + columns(-88, 176, 5, -120, 114) + steps(-92, 184) + crowd(r, [-120, 116, 140], 1.15);
     },
     lab(r) {
       return rect(-150, -206, 190, 210, 'wall') + rect(-156, -214, 202, 9, 'roof') + windows(r, -138, -192, 168, 184, 24, 34, 8, 12, 0.6) + rect(40, -140, 130, 144, 'side') + rect(36, -148, 140, 9, 'stone') + windows(r, 52, -128, 110, 120, 48, 30, 10, 10, 0.75) +
         rect(-120, -240, 40, 28, 'side') + line('M-40-212v-44M-40-256m-20-14c4 22 36 22 40 0', 'stone-hi', 4) + rect(76, -176, 60, 28, 'glass') + line('M96-176v28M116-176v28', 'stone', 2) + crowd(r, [-176, -40, -14, 190], 1.35);
     }
   };
+
+  /** How big the students walking past are, to match the people at each place. */
+  const WALK_NEAR = { library: 1.05, hall: 1.15, bell: 1.3, lab: 1.35, crane: 1.5, observatory: 1.5, gate: 1.6 };
+  const WALK_FAR = 1.2; // elsewhere people stand up close, so walkers pass behind them
 
   /* ---- Composition ---- */
 
@@ -193,6 +242,7 @@
   function campus(kind, o) {
     const focus = FOCUS[kind] ? kind : 'library';
     const r = random((o.seed || 1) + hash(focus));
+    life = random((o.seed || 1) * 31 + hash(focus) + 5);
     const w = o.w || 1500;
     const c = o.c || w - 330;
     const clear = (o.clear == null ? 0.42 : o.clear) * w;
@@ -219,20 +269,32 @@
     }
     const lamps = [-540, -290, 262, 460].filter((d) => c + d > 40 && c + d < w - 20).map((d) => lamp(c + d, g.glow)).join('');
 
+    const near_ = WALK_NEAR[focus];
+    const passing = walkers(life, clear && Math.max(clear, w * 0.42), w, near_ || WALK_FAR, !!near_);
+
     return '<svg class="scene__art" viewBox="0 0 ' + w + ' ' + H + '" preserveAspectRatio="xMaxYMax slice" focusable="false"><defs>' +
       '<radialGradient id="' + g.glow + '"><stop stop-color="#ffc65c" stop-opacity=".55"/><stop offset="1" stop-color="#ffc65c" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="' + g.inside + '" x2="0" y2="1"><stop stop-color="var(--sc-in-a)"/><stop offset="1" stop-color="var(--sc-in-b)"/></linearGradient></defs>' +
-      at(0, G, far + near + rect(0, 0, w, H - G, 'ground') + rect(0, 0, w, 2, 'edge') + path('M' + (c - 40) + ' 4h80l110 ' + (H - G) + 'h-300z', 'path') + green + lamps + at(c, 0, FOCUS[focus](r, g))) + '</svg>';
+      at(0, G, far + near + rect(0, 0, w, H - G, 'ground') + rect(0, 0, w, 2, 'edge') + path('M' + (c - 40) + ' 4h80l110 ' + (H - G) + 'h-300z', 'path') + green + lamps + (near_ ? '' : passing) + at(c, 0, FOCUS[focus](r, g)) + (near_ ? passing : '')) + '</svg>';
+  }
+
+  const BIRD = '<svg viewBox="0 0 24 12"><path d="M1 8Q7 1 12 7Q17 1 23 8" fill="none" stroke="var(--sc-print)" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  /** Scenes scrolled out of view hold still, to save the device's battery. */
+  const seen = 'IntersectionObserver' in window && new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('is-still', !e.isIntersecting)));
+  function watch() {
+    if (seen) document.querySelectorAll('.scene:not([data-watched])').forEach((el) => { el.dataset.watched = ''; seen.observe(el); });
   }
 
   /** The whole backdrop: sky, sun or moon, clouds or stars, then the drawing. */
   CC.ui.scene = function (kind, o) {
     o = o || {};
     const r = random((o.seed || 1) * 97 + hash(kind));
+    requestAnimationFrame(watch);
     let stars = '';
     for (let i = 0; i < 26; i++) stars += '<i style="left:' + n(r() * 100) + '%;top:' + n(r() * 58) + '%;--d:' + n(r() * 5) + 's;--s:' + n(1 + r() * 1.6) + 'px"></i>';
     return '<div class="scene' + (o.className ? ' ' + o.className : '') + '" aria-hidden="true"><div class="scene__stars">' + stars + '</div><div class="scene__orb"></div>' +
-      '<div class="scene__clouds"><i></i><i></i><i></i></div>' + campus(kind, o) + '</div>';
+      '<div class="scene__clouds"><i></i><i></i><i></i></div><div class="scene__birds">' + BIRD + BIRD + BIRD + '</div>' + campus(kind, o) + '</div>';
   };
 
   /** The same record always gets the same scene, on every page it appears. */
