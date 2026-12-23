@@ -83,6 +83,7 @@ The first start creates the indexes and adds the sample students and projects. S
 | `MONGODB_URI` | for real accounts | MongoDB connection string |
 | `MONGODB_DB` | no | Database name, when it isn't in the connection string |
 | `SMTP_USER`, `SMTP_PASSWORD` | for emails | The account emails are sent from. See [Emails](#emails) |
+| `ADMIN_INBOX` | no | Another mailbox to approve new admins. See [Admin panel](#admin-panel) |
 | `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | no | Another provider than Gmail, or another sender address |
 | `SITE_URL` | no | Address used in email links. Vercel fills this in by itself |
 | `SEED_SAMPLES` | no | `false` starts without the sample students and projects |
@@ -131,7 +132,7 @@ Admins have their own accounts with a name, an email and a password. They need n
 To make someone an admin:
 
 1. They open **Sign up**, choose **As admin** and enter their name and email. Any address works, it doesn't have to be a university one.
-2. The site's own address (`SMTP_USER`) gets an email with **Approve** and **Reject**. Both open a page that asks once more, so a mail scanner that opens links can't approve anyone.
+2. CampusConnect's own mailbox (`jahidulislam42001@gmail.com`, or `ADMIN_INBOX` when set) gets an email with **Approve** and **Reject**. Both open a page that asks once more, so a mail scanner that opens links can't approve anyone.
 3. After approval, the new admin gets an email with a link to choose their password. After a rejection, they get an email that says so.
 
 This needs [emails](#emails) to be set up. To take someone's access away later, open the same email and choose **Remove access**. Anyone who can read that inbox can approve admins, so keep its password safe and don't forward these emails.
