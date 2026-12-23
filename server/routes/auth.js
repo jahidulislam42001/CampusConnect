@@ -3,7 +3,7 @@ import { Admin, EmailToken, Notification, Session, User } from '../models.js';
 import { actingAdmin, isAdmin, logDecision } from '../lib/admin.js';
 import { ApiError, badRequest, conflict, forbidden, isDuplicateKey, unauthorized } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/passwords.js';
-import { expired, limitMail, mailReady, needsConfirmation, readToken, requireMail, sendLink, sendRejection } from '../lib/mail.js';
+import { expired, limitMail, mailReady, needsConfirmation, readToken, requireMail, sendLink, sendRejection, waitingTicket } from '../lib/mail.js';
 import { limit } from '../lib/rateLimit.js';
 import { endOtherSessions, endSession, requireAccount, requireUser, startSession } from '../lib/sessions.js';
 import * as schemas from '../lib/schemas.js';
@@ -87,12 +87,22 @@ auth.post('/admin-access', async (req, res) => {
     await Admin.updateOne({ emailKey, status: 'pending' }, { $set: { name } }); // asking again corrects a typo
   }
   const admin = await Admin.findOne({ emailKey }).lean();
-  if (admin && admin.status === 'approved') await sendLink('admin', admin);
+  if (admin && admin.status === 'approved') await sendLink(admin.passwordHash ? 'admin-reset' : 'admin', admin);
   if (name && admin.status === 'pending') {
     await limit('admin-request', 'day', 30, 24 * 60 * MINUTE, 'There are too many admin requests today. Try again tomorrow.'); // keeps strangers from flooding the inbox
     await sendLink('admin-review', admin);
   }
-  res.json(true); // the same answer for everyone: it doesn't show who is an admin, or who was rejected
+  if (!name) return res.json(true);
+  res.json({ ticket: await waitingTicket(admin.status === 'pending' ? admin : null) }); // the same answer for everyone: it doesn't show who is an admin, or who was rejected
+});
+
+/** The sign-up page asks this while it waits: pending, approved (choose a password now), done or rejected. */
+auth.post('/admin-access/status', async (req, res) => {
+  const { ticket } = schemas.parse(schemas.adminTicket, req.body);
+  await limit('admin-wait', req.ip, 600, 15 * MINUTE);
+  const who = await readToken('admin-wait', ticket).catch((err) => { if (!(err instanceof ApiError)) throw err; });
+  const admin = who && await Admin.findOne(who).lean();
+  res.json({ status: !admin ? 'pending' : admin.status === 'approved' && admin.passwordHash ? 'done' : admin.status });
 });
 
 /** The two links in the email to the site's inbox open a page that calls these. Opening it changes nothing. */

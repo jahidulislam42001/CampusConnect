@@ -118,8 +118,9 @@
       },
       logout() { return post('/auth/logout').then(() => { me = null; return true; }); },
       requestPasswordReset(email) { return post('/auth/password-reset', { email: email }); },
-      /** With a name: asks the CampusConnect team to approve a new admin. Without: emails an admin a link to choose a new password. */
+      /** With a name: asks the CampusConnect team to approve a new admin, and answers with a ticket for adminStatus. Without: emails an admin a link to choose a new password. */
       requestAdminAccess(email, name) { return post('/auth/admin-access', { email: email, name: name }); },
+      adminStatus(ticket) { return post('/auth/admin-access/status', { ticket: ticket }); },
       /** The next four take the token from an emailed link and work without being signed in. */
       resetPassword(token, next, as) { return post('/auth/password-reset/finish', { token: token, next: next, as: as }); },
       confirmEmail(token) { return post('/auth/confirm-email', { token: token }); },

@@ -89,6 +89,20 @@ test('admin sign-up is approved from the site’s inbox', async () => {
   assert.equal((await c.post('/auth/login', { email: 'second@example.com', password: 'Other-pass-2', as: 'admin' })).status, 400); assert.deepEqual(sent(), []);
 });
 
+test('the sign-up page learns the decision', async () => {
+  const ask = async (email, name = 'Waiting Person') => (await access(email, name)).body.ticket, status = async (ticket) => (await client(app.url).post('/auth/admin-access/status', { ticket })).body.status;
+  const yes = await ask('wait-yes@gmail.com'), yesReview = reviewToken(), no = await ask('wait-no@gmail.com'), noReview = reviewToken();
+  assert.deepEqual([await status(yes), await status(no), await status('x'.repeat(43))], ['pending', 'pending', 'pending']);
+  assert.equal((await decide(yes, true)).status, 400, 'the ticket can’t approve anyone');
+  assert.equal((await client(app.url).post('/auth/password-reset/finish', { token: yes, next: PASSWORD, as: 'admin' })).status, 400, 'or set a password');
+  await decide(yesReview, true); assert.match(mail.inbox.at(-1).text, /approved your admin account/); await decide(noReview, false);
+  assert.deepEqual([await status(yes), await status(no)], ['approved', 'rejected']);
+  const forAdmin = await ask('wait-yes@gmail.com'), forRejected = await ask('wait-no@gmail.com');
+  assert.deepEqual([await status(forAdmin), await status(forRejected)], ['pending', 'pending'], 'asking again doesn’t show who is an admin or was rejected');
+  await client(app.url).post('/auth/password-reset/finish', { token: adminToken('wait-yes@gmail.com'), next: PASSWORD, as: 'admin' }); assert.equal(await status(yes), 'done');
+  await access('wait-yes@gmail.com'); assert.match(mail.inbox.at(-1).text, /asked for a new password/);
+});
+
 test('a rejected admin request', async () => {
   await access('stranger@gmail.com', 'A Stranger'); const token = reviewToken();
   assert.equal((await decide(token, false)).body.status, 'rejected'); assert.match(mail.inbox.at(-1).text, /approved/); assert.equal(mail.inbox.at(-1).to, 'stranger@gmail.com');
