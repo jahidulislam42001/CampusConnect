@@ -109,7 +109,7 @@
       '<div class="id-card__body">' +
         '<div class="id-card__photo" style="' + CC.ui.avatarStyle(s.id) + '" aria-hidden="true">' + photo + '</div>' +
         '<div><h3 class="id-card__name"><a href="profile.html?id=' + encodeURIComponent(s.id) + '">' + U.esc(s.name) + '</a></h3>' +
-          '<dl class="id-card__meta"><div><dt>Dept </dt><dd>' + U.esc(s.department) + '</dd></div><div><dt>Year </dt><dd>' + U.esc(s.academicYear) + '</dd></div><div><dt>ID </dt><dd class="tabular">' + U.esc(s.studentId) + '</dd></div></dl>' +
+          '<dl class="id-card__meta"><div><dt>Dept </dt><dd>' + U.esc(s.department) + '</dd></div><div><dt>Year </dt><dd>' + U.esc(s.academicYear) + '</dd></div>' + (me && s.studentId ? '<div><dt>ID </dt><dd class="tabular">' + U.esc(s.studentId) + '</dd></div>' : '') + '</dl>' +
         '</div>' +
       '</div>' +
       '<p class="id-card__bio">' + U.esc(s.bio) + '</p>' +
@@ -150,6 +150,7 @@
     const social = Object.keys(links).filter((k) => links[k]).map((k) => '<a class="btn btn--secondary btn--icon" href="' + U.esc(links[k]) + '" target="_blank" rel="noopener" aria-label="' + LINK_NAME[k] + ' (opens in a new tab)" data-tip="' + LINK_NAME[k] + '">' + CC.icon(LINK_ICON[k] || 'link', { size: 18 }) + '</a>').join('');
     const actions = s.sample ? SAMPLE : o.admin ? '' : o.isMe
       ? '<button type="button" class="btn btn--primary" data-edit-profile>' + CC.icon('pencil', { size: 18 }) + 'Edit profile</button>'
+      : s.unclaimed ? badge('draft', 'Can’t get messages yet')
       : '<a class="btn btn--primary" href="messages.html?to=' + s.id + '">' + CC.icon('message-square', { size: 18 }) + 'Message</a><button type="button" class="btn btn--secondary" data-invite>' + CC.icon('user-plus', { size: 18 }) + 'Invite to project</button>';
     const admin = o.admin ? '<a class="btn btn--secondary" href="admin.html?tab=students&q=' + encodeURIComponent(s.id) + '">' + CC.icon('shield', { size: 18 }) + 'Manage as admin</a>' : '';
     return '<header class="profile-header">' +

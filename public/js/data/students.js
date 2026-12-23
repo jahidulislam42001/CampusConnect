@@ -12,7 +12,7 @@
 
   CC.data.students = [
     {
-      id: 'stu-uiu-01', name: 'Tasmia Binte Sogir', studentId: '0122420001', email: 'tasmia@cse.uiu.ac.bd', password: 'campus123',
+      id: 'stu-uiu-01', name: 'Tasmia Binte Sogir', studentId: 'UIU-SAMPLE-1', email: 'tasmia@cse.uiu.ac.bd', password: 'campus123',
       university: 'United International University', department: 'Computer Science & Engineering', academicYear: 'Masters',
       bio: 'MSc in CSE student and Lecturer at UIU. NLP researcher: sarcasm, mental health and LLM reasoning.',
       about: 'I am a Lecturer in the Department of Computer Science and Engineering at United International University (since July 2025), and I am doing my MSc in CSE at UIU at the same time. Before that I was a Lecturer at Bangladesh University of Business and Technology (BUBT) from August 2023 to July 2025. I completed my B.Sc. in Computer Science and Engineering at the Islamic University of Technology (IUT) in 2023. My research is in natural language processing: computational sarcasm, mental-health signals on social media, and when large language models should abstain from answering. My work has appeared at ACL 2023, NLDB 2024 and ICPR 2026. You can find me in Room 822 B at UIU.',
@@ -39,7 +39,7 @@
       collaborations: []
     },
     {
-      id: 'stu-uiu-02', name: 'Jahidul Islam', studentId: '0112230654', email: 'jahidulislam42001@gmail.com', password: 'campus123',
+      id: 'stu-uiu-02', name: 'Jahidul Islam', studentId: 'UIU-SAMPLE-2', email: 'jahidulislam42001@gmail.com', password: 'campus123',
       university: 'United International University', department: 'Computer Science & Engineering', academicYear: '4th year',
       bio: 'Frontend developer and AI learner from Bangladesh. Creator of CampusConnect.',
       about: 'I am doing my BSc in Computer Science & Engineering at United International University. I am a frontend developer and AI learner, and I enjoy figuring out how things really work. In 2025 I completed Complete Legal Aid, and I am learning React, Node.js, Express.js and SQL. Ask me about GitHub, Linux and APIs. I built CampusConnect so students can find teammates by what they can do, not by who they already know, and I am looking for collaborators on full-stack and AI projects.',

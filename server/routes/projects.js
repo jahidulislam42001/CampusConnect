@@ -167,6 +167,7 @@ projects.post('/:id/invitations', requireUser, requireConfirmed, async (req, res
   const student = await User.findById(studentId).lean();
   if (!student || student.bannedAt || present.hiddenReason(student, req.user)) throw notFound('Student not found');
   if (present.isUnattended(student)) throw badRequest(student.name + ' is a sample profile, so nobody would get the invitation.');
+  if (present.isUnclaimed(student)) throw badRequest(student.name + ' hasn’t started using this account yet, so nobody would get the invitation.');
   if (p.teamMembers.some((m) => m.studentId === studentId)) throw conflict('This student is already on the team.');
   await limit('invite', req.user._id, 40, HOUR);
   if (await Notification.exists({ userId: studentId, type: 'invitation', projectId: p._id, read: false })) throw conflict(student.name + ' already has an unread invitation to this project.');

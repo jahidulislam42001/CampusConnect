@@ -189,6 +189,7 @@ All of them are in `public/`.
 | `messages.html` (`?to=…`) | Messaging | signed in |
 | `notifications.html` | Notifications | signed in |
 | `settings.html` | Account, visibility, notifications, security | signed in |
+| `404.html` | Shown for an address that doesn't exist | everyone |
 
 ## Folder structure
 
@@ -288,7 +289,7 @@ Errors come back as `{ "error": { "code": "…", "message": "…" } }` with a ma
 - The server checks every request itself: who is signed in, who owns the project, and what the fields contain.
 - Repeated logins and sign-ups are rate limited, and changes are only accepted from the site's own pages.
 - Emailed links are random, expire, and are stored only as a hash. A reset link works once.
-- Email addresses and private profiles are left out of what other students receive.
+- Email addresses and private profiles are left out of what other students receive. Student IDs are only sent to people who are logged in.
 
 ## Not built yet
 
