@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { Activity, Application, LISTED, Notification, Project, User } from '../models.js';
 import { ApiError, badRequest, conflict, forbidden, isDuplicateKey, notFound } from '../lib/errors.js';
-import { isAdmin } from '../lib/admin.js';
+import { actingAdmin } from '../lib/admin.js';
 import { deleteProjects } from '../lib/removal.js';
 import { logActivity, notify, notifyMatches } from '../lib/notify.js';
 import { limit } from '../lib/rateLimit.js';
@@ -18,7 +18,7 @@ const HOUR = 3600000;
 async function findProject(req) {
   const p = await Project.findById(req.params.id).lean();
   const mine = p && req.user && req.user._id === p.ownerId, banned = p && (p.bannedAt || p.ownerBanned);
-  if (!p || (!mine && p.status === 'draft') || (!mine && banned && !isAdmin(req.user))) throw notFound('This project doesn’t exist or was removed.');
+  if (!p || (!mine && p.status === 'draft') || (!mine && banned && !actingAdmin(req.user))) throw notFound('This project doesn’t exist or was removed.');
   return p;
 }
 async function findOwnProject(req, message, evenBanned = false) {

@@ -50,7 +50,7 @@
     const soon = days >= 0 && days <= 7;
     const open = Math.max(0, p.seatsTotal - p.seatsFilled);
     const link = 'project.html?id=' + encodeURIComponent(p.id);
-    const bookmark = me ? '<button type="button" class="icon-toggle" data-bookmark="' + p.id + '" aria-pressed="' + !!p.bookmarked + '" aria-label="' + (p.bookmarked ? 'Remove bookmark' : 'Bookmark') + ' ' + U.esc(p.title) + '">' + CC.icon('bookmark', { size: 17 }) + '</button>' : '';
+    const bookmark = me && !me.admin ? '<button type="button" class="icon-toggle" data-bookmark="' + p.id + '" aria-pressed="' + !!p.bookmarked + '" aria-label="' + (p.bookmarked ? 'Remove bookmark' : 'Bookmark') + ' ' + U.esc(p.title) + '">' + CC.icon('bookmark', { size: 17 }) + '</button>' : '';
 
     const ledger =
       '<div class="project-card__ledger">' +
@@ -148,7 +148,7 @@
     const LINK_ICON = { github: 'github', linkedin: 'linkedin', website: 'globe', dribbble: 'dribbble', instagram: 'instagram' };
     const LINK_NAME = { github: 'GitHub', linkedin: 'LinkedIn', website: 'Website', dribbble: 'Dribbble', instagram: 'Instagram' };
     const social = Object.keys(links).filter((k) => links[k]).map((k) => '<a class="btn btn--secondary btn--icon" href="' + U.esc(links[k]) + '" target="_blank" rel="noopener" aria-label="' + LINK_NAME[k] + ' (opens in a new tab)" data-tip="' + LINK_NAME[k] + '">' + CC.icon(LINK_ICON[k] || 'link', { size: 18 }) + '</a>').join('');
-    const actions = s.sample ? SAMPLE : o.isMe
+    const actions = s.sample ? SAMPLE : o.admin ? '' : o.isMe
       ? '<button type="button" class="btn btn--primary" data-edit-profile>' + CC.icon('pencil', { size: 18 }) + 'Edit profile</button>'
       : '<a class="btn btn--primary" href="messages.html?to=' + s.id + '">' + CC.icon('message-square', { size: 18 }) + 'Message</a><button type="button" class="btn btn--secondary" data-invite>' + CC.icon('user-plus', { size: 18 }) + 'Invite to project</button>';
     const admin = o.admin ? '<a class="btn btn--secondary" href="admin.html?tab=students&q=' + encodeURIComponent(s.id) + '">' + CC.icon('shield', { size: 18 }) + 'Manage as admin</a>' : '';

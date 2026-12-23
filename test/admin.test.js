@@ -10,9 +10,12 @@ before(async () => {
   Object.assign(process.env, { SMTP_HOST: 'localhost', SMTP_PORT: String(mail.port), SMTP_USER: 'site@example.com', SMTP_PASSWORD: 'x', SITE_URL: 'https://site.example/', ADMIN_EMAILS: 'Boss@uiu.ac.bd, second@uiu.ac.bd' });
   app = await startServer();
   boss = await signUp('The Boss', 'boss@uiu.ac.bd');
+  assert.equal((await boss.get('/admin/overview')).status, 403, 'signing up never starts an admin session');
+  assert.equal((await logIn(boss, 'boss@uiu.ac.bd', 'admin')).body.admin, true);
 });
 after(async () => { await app.stop(); await mail.stop(); });
 
+const logIn = (c, email, as) => c.post('/auth/login', { email, password: PASSWORD, as });
 async function signUp(name, email = 'adm' + (n + 1) + '@g.bracu.ac.bd', confirm = true) {
   const c = client(app.url); n++;
   const res = await c.post('/auth/register', { name, email, studentId: 'ADM-' + (1000 + n), password: PASSWORD, university: 'BRAC University', department: 'Architecture', academicYear: '2nd year' });
@@ -45,6 +48,19 @@ test('only a confirmed address from ADMIN_EMAILS opens the admin panel', async (
   assert.equal((await student.patch('/students/' + student.me.id, { email: 'second2@uiu.ac.bd', admin: true })).body.admin, undefined);
   assert.equal((await boss.post('/admin/students/' + squatter.me.id + '/confirm-email')).status, 403, 'an admin address can’t be confirmed by hand');
   assert.equal((await boss.get('/admin/overview')).status, 200);
+});
+
+test('logging in as a student or as an admin', async () => {
+  const student = await signUp('Only Student'), c = client(app.url);
+  const no = await logIn(c, student.email, 'admin'); assert.equal(no.status, 403); assert.match(no.body.error.message, /isn’t an admin/);
+  assert.equal((await c.get('/bootstrap')).body.me, null, 'a refused login leaves nobody signed in');
+  assert.equal((await c.post('/auth/login', { email: student.email, password: 'wrong-pass-1', as: 'admin' })).status, 400);
+  assert.match((await logIn(c, 'second@uiu.ac.bd', 'admin')).body.error.message, /Confirm your email/);
+  assert.equal((await logIn(c, student.email, 'owner')).status, 400);
+  const asStudent = await logIn(c, 'boss@uiu.ac.bd', 'student'); assert.equal(asStudent.status, 200); assert.equal(asStudent.body.admin, undefined);
+  assert.equal((await c.get('/admin/overview')).status, 403, 'an admin logged in as a student has no admin rights');
+  assert.equal((await logIn(c, 'boss@uiu.ac.bd', 'admin')).status, 200); assert.equal((await c.get('/admin/overview')).status, 200);
+  assert.equal((await c.patch('/students/' + boss.me.id, { bio: 'I run this site.' })).body.admin, true);
 });
 
 test('lists: search, filters, pages, and no secrets', async () => {

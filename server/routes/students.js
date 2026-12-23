@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { LISTED, Project, User } from '../models.js';
 import { forbidden, notFound } from '../lib/errors.js';
-import { isAdmin } from '../lib/admin.js';
+import { actingAdmin } from '../lib/admin.js';
 import { deleteImages, storeImages } from '../lib/images.js';
 import { mailReady } from '../lib/mail.js';
 import { limit } from '../lib/rateLimit.js';
@@ -33,7 +33,7 @@ students.get('/', async (req, res) => {
 /** Banned accounts look deleted to everyone but admins. */
 async function findStudent(req) {
   const user = await User.findById(req.params.id).lean();
-  if (!user || (user.bannedAt && !isAdmin(req.user))) throw notFound('Student not found');
+  if (!user || (user.bannedAt && !actingAdmin(req.user))) throw notFound('Student not found');
   return user;
 }
 
@@ -67,5 +67,5 @@ students.patch('/:id', requireUser, async (req, res) => {
     .catch((err) => { throw accountConflict(err, patch.university || me.university); });
   await deleteImages(me._id, unused);
   if (user.emailKey !== me.emailKey) await sendConfirmation(user, req.ip);
-  res.json(await present.student(user, user));
+  res.json(await present.student(user, me));
 });

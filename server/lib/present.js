@@ -1,6 +1,6 @@
 /** Turns database records into what the pages receive, leaving out whatever the viewer may not see. */
 import { Application, Project, User } from '../models.js';
-import { isAdmin } from './admin.js';
+import { actingAdmin } from './admin.js';
 import { needsConfirmation } from './mail.js';
 
 const norm = (s) => String(s || '').toLowerCase().trim();
@@ -48,7 +48,7 @@ export async function students(users, viewer) {
       completedProjects,
       // sample records carry their own score; for everyone else it grows with the profile
       experienceScore: u.experienceScore || completedProjects * 2 + u.experience.length * 2 + u.achievements.length + u.portfolio.length,
-      ...(mine ? { email: u.email, emailUnconfirmed: needsConfirmation(u), ...(isAdmin(u) ? { admin: true } : {}) } : {})
+      ...(mine ? { email: u.email, emailUnconfirmed: needsConfirmation(u), ...(actingAdmin(viewer) ? { admin: true } : {}) } : {})
     };
   });
 }
@@ -86,7 +86,7 @@ export async function projects(list, viewer) {
     const application = applied.get(_id);
     return {
       id: _id, ...rest, sample: isSample,
-      banned: bannedAt ? { at: bannedAt, reason: viewer && (viewer._id === p.ownerId || isAdmin(viewer)) ? banReason : '' } : null,
+      banned: bannedAt ? { at: bannedAt, reason: viewer && (viewer._id === p.ownerId || actingAdmin(viewer)) ? banReason : '' } : null,
       milestones: member ? milestones : [],
       teamMembers: p.teamMembers.map((m) => ({ ...m, student: byId.get(m.studentId) || null })),
       owner: byId.get(p.ownerId) || null,

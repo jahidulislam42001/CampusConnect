@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { EmailToken, Notification, Session, User } from '../models.js';
+import { config } from '../config.js';
+import { isAdmin } from '../lib/admin.js';
 import { ApiError, badRequest, conflict, forbidden, isDuplicateKey, unauthorized } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/passwords.js';
 import { expired, limitMail, mailReady, needsConfirmation, readToken, requireMail, sendLink } from '../lib/mail.js';
@@ -38,7 +40,7 @@ auth.post('/register', async (req, res) => {
 });
 
 auth.post('/login', async (req, res) => {
-  const { email, password, remember } = schemas.parse(schemas.login, req.body);
+  const { email, password, remember, as } = schemas.parse(schemas.login, req.body);
   const emailKey = email.trim().toLowerCase();
   const wait = 'Too many log-in attempts. Wait 15 minutes and try again.';
   await limit('login-ip', req.ip, 200, 15 * MINUTE, wait);
@@ -48,8 +50,12 @@ auth.post('/login', async (req, res) => {
     throw new ApiError(400, 'wrong_login', 'That email and password don’t match an account. Check both and try again.');
   }
   if (user.bannedAt) throw forbidden('This account was banned by an admin. Reason: ' + user.banReason); // only shown to someone who knows the password
+  if (as === 'admin' && !isAdmin(user)) {
+    throw forbidden(config.adminEmails.includes(emailKey) ? 'Confirm your email before you log in as an admin. Log in as a student to send a new link.' : 'This account isn’t an admin. Choose “As student” to log in.');
+  }
   await endSession(req, res);
-  await startSession(req, res, user._id, remember);
+  await startSession(req, res, user._id, remember, as === 'admin');
+  user.adminSession = as === 'admin';
   res.json(await present.student(user, user));
 });
 

@@ -117,7 +117,7 @@ const imageSchema = new Schema({ _id: id('img'), ownerId: String, type: String, 
 imageSchema.index({ ownerId: 1 });
 
 /** Signed-in browsers. _id is a hash of the cookie, so a leaked database can't be used to log in. */
-const sessionSchema = new Schema({ _id: String, userId: String, createdAt: now, expiresAt: Date }, options);
+const sessionSchema = new Schema({ _id: String, userId: String, admin: Boolean, createdAt: now, expiresAt: Date }, options);
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 sessionSchema.index({ userId: 1 });
 

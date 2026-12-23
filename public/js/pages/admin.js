@@ -1,5 +1,5 @@
 /**
- * Admin panel: figures, students (ban, delete, confirm email, password link),
+ * Admin dashboard: figures, newest students and projects; students (ban, delete, confirm email, password link),
  * projects (ban, delete, feature) and a log of what admins did.
  * The server checks every request again; this page only decides what to show.
  */
@@ -10,7 +10,13 @@
   const ui = CC.ui;
   CC.pages = CC.pages || {};
 
-  const TABS = [['overview', 'Overview'], ['students', 'Students'], ['projects', 'Projects'], ['log', 'Activity log']];
+  /** Each section has its own link in the admin sidebar: [title, introduction]. */
+  const SECTIONS = {
+    overview: ['Admin dashboard', 'What is happening on CampusConnect, and what needs your attention.'],
+    students: ['Students', 'Search every account. Ban, delete or help the student behind it.'],
+    projects: ['Projects', 'Every posted project. Ban or delete what doesn’t belong here, and feature the best ones.'],
+    log: ['Activity log', 'Everything admins did, newest first.']
+  };
   const STATUS = {
     students: [['all', 'All students'], ['real', 'Real accounts'], ['banned', 'Banned'], ['unconfirmed', 'Email not confirmed'], ['sample', 'Sample profiles']],
     projects: [['all', 'All projects'], ['active', 'Active'], ['completed', 'Completed'], ['banned', 'Banned'], ['featured', 'Featured'], ['sample', 'Sample projects']]
@@ -29,22 +35,21 @@
   CC.pages.admin = function (main) {
     const me = CC.api.auth.currentUser();
     if (!me.admin) {
-      main.innerHTML = ui.emptyState({ art: 'people', title: 'Admins only', message: 'Your account can’t open this page.', action: { label: 'Go to dashboard', href: 'dashboard.html' } });
+      main.innerHTML = ui.emptyState({ art: 'people', title: 'Admins only', message: 'You’re logged in as a student. If your account is an admin, log out and log in as an admin.', action: { label: 'Log in as admin' } });
+      main.querySelector('[data-empty-action]').addEventListener('click', (e) => { ui.busy(e.currentTarget, CC.api.auth.logout()).then(() => { if (CC.demoByChoice) CC.leaveDemo(); location.href = 'login.html?as=admin'; }); });
       return;
     }
     const wanted = U.param('tab');
-    const view = { tab: TABS.some((t) => t[0] === wanted) ? wanted : 'overview', q: U.param('q') || '', status: U.param('status') || 'all', page: Number(U.param('page')) || 1 };
+    const view = { tab: Object.hasOwn(SECTIONS, wanted) ? wanted : 'overview', q: U.param('q') || '', status: U.param('status') || 'all', page: Number(U.param('page')) || 1 };
     let items = [];
     let request = 0; // answers to an older search are ignored
 
     main.innerHTML =
-      '<header class="page-head page-enter"><div><h1 class="page-head__title">Admin</h1><p class="page-head__sub">Look after the students and projects on CampusConnect.</p></div></header>' +
-      '<div class="tabs" role="tablist" aria-label="Admin sections" data-tabs>' + TABS.map((t) => '<button type="button" class="tab" role="tab" data-value="' + t[0] + '" aria-selected="' + (t[0] === view.tab) + '">' + t[1] + '</button>').join('') + '</div>' +
-      '<div class="adm-panel" role="tabpanel" data-panel></div>';
+      '<header class="page-head page-enter"><div><h1 class="page-head__title">' + SECTIONS[view.tab][0] + '</h1><p class="page-head__sub">' + SECTIONS[view.tab][1] + '</p></div></header>' +
+      '<div data-panel></div>';
     const panel = main.querySelector('[data-panel]');
-    const tabs = ui.initTabs(main.querySelector('[data-tabs]'), (v) => { Object.assign(view, { tab: v, q: '', status: 'all', page: 1 }, next); next = null; open(); });
-    let next = null; // filters to start the next tab with
-    function go(tab, filters) { next = filters; tabs.select(tab); }
+    document.title = SECTIONS[view.tab][0] + ' · CampusConnect';
+    const address = (tab, filters) => 'admin.html?' + new URLSearchParams(Object.assign({ tab: tab }, filters));
 
     function remember() {
       const q = new URLSearchParams({ tab: view.tab });
@@ -73,9 +78,9 @@
     function overview() {
       panel.innerHTML = ui.loading();
       const mine = ++request;
-      return Promise.all([CC.api.admin.overview(), CC.api.admin.log({ page: 1 })]).then(([o, log]) => {
+      return Promise.all([CC.api.admin.overview(), CC.api.admin.log({ page: 1 }), CC.api.admin.students({ status: 'real', page: 1 }), CC.api.admin.projects({ page: 1 })]).then(([o, log, people, posts]) => {
         if (mine !== request) return;
-        const fact = (label, n, tab, status) => '<li><span>' + label + '</span><span class="cluster" style="flex-wrap:nowrap"><strong>' + n + '</strong>' + (n ? '<button type="button" class="btn btn--text btn--sm" data-go="' + tab + '" data-status="' + status + '" aria-label="View: ' + label + '">View</button>' : '') + '</span></li>';
+        const fact = (label, n, tab, status) => '<li><span>' + label + '</span><span class="cluster" style="flex-wrap:nowrap"><strong>' + n + '</strong>' + (n ? '<a class="btn btn--text btn--sm" href="' + U.esc(address(tab, { status: status })) + '" aria-label="View: ' + label + '">View</a>' : '') + '</span></li>';
         panel.innerHTML = '<div class="stat-strip adm-stats">' +
             ui.dashboardStat({ value: o.students, label: 'Students', icon: 'users', note: o.newStudents ? o.newStudents + ' new this week' : '' }) +
             ui.dashboardStat({ value: o.activeProjects, label: 'Active projects', icon: 'folder-kanban', note: o.newProjects ? o.newProjects + ' new this week' : '' }) +
@@ -84,10 +89,21 @@
           '<div class="adm-grid"><section class="panel" aria-labelledby="adm-look"><div class="panel__head"><h2 class="panel__title" id="adm-look">Accounts and posts to check</h2></div><div class="panel__body"><ul class="adm-facts" role="list">' +
             fact('Emails not confirmed', o.unconfirmed, 'students', 'unconfirmed') + fact('Banned students', o.bannedStudents, 'students', 'banned') + fact('Banned projects', o.bannedProjects, 'projects', 'banned') + fact('Sample profiles', o.sampleStudents, 'students', 'sample') +
           '</ul></div></section>' +
-          '<section class="panel" aria-labelledby="adm-recent"><div class="panel__head"><h2 class="panel__title" id="adm-recent">Latest admin activity</h2>' + (log.total > 5 ? '<button type="button" class="btn btn--text btn--sm" data-go="log">See all</button>' : '') + '</div>' +
-            (log.items.length ? '<div>' + log.items.slice(0, 5).map(logRow).join('') + '</div>' : '<div class="panel__body"><p class="text-secondary text-sm">Nothing yet. Bans, deletions and other changes will be listed here.</p></div>') + '</section></div>';
+          '<section class="panel" aria-labelledby="adm-recent"><div class="panel__head"><h2 class="panel__title" id="adm-recent">Latest admin activity</h2>' + (log.total > 5 ? '<a class="btn btn--text btn--sm" href="admin.html?tab=log">See all</a>' : '') + '</div>' +
+            (log.items.length ? '<div>' + log.items.slice(0, 5).map(logRow).join('') + '</div>' : '<div class="panel__body"><p class="text-secondary text-sm">Nothing yet. Bans, deletions and other changes will be listed here.</p></div>') + '</section>' +
+          newest('Newest students', 'students', people.items.map((s) => brief(ui.avatar(s, 'sm'), address('students', { q: s.id }), s.name, s.university + ' · joined ' + U.timeAgo(s.createdAt), s.banned ? ui.badge('banned') : s.emailConfirmed ? '' : ui.badge('pending', 'Not confirmed')))) +
+          newest('Newest projects', 'projects', posts.items.map((p) => brief('<span class="adm-brief__icon">' + CC.icon(D.findCategory(p.category).icon, { size: 16 }) + '</span>', address('projects', { q: p.id }), p.title, (p.owner ? p.owner.name : 'Deleted account') + ' · posted ' + U.timeAgo(p.createdAt), p.banned ? ui.badge('banned') : p.sample ? sample(p) : ''))) + '</div>';
         ui.animateStats(panel);
       }).catch((err) => { if (mine === request) failed(err); });
+    }
+
+    /** A dashboard panel with the five latest records; each opens in its section. */
+    function newest(title, tab, rows) {
+      return '<section class="panel" aria-labelledby="adm-new-' + tab + '"><div class="panel__head"><h2 class="panel__title" id="adm-new-' + tab + '">' + title + '</h2><a class="btn btn--text btn--sm" href="admin.html?tab=' + tab + '">See all</a></div>' +
+        (rows.length ? '<ul class="adm-briefs" role="list">' + rows.slice(0, 5).join('') + '</ul>' : '<div class="panel__body"><p class="text-secondary text-sm">Nothing here yet.</p></div>') + '</section>';
+    }
+    function brief(picture, href, name, detail, mark) {
+      return '<li class="adm-brief">' + picture + '<div><a href="' + U.esc(href) + '">' + U.esc(name) + '</a><p>' + U.esc(detail) + '</p></div>' + mark + '</li>';
     }
 
     /* -------------------------------------------------------------- Lists */
@@ -125,7 +141,7 @@
         '<p class="adm-row__meta"><span>' + U.esc(s.email) + '</span><span>ID ' + U.esc(s.studentId) + '</span><span>' + U.esc(s.university) + '</span></p>' +
         '<p class="adm-row__meta"><span>Joined ' + U.formatDate(s.createdAt) + '</span><span>Active ' + U.timeAgo(s.lastActive) + '</span><span>' + U.plural(s.projects, 'project') + ' posted</span></p>' + reason(s) + '</div></div>' +
         (s.admin ? '' : actions(s, s.name, menuLink(link, 'user', 'View profile') +
-          (s.projects ? '<button type="button" class="dropdown__item" role="menuitem" data-go="projects" data-q="' + U.esc(s.id) + '">' + CC.icon('folder-kanban', { size: 16 }) + 'See their projects</button>' : '') +
+          (s.projects ? menuLink(U.esc(address('projects', { q: s.id })), 'folder-kanban', 'See their projects') : '') +
           (s.emailConfirmed ? '' : menuItem('confirm', s.id, 'mail', 'Confirm email for them')) +
           (s.sample || s.banned ? '' : menuItem('password', s.id, 'key-round', 'Email a password link')) +
           '<div class="dropdown__sep"></div>' + menuItem('delete', s.id, 'trash-2', 'Delete account', true))) + '</article>';
@@ -138,7 +154,7 @@
         '<p class="adm-row__meta"><span>' + U.esc(p.summary) + '</span></p>' +
         '<p class="adm-row__meta"><span>By ' + U.esc(p.owner ? p.owner.name : 'a deleted account') + '</span><span>Posted ' + U.formatDate(p.createdAt) + '</span><span>' + U.plural(p.applicants, 'application') + '</span><span>' + U.plural(p.members, 'member') + '</span></p>' + reason(p) + '</div></div>' +
         actions(p, p.title, menuLink(link, 'eye', 'View project') +
-          (p.owner ? '<button type="button" class="dropdown__item" role="menuitem" data-go="students" data-q="' + U.esc(p.owner.id) + '">' + CC.icon('user', { size: 16 }) + 'Find the owner</button>' : '') +
+          (p.owner ? menuLink(U.esc(address('students', { q: p.owner.id })), 'user', 'Find the owner') : '') +
           (p.featured ? menuItem('unfeature', p.id, 'star', 'Stop featuring') : p.status === 'active' && !hidden ? menuItem('feature', p.id, 'star', 'Feature on the home page') : '') +
           '<div class="dropdown__sep"></div>' + menuItem('delete', p.id, 'trash-2', 'Delete project', true)) + '</article>';
     }
@@ -192,7 +208,6 @@
       });
     }
 
-    U.on(panel, 'click', '[data-go]', (e, b) => go(b.dataset.go, { status: b.dataset.status || 'all', q: b.dataset.q || '' }));
     U.on(panel, 'click', '[data-act]', (e, b) => {
       const x = items.find((i) => i.id === b.dataset.id), act = b.dataset.act, api = CC.api.admin;
       if (!x) return;

@@ -105,11 +105,12 @@
       /** Keeps the signed-in student's "last active" fresh. */
       touch() { const list = students(); const s = list.find((x) => x.id === meId()); if (s) { s.lastActive = new Date().toISOString(); S.set('students', list); } },
 
-      login(email, password, remember) {
-        const admin = norm(email) === ADMIN_EMAIL;
-        const user = students().find((s) => (admin ? s.id === 'stu-01' : norm(s.email) === norm(email)));
+      login(email, password, remember, as) {
+        const admin = as === 'admin', demoAdmin = norm(email) === ADMIN_EMAIL;
+        const user = students().find((s) => (demoAdmin ? s.id === 'stu-01' : norm(s.email) === norm(email)));
         if (!user || user.password !== password) return fail('That email and password don’t match an account. Check both and try again.', 700);
-        if (user.banned && !admin) return fail('This account was banned by an admin. Reason: ' + user.banned.reason, 700);
+        if (admin && !demoAdmin) return fail('This account isn’t an admin. Choose “As student” to log in.', 700);
+        if (user.banned) return fail('This account was banned by an admin. Reason: ' + user.banned.reason, 700);
         S.setSession({ userId: user.id, at: Date.now(), admin: admin }, remember);
         return delay(publicStudent(user), 700);
       },

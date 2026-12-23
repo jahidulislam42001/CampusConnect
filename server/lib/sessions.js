@@ -10,11 +10,11 @@ const sha = (token) => createHash('sha256').update(token).digest('hex');
 
 function cookieOptions(req, maxAge) { return { httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/', ...(maxAge ? { maxAge } : {}) }; }
 
-/** remember: stay signed in for 30 days; otherwise until the browser closes (one day at most). */
-export async function startSession(req, res, userId, remember) {
+/** remember: stay signed in for 30 days; otherwise until the browser closes (one day at most). admin: they logged in "As admin". */
+export async function startSession(req, res, userId, remember, admin = false) {
   const token = randomBytes(32).toString('base64url');
   const life = remember ? 30 * DAY : DAY;
-  await Session.create({ _id: sha(token), userId, expiresAt: new Date(Date.now() + life) });
+  await Session.create({ _id: sha(token), userId, admin, expiresAt: new Date(Date.now() + life) });
   const opts = cookieOptions(req, remember ? life : 0);
   res.cookie(COOKIE, token, opts);
   res.cookie(HINT, '1', { ...opts, httpOnly: false });
@@ -46,6 +46,7 @@ export async function loadUser(req, res, next) {
     const session = await Session.findOne({ _id: sha(String(token)), expiresAt: { $gt: new Date() } }).lean();
     if (session) req.sessionId = session._id;
     if (session) req.user = await User.findOne({ _id: session.userId, bannedAt: null }).lean();
+    if (req.user) req.user.adminSession = !!session.admin;
     if (!req.user) clearCookies(req, res);
     else if (Date.now() - req.user.lastActive > 5 * 60000) {
       req.user.lastActive = new Date();

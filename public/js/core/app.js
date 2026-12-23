@@ -12,6 +12,8 @@
   const page = root.dataset.page;
   const shell = root.dataset.shell;
 
+  const STUDENT_PAGES = ['dashboard', 'my-projects', 'applications', 'team', 'post-project', 'messages', 'notifications'];
+
   function start() {
     const me = CC.api.auth.currentUserId();
     if (shell === 'app' && !me) {
@@ -19,7 +21,10 @@
       location.replace('login.html?next=' + encodeURIComponent(here));
       return;
     }
-    if (root.dataset.guest != null && me) { location.replace('dashboard.html'); return; }
+    const admin = !!me && !!CC.api.auth.currentUser().admin;
+    if (root.dataset.guest != null && me) { location.replace(admin ? 'admin.html' : 'dashboard.html'); return; }
+    // someone logged in as an admin has the admin dashboard instead of the student pages
+    if (admin && (STUDENT_PAGES.includes(page) || (page === 'profile' && !CC.utils.param('id')))) { location.replace('admin.html'); return; }
     if (me && CC.api.mode === 'demo') CC.api.auth.touch(); // the server does this itself
 
     CC.background.mount();
