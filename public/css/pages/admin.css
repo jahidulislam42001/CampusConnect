@@ -1,0 +1,51 @@
+/* ==========================================================================
+   Admin panel: figures, student and project lists, activity log
+   ========================================================================== */
+
+.adm-stats { grid-template-columns: repeat(4, 1fr); margin-bottom: var(--space-6); }
+.adm-stats .stat { align-content: start; }
+.adm-stats .stat__label { min-height: 24px; }
+.adm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.adm-facts { display: grid; }
+.adm-facts li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 48px; border-top: var(--border); font-size: var(--fs-small); color: var(--color-text-secondary); }
+.adm-facts li:first-child { border-top: 0; }
+.adm-facts strong { color: var(--color-text); font-variant-numeric: tabular-nums; }
+
+.adm-brief { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-6); border-top: var(--border); font-size: var(--fs-small); }
+.adm-brief:first-child { border-top: 0; }
+.adm-brief a { font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.adm-brief a:hover { color: var(--color-accent-text); }
+.adm-brief p { margin-top: 2px; font-size: var(--fs-caption); color: var(--color-text-muted); }
+.adm-brief__icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--base-750); color: var(--color-text-secondary); }
+
+.adm-tools { display: flex; align-items: center; gap: var(--space-3) var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.adm-tools__search { flex: 1 1 280px; max-width: 420px; }
+.adm-tools__status { width: auto; min-width: 190px; }
+.adm-tools__count { margin-left: auto; font-size: var(--fs-small); color: var(--color-text-muted); }
+
+/* Not .panel: its backdrop-filter and rounding would trap the row menus */
+.adm-list { background: var(--color-surface); border: var(--border); border-radius: var(--radius-md); transition: opacity var(--dur-base); }
+.adm-list.is-stale { opacity: 0.55; }
+.adm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3) var(--space-5); align-items: center; padding: var(--space-4) var(--space-5); border-top: var(--border); }
+.adm-row:first-child { border-top: 0; }
+.adm-row__who { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+.adm-row__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-family: var(--font-body); font-size: var(--fs-body); font-weight: var(--fw-semibold); line-height: 1.35; letter-spacing: -0.01em; }
+.adm-row__title a:hover { color: var(--color-accent-text); }
+.adm-row__meta { display: flex; flex-wrap: wrap; gap: 2px var(--space-4); margin-top: var(--space-1); font-size: var(--fs-caption); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.adm-row__reason { margin-top: var(--space-2); font-size: var(--fs-small); color: var(--color-danger-text); overflow-wrap: anywhere; }
+.adm-row__actions { display: flex; align-items: center; gap: var(--space-2); }
+.adm-row__icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--base-750); color: var(--color-text-secondary); }
+.adm-row__icon[data-tone="danger"] { background: var(--color-danger-soft); color: var(--color-danger-text); }
+.adm-row__icon[data-tone="good"] { background: var(--color-success-soft); color: var(--color-success-text); }
+.adm-pages { margin-top: var(--space-5); }
+.adm-list + .adm-pages .pagination { justify-content: center; }
+
+@media (max-width: 900px) { .adm-stats { grid-template-columns: 1fr 1fr; } .adm-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .adm-row { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .adm-row--action { grid-template-columns: minmax(0, 1fr); }
+  .adm-row__actions { padding-left: calc(48px + var(--space-4)); }
+  .adm-row__actions .dropdown__menu { right: auto; left: 0; transform-origin: top left; }
+  .adm-tools__search { max-width: none; }
+  .adm-tools__status { flex: 1; }
+}

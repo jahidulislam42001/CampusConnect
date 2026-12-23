@@ -28,11 +28,15 @@ export const register = z.object({
   name, email: uniEmail, studentId, password: newPassword,
   university: oneOf('university', ref.UNIVERSITIES), department: oneOf('department', ref.DEPARTMENTS), academicYear: oneOf('academic year', ref.ACADEMIC_YEARS)
 });
-export const login = z.object({ email: z.string().max(200), password: z.string().max(200), remember: z.boolean().default(false) });
-export const emailOnly = z.object({ email });
+export const login = z.object({ email: z.string().max(200), password: z.string().max(200), remember: z.boolean().default(false), as: z.enum(['student', 'admin']).default('student') });
 const linkToken = z.string({ error: 'This link is incomplete. Open it from the email again.' }).regex(/^[\w-]{43}$/, 'This link is incomplete. Open it from the email again.');
+export const emailOnly = z.object({ email });
+export const adminAccess = z.object({ email, name: name.optional() }); // no name: they forgot their password
+export const adminRequest = z.object({ token: linkToken });
+export const adminDecision = z.object({ token: linkToken, approve: z.boolean() });
+export const adminProfile = z.object({ name });
 export const confirmEmail = z.object({ token: linkToken });
-export const resetPassword = z.object({ token: linkToken, next: newPassword });
+export const resetPassword = z.object({ token: linkToken, next: newPassword, as: z.enum(['student', 'admin']).default('student') });
 export const changePassword = z.object({ current: z.string().max(200), next: newPassword });
 
 const image = z.string().max(1500000, 'That image is too large. Choose one under 1 MB.').nullish(); // contents are checked in lib/images.js
@@ -96,6 +100,8 @@ export const invitation = z.object({ studentId: z.string().max(60), role: text('
 export const milestone = z.object({ title: text('Milestone', 120, 1), date: z.iso.datetime({ error: 'Pick a due date.' }).transform((v) => new Date(v)) });
 export const milestoneDone = z.object({ done: z.boolean() });
 export const message = z.object({ content: text('Message', 2000, 1) });
+export const adminReason = z.object({ reason: text('Reason', 300, 3) });
+export const adminProject = z.object({ featured: z.boolean() });
 export const notificationRead = z.object({ read: z.boolean() });
 
 /* ---- Query strings: ?skills=React&skills=Python arrives as a string or an array ---- */
@@ -110,6 +116,8 @@ export const projectQuery = z.object({
   bookmarked: z.stringbool().default(false), status: z.enum(['active', 'completed']).catch('active'),
   sort: z.enum(['newest', 'deadline', 'applicants', 'budget', 'match']).catch('newest')
 });
+
+export const adminQuery = z.object({ q: z.string().trim().max(100).default(''), status: z.string().max(20).default('all'), page: z.coerce.number().int().min(1).max(100000).catch(1) });
 
 export function parse(schema, input) {
   const result = schema.safeParse(input ?? {});

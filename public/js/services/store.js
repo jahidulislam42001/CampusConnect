@@ -17,6 +17,7 @@
     notifications: () => CC.data.notifications,
     messages: () => CC.data.messages,
     teamActivity: () => CC.data.teamActivity,
+    adminLog: () => [],
     bookmarks: () => ({ 'stu-01': ['p-02', 'p-07'] }),
     settings: () => ({})
   };

@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { Project, User } from '../models.js';
+import { LISTED, Project, User } from '../models.js';
 import { forbidden, notFound } from '../lib/errors.js';
+import { actingAdmin } from '../lib/admin.js';
 import { deleteImages, storeImages } from '../lib/images.js';
 import { mailReady } from '../lib/mail.js';
 import { limit } from '../lib/rateLimit.js';
@@ -14,7 +15,7 @@ export const students = Router();
 
 students.get('/', async (req, res) => {
   const f = schemas.parse(schemas.studentQuery, req.query);
-  const and = [{ $or: [{ 'settings.profileVisibility': { $in: req.user ? ['public', 'students'] : ['public'] } }, ...(req.user ? [{ _id: req.user._id }] : [])] }];
+  const and = [{ bannedAt: null }, { $or: [{ 'settings.profileVisibility': { $in: req.user ? ['public', 'students'] : ['public'] } }, ...(req.user ? [{ _id: req.user._id }] : [])] }];
   if (mailReady()) and.push({ $or: [{ emailVerifiedAt: { $ne: null } }, ...(req.user ? [{ _id: req.user._id }] : [])] }); // nobody is listed under an address they haven't confirmed
   if (f.q) and.push({ $or: ['name', 'department', 'university', 'bio', 'skills'].map((k) => ({ [k]: contains(f.q) })) });
   f.skills.forEach((s) => and.push({ skills: equalsIgnoreCase(s) }));
@@ -29,19 +30,24 @@ students.get('/', async (req, res) => {
   res.json(list);
 });
 
-students.get('/:id', async (req, res) => {
+/** Banned accounts look deleted to everyone but admins. */
+async function findStudent(req) {
   const user = await User.findById(req.params.id).lean();
-  if (!user) throw notFound('Student not found');
+  if (!user || (user.bannedAt && !actingAdmin(req.user))) throw notFound('Student not found');
+  return user;
+}
+
+students.get('/:id', async (req, res) => {
+  const user = await findStudent(req);
   const hidden = present.hiddenReason(user, req.user);
   res.json(hidden ? { ...present.summary(user), profileHidden: hidden } : await present.student(user, req.user));
 });
 
 /** Published projects this student is or was on. */
 students.get('/:id/projects', async (req, res) => {
-  const user = await User.findById(req.params.id).lean();
-  if (!user) throw notFound('Student not found');
+  const user = await findStudent(req);
   if (present.hiddenReason(user, req.user)) return res.json([]);
-  const list = await Project.find({ 'teamMembers.studentId': user._id, status: { $ne: 'draft' } }).sort({ createdAt: -1 }).lean();
+  const list = await Project.find({ 'teamMembers.studentId': user._id, status: { $ne: 'draft' }, ...LISTED }).sort({ createdAt: -1 }).lean();
   res.json(await present.projects(list, req.user));
 });
 
