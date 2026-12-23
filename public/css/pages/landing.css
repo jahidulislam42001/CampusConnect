@@ -10,7 +10,8 @@
   position: relative; min-height: max(760px, 100svh); padding: calc(var(--header-height) + var(--space-10)) 0 340px;
   --sc-sky: linear-gradient(180deg, #041a1b 0%, #07302f 38%, #0f5f5b 68%, #2a8f82 84%, #e6a34a 108%);
 }
-:root[data-theme="light"] .hero { --sc-sky: linear-gradient(180deg, #8fd5db 0%, #bfe9e6 45%, #fdf1d2 88%); }
+:root[data-theme="light"] .navbar :is(.navbar__link:not(:hover, [aria-current]), .btn--ghost:not(:hover)) { color: #1c4543; } /* on the day sky */
+:root[data-theme="light"] .hero { --sc-sky: linear-gradient(180deg, #7ccfdf 0%, #9bdce6 50%, #c4ebea 100%); }
 .hero .scene__art { height: 400px; overflow: visible; /* on wide screens the clock tower stands taller than the box */ }
 .hero .scene__orb { right: 12%; top: 130px; width: 84px; height: 84px; }
 .hero .scene__clouds { top: 90px; }
