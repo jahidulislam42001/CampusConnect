@@ -1,0 +1,77 @@
+/* ============================================================================
+   Hover glow: every button and card lights up softly under the cursor.
+   Load this file last, so it wins over the component and page styles.
+
+   New button or card? Add its class to the matching list below.
+   Colours are the --hover-* variables, one set per theme.
+   ========================================================================== */
+:root, :root[data-theme="dark"] {
+  --hover-line: rgba(94, 234, 212, 0.55);
+  --hover-glow: 0 0 0 1px rgba(94, 234, 212, 0.18), 0 0 22px rgba(94, 234, 212, 0.34);
+  --hover-glow-strong: 0 0 0 1px rgba(167, 243, 208, 0.35), 0 0 30px rgba(94, 234, 212, 0.55);
+  --hover-glow-danger: 0 0 0 1px rgba(248, 113, 113, 0.25), 0 0 22px rgba(248, 113, 113, 0.42);
+  --hover-glow-card: 0 0 36px -2px rgba(94, 234, 212, 0.24);
+  --hover-glow-inset: inset 0 0 26px rgba(94, 234, 212, 0.12);
+  --hover-fill: #14665e;
+  --hover-glow-text: 0 0 16px rgba(94, 234, 212, 0.75);
+}
+:root[data-theme="light"] {
+  --hover-line: rgba(13, 148, 136, 0.6);
+  --hover-glow: 0 0 0 1px rgba(13, 148, 136, 0.16), 0 0 20px rgba(13, 148, 136, 0.34);
+  --hover-glow-strong: 0 0 0 1px rgba(13, 148, 136, 0.25), 0 0 28px rgba(13, 148, 136, 0.55);
+  --hover-glow-danger: 0 0 0 1px rgba(220, 38, 38, 0.18), 0 0 20px rgba(220, 38, 38, 0.36);
+  --hover-glow-card: 0 0 34px -2px rgba(13, 148, 136, 0.28);
+  --hover-glow-inset: inset 0 0 26px rgba(13, 148, 136, 0.1);
+  --hover-fill: #d3f5ee;
+  --hover-glow-text: 0 0 14px rgba(13, 148, 136, 0.55);
+}
+
+/* These had no fade for the shadow, so the glow would snap on and off. */
+:is(.icon-toggle, .chip, .theme-toggle, .topbar__me, .view-toggle button, .footer__social a, .pagination button,
+    .seat--open, .segmented span, .sidebar__link, .sidebar__me, .settings__nav a, .convo, button.tag,
+    .type-card, .choice, .steps .step, .stat-tile, .compare__card, .about-card, .final-cta__panel, .panel, .owner-card,
+    .facts__sheet, .apply, .form-section, .settings-card, .stat-strip, .table-wrap, .adm-list, .notif-list) {
+  --move: var(--dur-base); --move-delay: 0ms;
+  transition: color var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+    transform var(--move) var(--ease-out) var(--move-delay), opacity var(--move) var(--ease-out) var(--move-delay);
+}
+/* Cards that rise in on scroll keep their slower, staggered entrance. */
+.reveal.reveal { --move: var(--dur-slower); --move-delay: var(--reveal-delay, 0ms); }
+
+/* A tap on a phone would leave the glow stuck on, so only real cursors get it. */
+@media (hover: hover) {
+  /* ---- Buttons ---- */
+  .btn:hover { box-shadow: var(--hover-glow); }
+  .btn--secondary:hover { --btn-border: var(--hover-line); }
+  .btn--primary:hover, .btn--light:hover { box-shadow: var(--hover-glow-strong); }
+  .btn--danger:hover, .btn--danger-ghost:hover { box-shadow: var(--hover-glow-danger); }
+  .btn--text:hover { box-shadow: none; text-shadow: var(--hover-glow-text); }
+
+  /* On a campus drawing the resting colours are fixed, so set the lit ones here. */
+  .has-scene :is(.btn--secondary, .btn--ghost, .icon-toggle):hover {
+    border-color: var(--hover-line); color: var(--sc-text);
+    background: var(--hover-fill);
+  }
+
+  :is(.icon-toggle, .chip, .theme-toggle--icon, .topbar__me, .view-toggle button, .footer__social a,
+      .pagination button, .seat--open, button.tag):hover { border-color: var(--hover-line); box-shadow: var(--hover-glow); }
+  .segmented label:hover span { box-shadow: var(--hover-glow); }
+
+  /* Full-width rows sit edge to edge, so they light up from the inside. */
+  :is(.sidebar__link, .sidebar__me, .settings__nav a, .convo):hover { box-shadow: var(--hover-glow-inset); }
+
+  /* ---- Cards ---- */
+  :is(.project-card, .id-card, .cat-card, .featured__lead, .work, .mp):hover {
+    border-color: var(--hover-line); box-shadow: var(--shadow-md), var(--hover-glow-card);
+  }
+  :is(.type-card, .choice, .steps .step, .stat-tile, .compare__card, .about-card, .final-cta__panel, .panel, .owner-card,
+      .facts__sheet, .apply, .form-section, .settings-card, .stat-strip, .table-wrap, .adm-list, .notif-list):hover {
+    border-color: var(--hover-line); box-shadow: var(--hover-glow-card);
+  }
+  .danger-zone:hover { border-color: var(--color-danger-border); box-shadow: var(--hover-glow-danger); }
+}
+
+/* These two scroll, which cuts off anything outside them: leave room for the glow. */
+.type-chips { padding: 18px 16px; margin: -18px -16px calc(var(--space-6) - 10px); }
+@media (min-width: 1101px) { .filter-panel { padding-left: 20px; margin-left: -20px; padding-block: 16px; margin-block: -16px; } }

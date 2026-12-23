@@ -201,6 +201,7 @@ public/               the site, served as it is
     components.css    buttons, inputs, tags, badges, cards, modals, toasts, tables, tabs…
     layout.css        navbar, footer, sidebar, topbar, app shell
     scene.css         the drawn campus: day and night colours, page headers
+    glow.css          the soft glow on every button and card under the cursor (load last)
     pages/*.css       styles used by one page or one group of pages
   js/
     boot.js           loads the scripts in order, then the page script
@@ -251,6 +252,8 @@ animated background.
 - **Campus scenes:** `public/js/components/scene.js` draws them as SVG from
   shared parts. `CC.ui.scene('board')` returns one for any element with the
   class `has-scene`; all colours are the `--sc-*` variables in `css/scene.css`.
+- **Hover glow:** `public/css/glow.css` lights up every button and card. `.btn`
+  is covered already; add a new kind of card or button to its lists.
 - **Background animation:** `public/js/core/background.js` adds a fixed canvas
   starfield (drifting, twinkling), two slowly turning orbit rings and two
   drifting glows. It pauses when the tab is hidden and stays still when the
