@@ -10,11 +10,14 @@ const SUMMARY_FIELDS = 'name department university academicYear avatar availabil
 export function summary(u) {
   return u && {
     id: u._id, name: u.name, department: u.department, university: u.university, academicYear: u.academicYear,
-    avatar: u.avatar, availability: u.availability, lastActive: u.lastActive, sample: isUnattended(u)
+    avatar: u.avatar, availability: u.availability, lastActive: u.lastActive, sample: isUnattended(u),
+    unclaimed: isUnclaimed(u)
   };
 }
 /** A sample account nobody can log in to, so nobody would read a message or invitation. */
 export const isUnattended = (u) => u.isSample && !u.passwordHash;
+/** A real student's ready-made profile that they haven't chosen a password for, so they can't read anything yet either. */
+export const isUnclaimed = (u) => !u.isSample && !u.passwordHash;
 
 /** Why this viewer can't open the profile: 'private', 'students' (log in first) or null. */
 export function hiddenReason(u, viewer) {
@@ -34,7 +37,7 @@ async function completedCounts(ids) {
   return new Map(rows.map((r) => [r._id, r.n]));
 }
 
-/** Full profiles. Email addresses are only ever sent to their owner. */
+/** Full profiles. Email addresses are only ever sent to their owner, and student IDs only to people who are logged in. */
 export async function students(users, viewer) {
   const counts = await completedCounts(users.map((u) => u._id));
   return users.map((u) => {
@@ -42,7 +45,7 @@ export async function students(users, viewer) {
     const portfolioHidden = !mine && u.settings.portfolioVisibility === 'private';
     const completedProjects = u.completedProjects + (counts.get(u._id) || 0);
     return {
-      ...summary(u), studentId: u.studentId, bio: u.bio, about: u.about, skills: u.skills, interests: u.interests, links: u.links,
+      ...summary(u), ...(viewer ? { studentId: u.studentId } : {}), bio: u.bio, about: u.about, skills: u.skills, interests: u.interests, links: u.links,
       portfolio: portfolioHidden ? [] : u.portfolio, portfolioHidden,
       experience: u.experience, achievements: u.achievements, collaborations: u.collaborations,
       completedProjects,
