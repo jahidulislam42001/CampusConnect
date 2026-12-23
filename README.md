@@ -16,6 +16,7 @@ Without a database the site still works, as a **demo** that runs on sample data 
 ## Highlights
 
 - **Light and dark mode.** A deep midnight-teal theme and a soft mint-white theme. The site remembers your choice and follows your device setting on the first visit.
+- **Drawn campus.** Every page opens on its own scene: the library at home, a noticeboard for projects, a crane for your own projects, a gate at sign-in. Night on the dark theme, day on the light one.
 - **Animated background.** A drifting starfield, slowly turning orbit rings and soft glows. It pauses in hidden tabs and stays still when the device asks for reduced motion.
 - **Glass-card interface.** Bold Inter headings with a gradient, rounded translucent panels and small motion that responds to what you do.
 - **Responsive.** Tested on phone (390px), tablet (820px) and desktop (1440px) with no sideways scrolling.
@@ -198,6 +199,7 @@ public/               the site, served as it is
     base.css          reset, typography, layout primitives, keyframes
     components.css    buttons, inputs, tags, badges, cards, modals, toasts, tables, tabs…
     layout.css        navbar, footer, sidebar, topbar, app shell
+    scene.css         the drawn campus: day and night colours, page headers
     pages/*.css       styles used by one page or one group of pages
   js/
     boot.js           loads the scripts in order, then the page script
@@ -245,11 +247,14 @@ animated background.
   text, `--teal-*`, `--amber-*`, `--red-*`, `--green-*`) so every rule works
   in both themes. Change a token there and it updates everywhere.
 - **Type:** Inter only. Headings bold with tight tracking.
+- **Campus scenes:** `public/js/components/scene.js` draws them as SVG from
+  shared parts. `CC.ui.scene('board')` returns one for any element with the
+  class `has-scene`; all colours are the `--sc-*` variables in `css/scene.css`.
 - **Background animation:** `public/js/core/background.js` adds a fixed canvas
   starfield (drifting, twinkling), two slowly turning orbit rings and two
   drifting glows. It pauses when the tab is hidden and stays still when the
   system asks for reduced motion.
-- **Generated artwork** (project thumbnails, profile banners) re-colours
+- **Generated artwork** (project thumbnails) re-colours
   with the theme: SVG colours are mapped to CSS classes in
   `public/css/components.css`.
 - Breakpoints: 560, 860, 1100, 1360px. Tested at 390, 820 and 1440px wide in

@@ -38,15 +38,16 @@
 
 /* ---- Stage ---------------------------------------------------------------- */
 .auth__stage {
-  position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; place-items: center;
-  background: radial-gradient(70% 60% at 50% 40%, var(--glow-a), transparent 70%), var(--color-glass); backdrop-filter: blur(8px); border-left: var(--border);
+  position: sticky; top: 0; height: 100vh; overflow: hidden; isolation: isolate; display: grid; justify-items: center; align-content: start; padding-top: 9vh;
+  border-left: var(--border);
 }
-.auth__caption { position: absolute; left: var(--space-8); right: var(--space-8); bottom: var(--space-8); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-6); }
-.auth__quote { font-family: var(--font-display); letter-spacing: -0.02em; font-weight: var(--fw-semibold); font-size: clamp(1.2rem, 0.96rem + 0.8vw, 1.68rem); line-height: 1.15; max-width: 22ch; }
-.auth__quote cite { display: block; margin-top: var(--space-3); font-family: var(--font-body); font-style: normal; font-size: var(--fs-small); color: var(--color-text-muted); }
+.auth__caption { position: absolute; left: var(--space-8); right: var(--space-8); bottom: 0; height: 130px; display: flex; justify-content: space-between; align-items: center; gap: var(--space-6); }
+.auth__quote { font-family: var(--font-display); letter-spacing: -0.02em; font-weight: var(--fw-semibold); font-size: clamp(1.2rem, 0.96rem + 0.8vw, 1.68rem); line-height: 1.15; max-width: 44ch; }
+.auth__caption { color: var(--sc-text); }
+.auth__quote cite { display: block; margin-top: var(--space-3); font-family: var(--font-body); font-style: normal; font-size: var(--fs-small); color: var(--sc-text-2); }
 
 /* Lanyard: a strap from the top edge and a card that swings gently */
-.lanyard-hang { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: -12vh; transform-origin: 50% -40vh; animation: swing 6s ease-in-out infinite; }
+.lanyard-hang { position: relative; display: flex; flex-direction: column; align-items: center; transform-origin: 50% -40vh; animation: swing 6s ease-in-out infinite; }
 .lanyard-hang__strap { width: 26px; height: 40vh; margin-top: -40vh; background: repeating-linear-gradient(180deg, var(--teal-500) 0 10px, var(--teal-400) 10px 20px); box-shadow: inset 0 0 0 1px var(--color-border-strong); }
 .lanyard-hang__clip { width: 44px; height: 30px; margin-top: -4px; border-radius: 6px 6px 10px 10px; background: linear-gradient(180deg, var(--muted-300), var(--muted-400)); border: 1px solid var(--base-600); position: relative; z-index: 1; }
 .lanyard-hang__clip::after { content: ""; position: absolute; left: 50%; bottom: -14px; width: 16px; height: 18px; margin-left: -8px; border: 3px solid var(--muted-400); border-top: 0; border-radius: 0 0 10px 10px; }
@@ -83,7 +84,9 @@
 /* Responsive */
 @media (max-width: 980px) {
   .auth { grid-template-columns: 1fr; }
-  .auth__stage { display: none; }
+  /* the drawing alone, as a band above the form */
+  .auth__stage { position: relative; order: -1; height: 210px; border-left: 0; }
+  .auth__stage > :not(.scene) { display: none; }
   .auth__form-wrap { padding-block: var(--space-8); }
 }
 @media (max-width: 520px) {

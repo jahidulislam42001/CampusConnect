@@ -53,7 +53,7 @@
     const wrapOpen = ctx.mode === 'public' ? '<div class="container">' : '';
     const wrapClose = ctx.mode === 'public' ? '</div>' : '';
     main.innerHTML = wrapOpen +
-      '<header class="dir-head page-enter"><div><h1 class="dir-head__title">Explore projects</h1><p class="dir-head__sub">Freelance gigs, side projects, coursework and research looking for collaborators.' + (me ? ' Skills you have are highlighted on each project.' : '') + '</p></div>' +
+      '<header class="dir-head has-scene page-enter">' + CC.ui.scene('board') + '<div><h1 class="dir-head__title">Explore projects</h1><p class="dir-head__sub">Freelance gigs, side projects, coursework and research looking for collaborators.' + (me ? ' Skills you have are highlighted on each project.' : '') + '</p></div>' +
         '<div class="dir-head__count" aria-live="polite"><strong data-total>' + allProjects.length + '</strong><span>open projects</span></div></header>' +
       '<div class="dir-bar">' + ui.searchBar({ id: 'project-search', placeholder: 'Search by title, skill or owner', value: state.q, label: 'Search projects' }) +
         '<label class="visually-hidden" for="sort">Sort projects</label><select class="select" id="sort">' + SORTS.filter((s) => me || s.value !== 'match').map((s) => '<option value="' + s.value + '"' + (s.value === state.sort ? ' selected' : '') + '>' + s.label + '</option>').join('') + '</select>' +

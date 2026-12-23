@@ -17,7 +17,7 @@
     'core/icons.js', 'core/utils.js',
     'data/constants.js', 'data/students.js', 'data/projects.js', 'data/activity.js',
     'services/store.js', 'services/api.js', 'services/server-api.js', 'services/connect.js',
-    'components/avatar.js', 'components/feedback.js', 'components/controls.js', 'components/forms.js', 'components/cards.js', 'components/shell.js',
+    'components/avatar.js', 'components/scene.js', 'components/feedback.js', 'components/controls.js', 'components/forms.js', 'components/cards.js', 'components/shell.js',
     'core/motion.js', 'core/theme.js', 'core/background.js'
   ];
   // pages that share one script

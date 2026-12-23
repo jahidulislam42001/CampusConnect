@@ -3,13 +3,21 @@
    ========================================================================== */
 
 /* ---- Dashboard -------------------------------------------------------------- */
-.welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-6); flex-wrap: wrap; margin-bottom: var(--space-8); }
-.welcome__date { font-size: var(--fs-small); color: var(--color-text-muted); margin-bottom: var(--space-3); }
+.welcome { min-height: 380px; padding: var(--space-8); border: 1px solid var(--color-border-strong); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.welcome .scene__art { height: 330px; }
+.welcome .scene__orb { right: 11%; top: 34px; width: 54px; height: 54px; }
+.welcome__date { font-size: var(--fs-small); color: var(--sc-text-3); margin-bottom: var(--space-3); }
 .welcome__title { font-size: clamp(2.75rem, 2rem + 3vw, 4.5rem); line-height: 0.95; }
-.welcome__sub { margin-top: var(--space-3); color: var(--color-text-secondary); max-width: 52ch; }
-.quick-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.welcome__sub { margin-top: var(--space-3); color: var(--sc-text-2); max-width: 36ch; }
+.quick-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); max-width: 400px; margin-top: var(--space-6); }
+@media (max-width: 860px) {
+  .welcome { min-height: 0; padding: var(--space-6) var(--space-5) 230px; }
+  .welcome .scene__art { height: 230px; }
+  .welcome .scene__orb { right: 20px; top: auto; bottom: 180px; width: 36px; height: 36px; }
+}
 
-.stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: var(--border); border-radius: var(--radius-md); background: var(--color-surface); margin-bottom: var(--space-8); }
+.stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); margin-bottom: var(--space-8); }
+.welcome + .stat-strip { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .stat-strip > * { padding: var(--space-6); border-left: var(--border); }
 .stat-strip > :first-child { border-left: 0; }
 @media (max-width: 860px) {

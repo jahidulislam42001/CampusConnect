@@ -12,7 +12,7 @@
     let items = [];
     let filter = 'all';
     main.innerHTML = '<div class="notif-wrap">' +
-      '<header class="page-head page-enter"><div><h1 class="page-head__title">Notifications</h1><p class="page-head__sub" data-sub></p></div>' +
+      '<header class="page-head has-scene page-enter">' + CC.ui.scene('bell') + '<div><h1 class="page-head__title">Notifications</h1><p class="page-head__sub" data-sub></p></div>' +
         '<div class="page-head__actions"><button type="button" class="btn btn--secondary" data-mark-all>' + CC.icon('check-check', { size: 18 }) + 'Mark all as read</button><button type="button" class="btn btn--ghost" data-clear>' + CC.icon('trash-2', { size: 18 }) + 'Clear all</button></div></header>' +
       '<div class="notif-toolbar"><div class="tabs" role="tablist" aria-label="Show" data-tabs style="flex:1"><button type="button" class="tab" role="tab" data-value="all" aria-selected="true">All<span class="tab__count" data-c="all">0</span></button><button type="button" class="tab" role="tab" data-value="unread">Unread<span class="tab__count" data-c="unread">0</span></button></div></div>' +
       '<div data-list>' + ui.loading() + '</div></div>';
