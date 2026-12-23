@@ -120,6 +120,9 @@ export const projectQuery = z.object({
 
 export const adminQuery = z.object({ q: z.string().trim().max(100).default(''), status: z.string().max(20).default('all'), page: z.coerce.number().int().min(1).max(100000).catch(1) });
 
+/** Records to delete: the ones picked, or all of a kind once the admin typed "delete" and its name. */
+export const adminDelete = z.union([z.strictObject({ ids: z.array(z.string().max(100)).min(1).max(100) }), z.strictObject({ all: z.literal(true), confirm: z.string().max(60) })], { error: 'Choose what to delete.' });
+
 export function parse(schema, input) {
   const result = schema.safeParse(input ?? {});
   if (!result.success) throw badRequest(result.error.issues[0].message);

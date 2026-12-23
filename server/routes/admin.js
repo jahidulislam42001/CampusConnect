@@ -1,10 +1,11 @@
-/** Admin panel: figures, student accounts, project posts and a log of what admins did. */
+/** Admin panel: figures, student accounts, project posts, the database and a log of what admins did. */
 import { Router } from 'express';
 import { Admin, AdminLog, Application, EmailToken, Notification, Project, Session, User } from '../models.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { logAdmin, requireAdmin } from '../lib/admin.js';
 import { limitMail, requireMail, sendLink } from '../lib/mail.js';
 import { deleteProjects, deleteStudent } from '../lib/removal.js';
+import { KINDS, count, picked, recordName, remove, searchFilter, views } from '../lib/records.js';
 import { contains } from '../lib/search.js';
 import * as present from '../lib/present.js';
 import * as schemas from '../lib/schemas.js';
@@ -17,10 +18,10 @@ const PAGE_SIZE = 20, WEEK = 7 * 86400000;
 const POSTED = { $or: [{ status: { $ne: 'draft' } }, { bannedAt: { $ne: null } }] };
 const banView = (x) => (x.bannedAt ? { at: x.bannedAt, reason: x.banReason } : null);
 
-async function page(Model, filter, sort, number) {
+async function page(Model, filter, sort, number, fields) {
   const total = await Model.countDocuments(filter);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE)), current = Math.min(number, pages); // the last page may have emptied
-  const rows = await Model.find(filter).sort(sort).skip((current - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean();
+  const rows = await Model.find(filter, fields).sort(sort).skip((current - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean();
   return { rows, total, page: current, pages };
 }
 
@@ -197,4 +198,35 @@ admin.delete('/projects/:id', async (req, res) => {
   await tellOwner(p, 'Your project was deleted by an admin', p.title + ' and its applications were removed.', 'my-projects.html');
   await logAdmin(req, 'delete', 'project', p);
   res.json(true);
+});
+
+/* ------------------------------------------------------------- Database */
+function kindOf(req) {
+  if (!Object.hasOwn(KINDS, req.params.kind)) throw notFound('There are no records of this kind.');
+  return KINDS[req.params.kind];
+}
+
+admin.get('/records', async (req, res) => {
+  const counts = await Promise.all(Object.entries(KINDS).map(async ([name, k]) => [name, await k.model.countDocuments({})]));
+  res.json(Object.fromEntries(counts));
+});
+
+admin.get('/records/:kind', async (req, res) => {
+  const kind = kindOf(req), f = schemas.parse(schemas.adminQuery, req.query);
+  const { rows, ...rest } = await page(kind.model, await searchFilter(kind, f.q), { [kind.sort || 'createdAt']: -1, _id: 1 }, f.page, kind.fields.join(' '));
+  res.json({ ...rest, ...(await views(kind, rows, req)) });
+});
+
+/** Can't be undone. The page asks first; deleting all of a kind also needs its name typed. */
+admin.post('/records/:kind/delete', async (req, res) => {
+  const kind = kindOf(req), name = req.params.kind, body = schemas.parse(schemas.adminDelete, req.body);
+  if (body.all && body.confirm.trim().toLowerCase() !== 'delete ' + name) throw badRequest('Type “delete ' + name + '” to confirm.');
+  const found = await picked(kind, body.all ? null : body.ids, req);
+  if (!found.length) throw notFound(body.all ? 'There is nothing to delete.' : 'These records can’t be deleted, or they are already gone.');
+  await remove(kind, found.map((r) => r._id));
+  if (name === 'projects') await Promise.all(found.map((p) => tellOwner(p, 'Your project was deleted by an admin', p.title + ' and its applications were removed.', 'my-projects.html')));
+  const type = { students: 'student', projects: 'project', admins: 'admin' }[name];
+  if (type && !body.all) for (const r of found) await logAdmin(req, 'delete', type, { _id: r._id, name: recordName(r) });
+  else await logAdmin(req, 'delete', 'data', { _id: name, name: (body.all ? 'all ' : '') + count(name, found.length) });
+  res.json({ deleted: found.length });
 });

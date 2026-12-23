@@ -91,6 +91,51 @@
     return delay(true);
   }
 
+  function dropProjects(ids) {
+    S.set('projects', projects().filter((p) => !ids.includes(p.id)));
+    ['applications', 'teamActivity'].forEach((key) => S.set(key, S.get(key).filter((x) => !ids.includes(x.projectId))));
+  }
+  function dropStudents(ids) {
+    dropProjects(projects().filter((p) => ids.includes(p.ownerId)).map((p) => p.id));
+    S.set('projects', projects().map((p) => Object.assign(p, { teamMembers: p.teamMembers.filter((m) => !ids.includes(m.studentId)) })));
+    S.set('applications', S.get('applications').filter((a) => !ids.includes(a.applicantId)));
+    S.set('messages', S.get('messages').filter((m) => !ids.includes(m.senderId) && !ids.includes(m.receiverId)));
+    S.set('notifications', S.get('notifications').filter((n) => !ids.includes(n.userId)));
+    S.set('teamActivity', S.get('teamActivity').filter((a) => !ids.includes(a.actorId)));
+    S.set('students', students().filter((s) => !ids.includes(s.id)));
+  }
+
+  /* The database view: kind -> where the demo keeps it and what it is called. The demo has no photos, sign-ins or emailed links. */
+  const RECORDS = {
+    students: ['students', 'student'], projects: ['projects', 'project'], applications: ['applications', 'application'], messages: ['messages', 'message'], notifications: ['notifications', 'notification'],
+    activity: ['teamActivity', 'team update'], photos: [null, 'photo'], admins: [null, 'admin account'], 'sign-ins': [null, 'sign-in'], links: [null, 'emailed link'], log: ['adminLog', 'log entry', 'log entries']
+  };
+  const newestFirst = (a, b) => String(b.createdAt || b.timestamp || '').localeCompare(String(a.createdAt || a.timestamp || ''));
+  /** Like the server: what is private is taken out and only named in `hidden`. */
+  function records(kind) {
+    if (kind === 'admins') return [{ id: ADMIN.id, name: ADMIN.name, email: ADMIN.email, status: 'approved', createdAt: U.daysFromNow(-30), hidden: ['password'], kept: 'This is your own account.' }];
+    if (!RECORDS[kind][0]) return [];
+    return S.get(RECORDS[kind][0]).map((x) => {
+      const r = Object.assign({}, x, { hidden: [], kept: '' });
+      const hide = (keys) => { keys.forEach((k) => delete r[k]); r.hidden = keys; };
+      if (r.banned) { r.bannedAt = r.banned.at; r.banReason = r.banned.reason; } delete r.banned;
+      if (kind === 'students') { hide(['password']); r.createdAt = r.createdAt || U.daysFromNow(-90); }
+      if (kind === 'messages') hide(['content']);
+      if (kind === 'projects' && r.status === 'draft' && !r.bannedAt) hide(Object.keys(x).filter((k) => !['id', 'ownerId', 'status', 'createdAt', 'teamMembers', 'featured', 'banned'].includes(k)));
+      return r;
+    }).sort(newestFirst);
+  }
+  function dropRecords(kind, ids, all) {
+    if (!amAdmin()) return fail('Only admins can do this.');
+    if (!ids.length) return fail('There is nothing to delete.');
+    const [key, one, many] = RECORDS[kind];
+    if (kind === 'students') dropStudents(ids); else if (kind === 'projects') dropProjects(ids); else S.set(key, S.get(key).filter((x) => !ids.includes(x.id)));
+    const log = S.get('adminLog');
+    log.unshift({ id: U.uid('log'), adminId: meId(), adminName: api.auth.currentUser().name, action: 'delete', targetType: 'data', targetId: kind, targetName: (all ? 'all ' : '') + U.plural(ids.length, one, many), reason: '', createdAt: new Date().toISOString() });
+    S.set('adminLog', log);
+    return delay({ deleted: ids.length });
+  }
+
   const api = {
     mode: 'demo',
 
@@ -458,16 +503,7 @@
       log(f) { return adminPage(S.get('adminLog'), f, (l) => l); },
       banStudent(id, reason) { return adminChange('students', id, 'ban', (s) => { s.banned = { at: new Date().toISOString(), reason: reason }; }, reason); },
       unbanStudent(id) { return adminChange('students', id, 'unban', (s) => { s.banned = null; }); },
-      deleteStudent(id) {
-        return adminChange('students', id, 'delete', () => {
-          const own = projects().filter((p) => p.ownerId === id).map((p) => p.id);
-          S.set('projects', projects().filter((p) => p.ownerId !== id).map((p) => Object.assign(p, { teamMembers: p.teamMembers.filter((m) => m.studentId !== id) })));
-          S.set('applications', S.get('applications').filter((a) => a.applicantId !== id && !own.includes(a.projectId)));
-          S.set('messages', S.get('messages').filter((m) => m.senderId !== id && m.receiverId !== id));
-          S.set('teamActivity', S.get('teamActivity').filter((a) => a.actorId !== id && !own.includes(a.projectId)));
-          S.set('students', students().filter((s) => s.id !== id));
-        });
-      },
+      deleteStudent(id) { return adminChange('students', id, 'delete', () => dropStudents([id])); },
       confirmEmail() { return fail('Emails are already confirmed in the demo.'); },
       sendPasswordLink(id) { return adminChange('students', id, 'password-link', () => {}); }, // SIMULATED: no email is sent
       banProject(id, reason) {
@@ -479,12 +515,20 @@
       unbanProject(id) { return adminChange('projects', id, 'unban', (p) => { p.banned = null; pushNotification({ userId: p.ownerId, type: 'admin', title: 'Your project is back', description: p.title + ' is visible again.', link: 'project.html?id=' + p.id }); }); },
       deleteProject(id) {
         return adminChange('projects', id, 'delete', (p) => {
-          S.set('projects', projects().filter((x) => x.id !== id));
-          S.set('applications', S.get('applications').filter((a) => a.projectId !== id));
+          dropProjects([id]);
           pushNotification({ userId: p.ownerId, type: 'admin', title: 'Your project was deleted by an admin', description: p.title + ' and its applications were removed.', link: 'my-projects.html' });
         });
       },
-      setFeatured(id, on) { return adminChange('projects', id, on ? 'feature' : 'unfeature', (p) => { p.featured = on; }); }
+      setFeatured(id, on) { return adminChange('projects', id, on ? 'feature' : 'unfeature', (p) => { p.featured = on; }); },
+      recordCounts() { return amAdmin() ? delay(Object.fromEntries(Object.keys(RECORDS).map((k) => [k, records(k).length]))) : fail('Only admins can do this.'); },
+      records(kind, f) {
+        const q = norm(f.q), names = {};
+        students().forEach((s) => { names[s.id] = s.name; }); projects().forEach((p) => { names[p.id] = p.status === 'draft' && !p.banned ? 'A private draft' : p.title; }); names[ADMIN.id] = ADMIN.name;
+        const text = (r) => Object.keys(r).filter((k) => !['hidden', 'kept'].includes(k)).map((k) => names[r[k]] || (typeof r[k] === 'string' ? r[k] : '')).join(' ');
+        return adminPage(records(kind).filter((r) => !q || norm(text(r)).includes(q)), f, (r) => r).then((r) => Object.assign(r, { names: names }));
+      },
+      deleteRecords(kind, ids) { return dropRecords(kind, ids.filter((id) => records(kind).some((r) => r.id === id && !r.kept))); },
+      clearRecords(kind) { return dropRecords(kind, records(kind).filter((r) => !r.kept).map((r) => r.id), true); }
     },
 
     /* ------------------------------------------------------------- PLATFORM

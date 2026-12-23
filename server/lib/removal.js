@@ -1,5 +1,5 @@
-/** Deletes projects and accounts together with everything that belongs to them. */
-import { Activity, Application, EmailToken, Image, Message, Notification, Project, Session, User } from '../models.js';
+/** Deletes projects, accounts and photos together with everything that belongs to them. */
+import { Activity, Admin, Application, EmailToken, Image, Message, Notification, Project, Session, User } from '../models.js';
 
 export async function deleteProjects(ids) {
   if (!ids.length) return;
@@ -10,17 +10,35 @@ export async function deleteProjects(ids) {
   ]);
 }
 
-/** Closes the account first and removes the profile last, so a deletion that stops halfway can simply be run again. */
-export async function deleteStudent(id) {
-  await User.updateOne({ _id: id }, { $set: { bannedAt: new Date(), banReason: 'This account is being deleted.' } });
-  await Promise.all([Session.deleteMany({ userId: id }), EmailToken.deleteMany({ userId: id })]);
-  const own = await Project.find({ ownerId: id }, '_id').lean();
+/** Closes the accounts first and removes the profiles last, so a deletion that stops halfway can simply be run again. */
+export async function deleteStudents(ids) {
+  if (!ids.length) return;
+  const these = { $in: ids };
+  await User.updateMany({ _id: these }, { $set: { bannedAt: new Date(), banReason: 'This account is being deleted.' } });
+  await Promise.all([Session.deleteMany({ userId: these }), EmailToken.deleteMany({ userId: these })]);
+  const own = await Project.find({ ownerId: these }, '_id').lean();
   await deleteProjects(own.map((p) => p._id));
   await Promise.all([
-    Project.updateMany({ 'teamMembers.studentId': id }, { $pull: { teamMembers: { studentId: id } } }),
-    Application.deleteMany({ applicantId: id }), Activity.deleteMany({ actorId: id }),
-    Message.deleteMany({ $or: [{ senderId: id }, { receiverId: id }] }),
-    Notification.deleteMany({ $or: [{ userId: id }, { fromId: id }] }), Image.deleteMany({ ownerId: id })
+    Project.updateMany({ 'teamMembers.studentId': these }, { $pull: { teamMembers: { studentId: these } } }),
+    Application.deleteMany({ applicantId: these }), Activity.deleteMany({ actorId: these }),
+    Message.deleteMany({ $or: [{ senderId: these }, { receiverId: these }] }),
+    Notification.deleteMany({ $or: [{ userId: these }, { fromId: these }] }), Image.deleteMany({ ownerId: these })
   ]);
-  await User.deleteOne({ _id: id });
+  await User.deleteMany({ _id: these });
+}
+export const deleteStudent = (id) => deleteStudents([id]);
+
+export async function deleteAdmins(ids) {
+  await Admin.deleteMany({ _id: { $in: ids } }); // first, so nobody signs in again meanwhile
+  await Promise.all([Session.deleteMany({ userId: { $in: ids } }), EmailToken.deleteMany({ userId: { $in: ids } })]);
+}
+
+/** Takes the photos off the profiles that show them, then deletes them. */
+export async function deletePhotos(ids) {
+  const urls = { $in: ids.map((id) => '/api/images/' + id) };
+  await User.updateMany({ avatar: urls }, { $set: { avatar: null } });
+  // Straight to the driver: portfolio and achievements have no schema of their own for Mongoose to check filters against.
+  await User.collection.updateMany({ 'portfolio.thumb': urls }, { $set: { 'portfolio.$[w].thumb': null } }, { arrayFilters: [{ 'w.thumb': urls }] });
+  await User.collection.updateMany({ 'achievements.photos': urls }, { $pull: { 'achievements.$[a].photos': urls } }, { arrayFilters: [{ 'a.photos': urls }] });
+  await Image.deleteMany({ _id: { $in: ids } });
 }
