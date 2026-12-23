@@ -14,7 +14,7 @@
     scene.className = 'bg-scene';
     scene.setAttribute('aria-hidden', 'true');
     scene.innerHTML = '<div class="bg-scene__glow bg-scene__glow--a"></div><div class="bg-scene__glow bg-scene__glow--b"></div>' +
-      '<div class="bg-scene__orbit bg-scene__orbit--a"><span></span></div><div class="bg-scene__orbit bg-scene__orbit--b"><span></span></div>' +
+      '<div class="bg-scene__orbit bg-scene__orbit--a"></div><div class="bg-scene__orbit bg-scene__orbit--b"></div>' +
       '<canvas class="bg-scene__stars"></canvas>';
     document.body.prepend(scene);
 

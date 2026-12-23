@@ -31,7 +31,7 @@
 
     main.innerHTML =
       '<a class="back-link" href="' + (editing ? 'my-projects.html' : 'dashboard.html') + '">' + CC.icon('arrow-left', { size: 16 }) + (editing ? 'Back to my projects' : 'Back to overview') + '</a>' +
-      '<header class="page-head page-enter"><div><h1 class="page-head__title">' + (editing ? 'Edit project' : 'Post a project') + '</h1><p class="page-head__sub">' + (editing ? 'Changes are visible to applicants as soon as you save.' : 'Describe what you’re building and who you need. It takes about five minutes.') + '</p></div></header>' +
+      '<header class="page-head has-scene page-enter">' + CC.ui.scene('billboard') + '<div><h1 class="page-head__title">' + (editing ? 'Edit project' : 'Post a project') + '</h1><p class="page-head__sub">' + (editing ? 'Changes are visible to applicants as soon as you save.' : 'Describe what you’re building and who you need. It takes about five minutes.') + '</p></div></header>' +
       '<div class="post">' +
         '<nav class="post__nav" aria-label="Form sections">' + SECTIONS.map((s, i) => '<a href="#sec-' + s[0] + '" data-step="' + s[0] + '"><span class="step">' + (i + 1) + '</span>' + s[1] + '</a>').join('') + '</nav>' +
         '<form class="post__form" data-post novalidate>' +

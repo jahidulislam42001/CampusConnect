@@ -48,7 +48,7 @@
     let request = 0; // answers to an older search are ignored
 
     main.innerHTML =
-      '<header class="page-head page-enter"><div><h1 class="page-head__title">' + SECTIONS[view.tab][0] + '</h1><p class="page-head__sub">' + SECTIONS[view.tab][1] + '</p></div></header>' +
+      '<header class="page-head has-scene page-enter">' + CC.ui.scene('hall') + '<div><h1 class="page-head__title">' + SECTIONS[view.tab][0] + '</h1><p class="page-head__sub">' + SECTIONS[view.tab][1] + '</p></div></header>' +
       '<div data-panel></div>';
     const panel = main.querySelector('[data-panel]');
     document.title = SECTIONS[view.tab][0] + ' · CampusConnect';

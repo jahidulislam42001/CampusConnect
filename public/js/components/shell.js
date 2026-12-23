@@ -78,7 +78,7 @@
   /* --------------------------------------------------------------- Footer */
   function footer() {
     const cats = CC.data.CATEGORIES.slice(0, 5).map((c) => '<li><a href="explore.html?category=' + c.id + '">' + c.name + '</a></li>').join('');
-    return '<footer class="footer"><div class="container">' +
+    return '<footer class="footer">' + CC.ui.scene('library', { w: 1600, c: 1180, clear: 0, seed: 23, className: 'footer__scene' }) + '<div class="container">' +
       '<div class="footer__grid">' +
         '<div class="footer__about">' + brand() + '<p>A community where university students find collaborators, take on freelance work and build portfolios from real projects.</p>' +
           '<div class="footer__social">' +
@@ -215,6 +215,8 @@
     const me = CC.api.auth.currentUser();
     if (mode === 'auto') mode = me ? 'app' : 'public';
     const main = root.querySelector('main');
+    const stage = main.querySelector('.auth__stage');
+    if (stage) stage.insertAdjacentHTML('afterbegin', CC.ui.scene({ login: 'gate', register: 'gate', request: 'hall' }[page] || 'post', { w: 640, c: 320, clear: 0 }));
     const skip = '<a class="skip-link" href="#main">Skip to content</a>';
 
     if (mode === 'app') {

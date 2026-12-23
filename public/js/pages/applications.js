@@ -16,7 +16,7 @@
     let filter = U.param('status') || 'all';
 
     main.innerHTML =
-      '<header class="page-head page-enter"><div><h1 class="page-head__title">My applications</h1><p class="page-head__sub">Every proposal you’ve sent and where it stands.</p><div class="summary-line" data-summary></div></div>' +
+      '<header class="page-head has-scene page-enter">' + CC.ui.scene('post') + '<div><h1 class="page-head__title">My applications</h1><p class="page-head__sub">Every proposal you’ve sent and where it stands.</p><div class="summary-line" data-summary></div></div>' +
         '<div class="page-head__actions"><a class="btn btn--primary" href="explore.html">' + CC.icon('compass', { size: 18 }) + 'Find more projects</a></div></header>' +
       '<div class="tabs" role="tablist" aria-label="Filter by status" data-tabs>' + TABS.map((t) => '<button type="button" class="tab" role="tab" data-value="' + t[0] + '" aria-selected="' + (t[0] === filter) + '">' + t[1] + '<span class="tab__count" data-count="' + t[0] + '">0</span></button>').join('') + '</div>' +
       '<div style="margin-top:var(--space-5)" data-list role="tabpanel">' + ui.loading('Loading your applications…') + '</div>';

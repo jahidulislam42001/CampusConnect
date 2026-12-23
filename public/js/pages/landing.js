@@ -1,57 +1,11 @@
 /**
- * Landing page: connection map (hero), sample stats, featured projects,
+ * Landing page: campus drawing (hero), sample stats, featured projects,
  * how-it-works progress rail, category index and featured students.
  */
 (function (CC) {
   'use strict';
   const U = CC.utils;
   CC.pages = CC.pages || {};
-
-  /* ---------------------------------------------------------- Hero board
-     A glass "Open projects" panel with a floating seat-fill card and
-     glowing glyphs that drift around it. Rows light up one after another as if new applications arrive.   */
-  function heroBoard(el, projects) {
-    const ROWS = [
-      ['p-01', 'Pathshala AI: adaptive practice', 'Personal project', 'open'],
-      ['p-02', 'Bangla Sign Language dataset', 'Research', 'open'],
-      ['p-03', 'Club event check-in with QR codes', 'Freelance gig', 'soon'],
-      ['p-04', 'Dhaka flood early-warning dashboard', 'Academic project', 'open'],
-      ['p-05', 'Brand identity for a campus café', 'Freelance gig', 'open']
-    ].map((r, i) => { const p = projects.find((x) => x.id === r[0]) || projects[i]; const cat = p && CC.data.CATEGORIES.find((c) => c.id === p.category); return { title: p ? p.title : r[1], type: p ? (CC.data.PROJECT_TYPES.find((t) => t.id === p.projectType) || {}).name || r[2] : r[2], icon: cat ? cat.icon : 'folder', state: r[3] }; });
-    // on the real site the card adds up the open projects' own seats; the demo keeps its sample figures
-    const demo = CC.api.mode === 'demo';
-    const total = projects.reduce((n, p) => n + p.seatsTotal, 0);
-    const joined = demo ? 48 : projects.reduce((n, p) => n + p.seatsFilled, 0);
-    const open = demo ? 13 : total - joined;
-    const filled = demo ? 79 : Math.round(joined / (total || 1) * 100);
-    el.innerHTML =
-      '<span class="hboard__glyph hboard__glyph--a" aria-hidden="true">&lt;/&gt;</span>' +
-      '<span class="hboard__glyph hboard__glyph--b" aria-hidden="true">∑</span>' +
-      '<span class="hboard__glyph hboard__glyph--c" aria-hidden="true">{ }</span>' +
-      (demo || total ? '<div class="hboard__stat"><div class="row-between"><span class="hboard__stat-label">' + (demo ? 'Seats filled this week' : 'Team seats filled') + '</span>' + CC.icon('circle-check', { size: 16 }) + '</div>' +
-        '<strong class="hboard__stat-value"><span data-seat-pct>0</span>%</strong><span class="hboard__bar"><i data-seat-bar></i></span>' +
-        '<span class="hboard__stat-foot"><i class="dot dot--ok"></i>' + joined + ' joined <i class="dot dot--warn"></i>' + open + ' open</span></div>' : '') +
-      '<div class="hboard__panel"><div class="hboard__head"><span class="hboard__title"><i class="dot dot--ok dot--pulse"></i>Open projects</span><span class="hboard__filter">Filter by skill</span></div>' +
-        '<ul class="hboard__rows" role="list">' + ROWS.map((r) =>
-          '<li class="hboard__row"><span class="hboard__icon' + (r.state === 'soon' ? ' is-warn' : '') + '">' + CC.icon(r.icon, { size: 16 }) + '</span>' +
-          '<span class="hboard__text"><strong>' + U.esc(r.title.split(':')[0]) + '</strong><span>' + U.esc(r.type) + '</span></span><i class="dot ' + (r.state === 'soon' ? 'dot--warn' : 'dot--ok') + '"></i></li>').join('') +
-        '</ul></div>';
-
-    // seat meter counts up once
-    const pct = el.querySelector('[data-seat-pct]'); const bar = el.querySelector('[data-seat-bar]');
-    if (pct) setTimeout(() => { U.countUp(pct, filled, 1400); bar.style.width = filled + '%'; }, U.reducedMotion() ? 0 : 700);
-    if (U.reducedMotion()) return;
-
-    // rows light up in turn
-    const rows = U.qsa('.hboard__row', el);
-    let i = 0, timer;
-    function step() {
-      rows.forEach((r, k) => r.classList.toggle('is-live', k === i));
-      i = (i + 1) % rows.length; timer = setTimeout(step, 2600);
-    }
-    timer = setTimeout(step, 1400);
-    document.addEventListener('visibilitychange', () => { clearTimeout(timer); if (!document.hidden) timer = setTimeout(step, 800); });
-  }
 
   /* ---------------------------------------------------------- Stats */
   function stats(el, figures) {
@@ -107,17 +61,6 @@
     });
   }
 
-  /** The two hero numbers: sample text in the demo, real counts on the real site. */
-  function heroFigures(el, figures) {
-    if (CC.api.mode === 'demo') return;
-    el.style.visibility = 'hidden'; // keep the space, never show the sample numbers
-    figures.then((f) => {
-      el.querySelector('[data-fig="students"]').textContent = f.students.toLocaleString('en');
-      el.querySelector('[data-fig="projects"]').textContent = Object.values(f.categories).reduce((a, b) => a + b, 0).toLocaleString('en');
-      el.style.visibility = '';
-    }, () => {});
-  }
-
   /** Opened at index.html#about: the lists above it load late and push it down, so go there again once they are in. */
   function keepAnchor(drawn) {
     const target = location.hash && document.getElementById(location.hash.slice(1));
@@ -136,9 +79,7 @@
 
   CC.pages.landing = function (main) {
     const figures = CC.api.platform.stats();
-    heroFigures(main.querySelector('[data-hero-figures]'), figures);
-    // decoration: falls back to its built-in titles when the list can't be loaded
-    CC.api.projects.list({}).catch(() => []).then((list) => heroBoard(main.querySelector('[data-hboard]'), list));
+    main.querySelector('[data-hero]').insertAdjacentHTML('afterbegin', CC.ui.scene('library', { w: 1440, c: 900, clear: 0, seed: 5 }));
     const drawn = [stats(main.querySelector('[data-stats]'), figures)];
     drawn.push(featured(main.querySelector('[data-featured]')));
     drawn.push(figures.then((f) => f.categories, () => ({})).then((counts) => categories(main.querySelector('[data-categories]'), counts)));
