@@ -11,7 +11,7 @@
   --sc-sky: linear-gradient(180deg, #041a1b 0%, #07302f 38%, #0f5f5b 68%, #2a8f82 84%, #e6a34a 108%);
 }
 :root[data-theme="light"] .hero { --sc-sky: linear-gradient(180deg, #8fd5db 0%, #bfe9e6 45%, #fdf1d2 88%); }
-.hero .scene__art { height: 400px; }
+.hero .scene__art { height: 400px; overflow: visible; /* on wide screens the clock tower stands taller than the box */ }
 .hero .scene__orb { right: 12%; top: 130px; width: 84px; height: 84px; }
 .hero .scene__clouds { top: 90px; }
 .hero__copy .pill-badge { margin-bottom: var(--space-6); background: var(--sc-button); border-color: var(--sc-button-line); color: var(--sc-text); animation: cc-rise var(--dur-slower) var(--ease-out) both; }
@@ -28,6 +28,13 @@
   .hero .scene__art { height: 330px; width: 1131px; max-width: none; left: calc(50% - 707px); /* keeps the library in the middle */ }
   .hero .scene__clouds { top: auto; bottom: 250px; }
   .hero .scene__orb { right: 28px; top: auto; bottom: 280px; width: 44px; height: 44px; }
+}
+/* Laptop windows: the whole campus, students included, fits on the first screen. */
+@media (min-width: 861px) and (max-height: 899px) {
+  .hero { min-height: max(600px, 100svh); padding: calc(var(--header-height) + var(--space-5)) 0 90px; }
+  .hero .scene__art { height: 350px; }
+  .hero .scene__orb { top: 96px; }
+  .hero__copy .pill-badge { margin-bottom: var(--space-4); }
 }
 
 /* ---- Section headings: centred with gradient title ----------------------------- */

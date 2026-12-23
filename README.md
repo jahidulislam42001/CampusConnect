@@ -17,6 +17,7 @@ Without a database the site still works, as a **demo** that runs on sample data 
 
 - **Light and dark mode.** A deep midnight-teal theme and a soft mint-white theme. The site remembers your choice and follows your device setting on the first visit.
 - **Drawn campus.** Every page opens on its own scene: the library at home, a noticeboard for projects, a crane for your own projects, a gate at sign-in. Night on the dark theme, day on the light one.
+- **Alive.** Students walk past, windows brighten and dim, leaves sway, and the tower clock shows your own time. It all rests off screen, and stays still for anyone whose device asks for reduced motion.
 - **Animated background.** A drifting starfield, slowly turning orbit rings and soft glows. It pauses in hidden tabs and stays still when the device asks for reduced motion.
 - **Glass-card interface.** Bold Inter headings with a gradient, rounded translucent panels and small motion that responds to what you do.
 - **Responsive.** Tested on phone (390px), tablet (820px) and desktop (1440px) with no sideways scrolling.
