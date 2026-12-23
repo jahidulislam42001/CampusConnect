@@ -133,7 +133,7 @@ To make someone an admin:
 
 1. They open **Sign up**, choose **As admin** and enter their name and email. Any address works, it doesn't have to be a university one.
 2. CampusConnect's own mailbox (`jahidulislam42001@gmail.com`, or `ADMIN_INBOX` when set) gets an email with **Approve** and **Reject**. Both open a page that asks once more, so a mail scanner that opens links can't approve anyone.
-3. After approval, the new admin gets an email with a link to choose their password. After a rejection, they get an email that says so.
+3. After approval, the new admin gets an email with a link to choose their password, and the sign-up page tells them to check their inbox if it's still open. After a rejection, both say so.
 
 This needs [emails](#emails) to be set up. To take someone's access away later, open the same email and choose **Remove access**. Anyone who can read that inbox can approve admins, so keep its password safe and don't forward these emails.
 
@@ -262,7 +262,7 @@ Every page talks to `CC.api`. On load, `public/js/services/connect.js` asks `/ap
 
 | Area | Endpoints (all under `/api`) |
 |---|---|
-| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset`, `/auth/password-reset/finish`, `/auth/admin-access`, `/auth/admin-request`, `/auth/admin-request/decide`, `/auth/confirm-email`, `/auth/confirm-email/send` |
+| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset`, `/auth/password-reset/finish`, `/auth/admin-access`, `/auth/admin-access/status`, `/auth/admin-request`, `/auth/admin-request/decide`, `/auth/confirm-email`, `/auth/confirm-email/send` |
 | Students | `GET /students`, `GET` and `PATCH /students/:id`, `GET /students/:id/projects` |
 | Projects | `GET` and `POST /projects`, `GET`, `PATCH` and `DELETE /projects/:id`, `GET /projects/mine`, `/featured`, `/recommended`, `/bookmarks`, `PUT` and `DELETE /projects/:id/bookmark` |
 | Teams | `/projects/:id/members/:studentId`, `/invitations`, `/milestones`, `/activity` |

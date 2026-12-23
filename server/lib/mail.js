@@ -27,9 +27,14 @@ const KINDS = {
     outro: 'The link works once, for 30 minutes. If this wasn’t you, ignore this email and your password stays the same.'
   },
   admin: {
-    life: DAY, page: 'reset-password.html', subject: 'Your CampusConnect admin account', title: 'Your admin account', buttons: [['Choose my password', '?as=admin']],
-    intro: 'This address is approved for a CampusConnect admin account. Choose a password, then log in as an admin.',
+    life: DAY, page: 'reset-password.html', subject: 'You’re approved as a CampusConnect admin', title: 'You’re approved!', buttons: [['Choose my password', '?as=admin']],
+    intro: 'Good news: the CampusConnect team approved your admin account. One step is left. Choose your password, then log in as an admin.',
     outro: 'The link works once, for 24 hours. After that, use “Forgot password?” on the admin log-in page. If you didn’t ask for this, ignore this email.'
+  },
+  'admin-reset': {
+    token: 'admin', life: DAY, page: 'reset-password.html', subject: 'Choose a new CampusConnect admin password', title: 'Choose a new password', buttons: [['Choose a new password', '?as=admin']],
+    intro: 'Someone, hopefully you, asked for a new password for your CampusConnect admin account.',
+    outro: 'The link works once, for 24 hours. If this wasn’t you, ignore this email and your password stays the same.'
   },
   'admin-review': {
     life: 3650 * DAY, page: 'admin-request.html', subject: 'Approve or reject a new CampusConnect admin', title: 'Someone wants to be an admin', buttons: [['Approve', '?do=approve'], ['Reject', '?do=reject']],
@@ -74,12 +79,19 @@ function html(k, link, facts) {
     (k.buttons.length ? '<p style="margin:0;font-size:12px;line-height:1.6;color:#4a6361;word-break:break-all">Button not working? Open ' + link(k.buttons[0][1]) + '</p>' : '') + '</div></body></html>';
 }
 
+async function issueToken(kind, user, life) {
+  const token = randomBytes(32).toString('base64url');
+  await EmailToken.create({ _id: sha(token), kind, userId: user._id, emailKey: user.emailKey, expiresAt: new Date(Date.now() + life) });
+  return token;
+}
+/** Lets the browser that asked for an admin account see the decision. `user` is null when there is none to wait for; the ticket looks the same. */
+export const waitingTicket = (user) => (user ? issueToken('admin-wait', user, 30 * DAY) : randomBytes(32).toString('base64url'));
+
 /** Emails `user` a link of this kind. Call limitMail first. An admin-review link is about `user` but goes to the site's inbox. */
 export async function sendLink(kind, user) {
   const k = KINDS[kind], review = kind === 'admin-review';
   await limit('mail-all', 'day', DAILY_LIMIT, DAY, 'CampusConnect has sent all the emails it can today. Try again tomorrow.');
-  const token = randomBytes(32).toString('base64url');
-  await EmailToken.create({ _id: sha(token), kind, userId: user._id, emailKey: user.emailKey, expiresAt: new Date(Date.now() + k.life) });
+  const token = await issueToken(k.token || kind, user, k.life);
   const link = (query) => config.siteUrl + '/' + k.page + query + '#' + token; // after the #, so it never reaches a server log
   await deliver(kind, review ? config.adminInbox : user.email, k, link, review ? ['Name: ' + user.name, 'Email: ' + user.email] : []);
 }

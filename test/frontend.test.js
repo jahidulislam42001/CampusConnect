@@ -12,7 +12,7 @@ test('the demo and the server offer the pages the same methods', () => {
   const groups = (api) => Object.keys(api).filter((k) => typeof api[k] === 'object').sort();
   const { demoApi, serverApi } = box.CC;
   assert.deepEqual(groups(demoApi), groups(serverApi));
-  const ONE_SIDED = ['auth.touch', 'auth.ADMIN_EMAIL', 'messages.simulateReply', 'messages.readMarks', 'auth.resetPassword', 'auth.confirmEmail', 'auth.adminRequest', 'auth.decideAdmin', 'auth.sendConfirmation', 'messages.listen'];
+  const ONE_SIDED = ['auth.touch', 'auth.ADMIN_EMAIL', 'messages.simulateReply', 'messages.readMarks', 'auth.resetPassword', 'auth.confirmEmail', 'auth.adminRequest', 'auth.adminStatus', 'auth.decideAdmin', 'auth.sendConfirmation', 'messages.listen'];
   for (const g of groups(demoApi)) {
     const names = (api) => Object.keys(api[g]).map((k) => g + '.' + k).filter((k) => !ONE_SIDED.includes(k)).sort();
     assert.deepEqual(names(demoApi), names(serverApi));
