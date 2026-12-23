@@ -119,6 +119,7 @@
       { page: 'admin', section: 'overview', href: 'admin.html', icon: 'layout-dashboard', label: 'Dashboard' },
       { page: 'admin', section: 'students', href: 'admin.html?tab=students', icon: 'users', label: 'Students' },
       { page: 'admin', section: 'projects', href: 'admin.html?tab=projects', icon: 'folder-kanban', label: 'Projects' },
+      { page: 'admin', section: 'database', href: 'admin.html?tab=database', icon: 'database', label: 'Database' },
       { page: 'admin', section: 'log', href: 'admin.html?tab=log', icon: 'activity', label: 'Activity log' }
     ] },
     { group: 'See the site', items: [

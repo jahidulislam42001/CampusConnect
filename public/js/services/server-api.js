@@ -217,7 +217,11 @@
       banProject(id, reason) { return post('/admin/projects/' + enc(id) + '/ban', { reason: reason }); },
       unbanProject(id) { return del('/admin/projects/' + enc(id) + '/ban'); },
       deleteProject(id) { return del('/admin/projects/' + enc(id)); },
-      setFeatured(id, on) { return patch('/admin/projects/' + enc(id), { featured: on }); }
+      setFeatured(id, on) { return patch('/admin/projects/' + enc(id), { featured: on }); },
+      recordCounts() { return get('/admin/records'); },
+      records(kind, f) { return get('/admin/records/' + enc(kind) + query(f, ['q', 'page'])); },
+      deleteRecords(kind, ids) { return post('/admin/records/' + enc(kind) + '/delete', { ids: ids }); },
+      clearRecords(kind, phrase) { return post('/admin/records/' + enc(kind) + '/delete', { all: true, confirm: phrase }); }
     },
 
     platform: { stats() { return get('/stats'); } }
