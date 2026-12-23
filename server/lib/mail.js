@@ -41,6 +41,7 @@ const KINDS = {
 export const mailReady = () => !!(config.smtp.user && config.smtp.password && config.siteUrl);
 
 export function requireMail() {
+  if (!mailReady() && config.isPreview) throw new ApiError(501, 'email_not_set_up', 'This is a preview of CampusConnect, and it can’t send emails. This works on the live site.');
   if (!mailReady()) throw new ApiError(501, 'email_not_set_up', 'Emails aren’t set up yet. Ask the CampusConnect team for help with your account.');
 }
 

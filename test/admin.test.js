@@ -16,7 +16,7 @@ after(async () => { await app.stop(); await mail.stop(); });
 const logIn = (c, email, as) => c.post('/auth/login', { email, password: PASSWORD, as });
 const access = (email, name) => client(app.url).post('/auth/admin-access', { email, name });
 const adminToken = (email) => mail.token(email, 'reset-password.html\\?as=admin');
-const INBOX = 'site@example.com';
+const INBOX = 'jahidulislam42001@gmail.com'; // not the sending address
 const reviewToken = () => mail.token(INBOX, 'admin-request.html\\?do=approve');
 const decide = (token, approve) => client(app.url).post('/auth/admin-request/decide', { token, approve });
 /** Signs up as an admin: approved from the site's inbox, then the password is chosen from the emailed link. */
