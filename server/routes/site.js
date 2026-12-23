@@ -1,6 +1,7 @@
 /** What every page needs on load, plus settings, landing-page figures and photos. */
 import { Router } from 'express';
 import { Image, LISTED, Project, User } from '../models.js';
+import { actingAdmin } from '../lib/admin.js';
 import { notFound } from '../lib/errors.js';
 import { requireUser } from '../lib/sessions.js';
 import * as present from '../lib/present.js';
@@ -12,6 +13,7 @@ export const site = Router();
 site.get('/bootstrap', async (req, res) => {
   const me = req.user;
   if (!me) return res.json({ me: null });
+  if (actingAdmin(me)) return res.json({ me: present.admin(me), counts: {} });
   const [profile, counts] = await Promise.all([present.student(me, me), unreadCounts(me._id)]);
   res.json({ me: profile, counts });
 });

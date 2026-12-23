@@ -13,14 +13,15 @@
   const S = CC.store;
   const U = CC.utils;
 
-  const ADMIN_EMAIL = 'admin.demo@campusconnect.example'; // opens the first sample student, with admin rights
+  const ADMIN_EMAIL = 'admin.demo@campusconnect.example'; // opens the admin dashboard on the sample data
+  const ADMIN = { id: 'adm-demo', name: 'Demo Admin', email: ADMIN_EMAIL, admin: true, avatar: null, skills: [], links: {} };
   const LATENCY = 260;
   const delay = (value, ms) => new Promise((resolve) => setTimeout(() => resolve(clone(value)), ms == null ? LATENCY : ms));
   const fail = (message, ms) => new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms == null ? LATENCY : ms));
   const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
   const norm = (s) => String(s || '').toLowerCase().trim();
 
-  function meId() { const s = S.getSession(); return s ? s.userId : null; }
+  function meId() { const s = S.getSession(); return s ? (s.admin ? ADMIN.id : s.userId) : null; }
   function requireMe() { const id = meId(); if (!id) throw new Error('Not signed in'); return id; }
   function students() { return S.get('students'); }
   function findStudent(id) { return students().find((s) => s.id === id); }
@@ -82,11 +83,10 @@
     if (!amAdmin()) return fail('Only admins can do this.');
     const list = S.get(key), x = list.find((r) => r.id === id);
     if (!x) return fail('This no longer exists.');
-    if (id === meId()) return fail('You can’t do this to your own account.');
     change(x);
     if (action !== 'delete') S.set(key, list); // deleting saves the shorter list itself
     const log = S.get('adminLog');
-    log.unshift({ id: U.uid('log'), adminId: meId(), adminName: findStudent(meId()).name, action: action, targetType: key === 'students' ? 'student' : 'project', targetId: id, targetName: x.name || x.title, reason: reason || '', createdAt: new Date().toISOString() });
+    log.unshift({ id: U.uid('log'), adminId: meId(), adminName: api.auth.currentUser().name, action: action, targetType: key === 'students' ? 'student' : 'project', targetId: id, targetName: x.name || x.title, reason: reason || '', createdAt: new Date().toISOString() });
     S.set('adminLog', log);
     return delay(true);
   }
@@ -99,19 +99,22 @@
       currentUserId: meId,
       /** Log in with this address to try the admin panel on the sample data. */
       ADMIN_EMAIL: ADMIN_EMAIL,
-      currentUser() { const s = publicStudent(findStudent(meId())); if (s && amAdmin()) s.admin = true; return s || null; },
+      currentUser() { return amAdmin() ? Object.assign({}, ADMIN, { name: S.getSession().name || ADMIN.name }) : publicStudent(findStudent(meId())) || null; },
       /** The sample student shown on the log-in card while their email is typed. */
       previewByEmail(email) { return clone(publicStudent(students().find((s) => norm(s.email) === norm(email)))) || null; },
       /** Keeps the signed-in student's "last active" fresh. */
       touch() { const list = students(); const s = list.find((x) => x.id === meId()); if (s) { s.lastActive = new Date().toISOString(); S.set('students', list); } },
 
       login(email, password, remember, as) {
-        const admin = as === 'admin', demoAdmin = norm(email) === ADMIN_EMAIL;
-        const user = students().find((s) => (demoAdmin ? s.id === 'stu-01' : norm(s.email) === norm(email)));
+        if (as === 'admin') {
+          if (norm(email) !== ADMIN_EMAIL || password !== 'campus123') return fail('That email and password don’t match an admin account. If you’re a student, choose “As student”.', 700);
+          S.setSession({ userId: ADMIN.id, at: Date.now(), admin: true }, remember);
+          return delay(ADMIN, 700);
+        }
+        const user = students().find((s) => norm(s.email) === norm(email));
         if (!user || user.password !== password) return fail('That email and password don’t match an account. Check both and try again.', 700);
-        if (admin && !demoAdmin) return fail('This account isn’t an admin. Choose “As student” to log in.', 700);
         if (user.banned) return fail('This account was banned by an admin. Reason: ' + user.banned.reason, 700);
-        S.setSession({ userId: user.id, at: Date.now(), admin: admin }, remember);
+        S.setSession({ userId: user.id, at: Date.now() }, remember);
         return delay(publicStudent(user), 700);
       },
 
@@ -139,7 +142,10 @@
         return delay({ email: email }, 900);
       },
 
+      requestAdminAccess() { return fail('Admin sign-up needs the real site. To look around, log in with the demo admin account.', 700); },
+
       changePassword(current, next) {
+        if (amAdmin()) return fail('The demo admin’s password can’t be changed.');
         const list = students(); const me = list.find((s) => s.id === requireMe());
         if (me.password !== current) return fail('Your current password is incorrect.');
         me.password = next; S.set('students', list);
@@ -424,6 +430,7 @@
 
     /* ----------------------------------------------------------------- ADMIN  */
     admin: {
+      rename(name) { S.setSession(Object.assign(S.getSession(), { name: name }), true); return delay(api.auth.currentUser()); },
       overview() {
         const st = students(), ps = projects(), week = Date.now() - 7 * 86400000;
         return delay({
@@ -438,7 +445,7 @@
         const list = students().filter((s) => (!q || s.id === f.q || [s.name, s.email, s.studentId, s.university, s.department].some((v) => norm(v).includes(q))) && (f.status !== 'banned' || s.banned) && !['unconfirmed', 'sample'].includes(f.status));
         return adminPage(list, f, (s) => ({
           id: s.id, name: s.name, email: s.email, studentId: s.studentId, university: s.university, avatar: s.avatar, availability: s.availability, lastActive: s.lastActive,
-          createdAt: s.createdAt || U.daysFromNow(-90), emailConfirmed: true, sample: false, admin: s.id === meId(), banned: s.banned || null, projects: projects().filter((p) => p.ownerId === s.id && p.status !== 'draft').length
+          createdAt: s.createdAt || U.daysFromNow(-90), emailConfirmed: true, sample: false, banned: s.banned || null, projects: projects().filter((p) => p.ownerId === s.id && p.status !== 'draft').length
         }));
       },
       projects(f) {

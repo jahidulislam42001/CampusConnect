@@ -143,7 +143,7 @@
       '<div class="sidebar__brand">' + brand(me.admin ? 'admin.html' : 'dashboard.html') + '</div>' +
       '<nav style="display:grid;gap:var(--space-5)" aria-label="Sections">' + groups + '</nav>' +
       '<div class="sidebar__foot">' +
-        '<a class="sidebar__me" href="' + (me.admin ? 'settings.html' : 'profile.html') + '">' + CC.ui.avatar(me, 'sm', { status: true }) + '<div><p class="sidebar__me-name">' + U.esc(me.name) + '</p><p class="sidebar__me-dept">' + (me.admin ? 'Logged in as admin' : U.esc(me.university)) + '</p></div></a>' +
+        '<a class="sidebar__me" href="' + (me.admin ? 'settings.html' : 'profile.html') + '">' + CC.ui.avatar(me, 'sm', { status: !me.admin }) + '<div><p class="sidebar__me-name">' + U.esc(me.name) + '</p><p class="sidebar__me-dept">' + (me.admin ? 'Logged in as admin' : U.esc(me.university)) + '</p></div></a>' +
         '<button type="button" class="sidebar__link" data-logout>' + CC.icon('log-out', { size: 19 }) + '<span>Log out</span></button>' +
       '</div></aside><div class="sidebar-backdrop" data-sidebar-close></div>';
   }

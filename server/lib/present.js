@@ -48,11 +48,14 @@ export async function students(users, viewer) {
       completedProjects,
       // sample records carry their own score; for everyone else it grows with the profile
       experienceScore: u.experienceScore || completedProjects * 2 + u.experience.length * 2 + u.achievements.length + u.portfolio.length,
-      ...(mine ? { email: u.email, emailUnconfirmed: needsConfirmation(u), ...(actingAdmin(viewer) ? { admin: true } : {}) } : {})
+      ...(mine ? { email: u.email, emailUnconfirmed: needsConfirmation(u) } : {})
     };
   });
 }
 export async function student(u, viewer) { return (await students([u], viewer))[0]; }
+
+/** An admin's own account. The empty fields let the public pages treat them like any visitor. */
+export const admin = (a) => ({ id: a._id, name: a.name, email: a.email, admin: true, avatar: null, skills: [], links: {} });
 
 /** Share of a project's required skills the student has, 0–100. */
 export function matchScore(project, user) {

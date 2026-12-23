@@ -1,12 +1,11 @@
 /** Admin panel: figures, student accounts, project posts and a log of what admins did. */
 import { Router } from 'express';
-import { AdminLog, Application, EmailToken, Notification, Project, Session, User } from '../models.js';
-import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
-import { isAdmin, logAdmin, requireAdmin } from '../lib/admin.js';
+import { Admin, AdminLog, Application, EmailToken, Notification, Project, Session, User } from '../models.js';
+import { badRequest, conflict, notFound } from '../lib/errors.js';
+import { logAdmin, requireAdmin } from '../lib/admin.js';
 import { limitMail, requireMail, sendLink } from '../lib/mail.js';
 import { deleteProjects, deleteStudent } from '../lib/removal.js';
 import { contains } from '../lib/search.js';
-import { config } from '../config.js';
 import * as present from '../lib/present.js';
 import * as schemas from '../lib/schemas.js';
 
@@ -44,22 +43,27 @@ admin.get('/log', async (req, res) => {
   res.json({ ...rest, items: rows.map(({ _id, ...l }) => ({ id: _id, ...l })) });
 });
 
+/** Their own account. The email stays the approved one, so only the name can change. */
+admin.patch('/me', async (req, res) => {
+  const { name } = schemas.parse(schemas.adminProfile, req.body);
+  res.json(present.admin(await Admin.findByIdAndUpdate(req.user._id, { $set: { name } }, { returnDocument: 'after' }).lean()));
+});
+
 /* ------------------------------------------------------------- Students */
 async function studentViews(users) {
   const counts = await Project.aggregate([{ $match: { ownerId: { $in: users.map((u) => u._id) }, ...POSTED } }, { $group: { _id: '$ownerId', n: { $sum: 1 } } }]);
   const owned = new Map(counts.map((c) => [c._id, c.n]));
   return users.map((u) => ({
     ...present.summary(u), email: u.email, studentId: u.studentId, createdAt: u.createdAt, emailConfirmed: !!u.emailVerifiedAt,
-    admin: isAdmin(u), banned: banView(u), projects: owned.get(u._id) || 0
+    banned: banView(u), projects: owned.get(u._id) || 0
   }));
 }
 const answerStudent = async (res, id) => { res.json((await studentViews([await User.findById(id).lean()]))[0]); };
 
-/** The account an action is about. Admins can't act on themselves or on each other. */
+/** The account an action is about. */
 async function target(req) {
   const u = await User.findById(req.params.id).lean();
   if (!u) throw notFound('This account doesn’t exist any more.');
-  if (isAdmin(u)) throw forbidden(u.name + ' is an admin. Take their address out of ADMIN_EMAILS before you change this account.');
   return u;
 }
 
@@ -95,7 +99,6 @@ admin.delete('/students/:id/ban', async (req, res) => {
 /** For students whose confirmation email never arrives. */
 admin.post('/students/:id/confirm-email', async (req, res) => {
   const u = await target(req);
-  if (config.adminEmails.includes(u.emailKey)) throw forbidden('This address belongs to an admin, so only its owner can confirm it, with the emailed link.');
   const saved = await User.updateOne({ _id: u._id, emailKey: u.emailKey, emailVerifiedAt: null }, { $set: { emailVerifiedAt: new Date() } });
   if (!saved.modifiedCount) throw conflict('This email is already confirmed.');
   await logAdmin(req, 'confirm-email', 'student', u);

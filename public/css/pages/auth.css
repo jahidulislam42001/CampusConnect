@@ -19,6 +19,8 @@
 .auth__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .auth__meta a { font-size: var(--fs-small); color: var(--color-accent-text); }
 .auth__meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.auth__form[hidden] { display: none; }
+.auth-card.is-admin .id-card__meta { visibility: hidden; }
 .auth__as { border: 0; padding: 0; margin: 0; min-width: 0; }
 .auth__as .segmented { display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--radius-md); }
 .auth__as .segmented span { width: 100%; min-height: 42px; justify-content: center; border-radius: var(--radius-sm); }

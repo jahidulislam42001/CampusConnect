@@ -35,7 +35,7 @@
   CC.pages.admin = function (main) {
     const me = CC.api.auth.currentUser();
     if (!me.admin) {
-      main.innerHTML = ui.emptyState({ art: 'people', title: 'Admins only', message: 'You’re logged in as a student. If your account is an admin, log out and log in as an admin.', action: { label: 'Log in as admin' } });
+      main.innerHTML = ui.emptyState({ art: 'people', title: 'Admins only', message: 'You’re logged in as a student. Admins have their own account.', action: { label: 'Log in as admin' } });
       main.querySelector('[data-empty-action]').addEventListener('click', (e) => { ui.busy(e.currentTarget, CC.api.auth.logout()).then(() => { if (CC.demoByChoice) CC.leaveDemo(); location.href = 'login.html?as=admin'; }); });
       return;
     }
@@ -137,14 +137,14 @@
     function studentRow(s) {
       const link = 'profile.html?id=' + encodeURIComponent(s.id);
       return '<article class="adm-row"><div class="adm-row__who">' + ui.avatar(s, 'md') + '<div><h2 class="adm-row__title"><a href="' + link + '">' + U.esc(s.name) + '</a>' +
-          (s.admin ? ui.badge('active', 'Admin') : '') + (s.banned ? ui.badge('banned') : '') + sample(s) + (s.emailConfirmed ? '' : ui.badge('pending', 'Email not confirmed')) + '</h2>' +
+          (s.banned ? ui.badge('banned') : '') + sample(s) + (s.emailConfirmed ? '' : ui.badge('pending', 'Email not confirmed')) + '</h2>' +
         '<p class="adm-row__meta"><span>' + U.esc(s.email) + '</span><span>ID ' + U.esc(s.studentId) + '</span><span>' + U.esc(s.university) + '</span></p>' +
         '<p class="adm-row__meta"><span>Joined ' + U.formatDate(s.createdAt) + '</span><span>Active ' + U.timeAgo(s.lastActive) + '</span><span>' + U.plural(s.projects, 'project') + ' posted</span></p>' + reason(s) + '</div></div>' +
-        (s.admin ? '' : actions(s, s.name, menuLink(link, 'user', 'View profile') +
+        actions(s, s.name, menuLink(link, 'user', 'View profile') +
           (s.projects ? menuLink(U.esc(address('projects', { q: s.id })), 'folder-kanban', 'See their projects') : '') +
           (s.emailConfirmed ? '' : menuItem('confirm', s.id, 'mail', 'Confirm email for them')) +
           (s.sample || s.banned ? '' : menuItem('password', s.id, 'key-round', 'Email a password link')) +
-          '<div class="dropdown__sep"></div>' + menuItem('delete', s.id, 'trash-2', 'Delete account', true))) + '</article>';
+          '<div class="dropdown__sep"></div>' + menuItem('delete', s.id, 'trash-2', 'Delete account', true)) + '</article>';
     }
 
     function projectRow(p) {

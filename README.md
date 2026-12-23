@@ -85,7 +85,7 @@ The first start creates the indexes and adds the sample students and projects. S
 | `SMTP_USER`, `SMTP_PASSWORD` | for emails | The account emails are sent from. See [Emails](#emails) |
 | `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | no | Another provider than Gmail, or another sender address |
 | `SITE_URL` | no | Address used in email links. Vercel fills this in by itself |
-| `ADMIN_EMAILS` | for the admin panel | Emails of the accounts that run the site, separated by commas. See [Admin panel](#admin-panel) |
+| `ADMIN_EMAILS` | for the admin panel | Emails that may have an admin account, separated by commas. See [Admin panel](#admin-panel) |
 | `SEED_SAMPLES` | no | `false` starts without the sample students and projects |
 | `PORT` | no | Local port, 3000 by default |
 
@@ -122,7 +122,7 @@ Until this is done, nobody has to confirm an address and "Forgot password" says 
 
 ### Admin panel
 
-Admins are ordinary accounts whose email is listed in `ADMIN_EMAILS`. On the login page they choose **As admin** and get their own dashboard and menu instead of the student pages. The same account logged in **As student** has no admin rights. Admins can:
+Admins have their own accounts with a name, an email and a password. They need no student account, student ID or profile, and they appear nowhere on the site. On the login page they choose **As admin** and get their own dashboard and menu. Admin accounts can't post, apply or send messages; someone who also studies can have a separate student account, even with the same email. Admins can:
 
 - search all students, see their email and student ID, ban or unban them, or delete an account with everything in it
 - confirm an email by hand, or send a student a link to choose a new password
@@ -131,11 +131,13 @@ Admins are ordinary accounts whose email is listed in `ADMIN_EMAILS`. On the log
 
 To make someone an admin:
 
-1. They sign up on the site and confirm their email. An unconfirmed address never gets admin rights.
-2. In Vercel, open **Settings, Environment Variables** and add `ADMIN_EMAILS` for **Production** only. Previews share the live database, so they don't need it.
-3. Redeploy.
+1. In Vercel, open **Settings, Environment Variables** and add their email to `ADMIN_EMAILS` for **Production** only. Any address works, it doesn't have to be a university one. Previews share the live database, so they don't need it.
+2. Redeploy.
+3. They open **Sign up**, choose **As admin**, and get an email with a link to choose their password. This needs [emails](#emails) to be set up.
 
-Banning can be undone and deleting can't. A banned email and student ID can't sign up again, while a deleted student can. Admins can't ban or delete each other. Drafts and private messages stay private, also from admins. There is no sign-up as an admin, because then anyone could become one.
+Only approved addresses get that email, so strangers can't make themselves an admin. Taking an address out of `ADMIN_EMAILS` ends their access.
+
+Banning can be undone and deleting can't. A banned email and student ID can't sign up again, while a deleted student can. Drafts and private messages stay private, also from admins.
 
 To try it on sample data, choose **As admin** on the login page and press "Fill in demo account" (`admin.demo@campusconnect.example` / `campus123`). Like the other demo account, it only changes data in your own browser.
 

@@ -13,21 +13,22 @@
 
   CC.pages.settings = function (main) {
     const me = CC.api.auth.currentUser();
-    const demo = CC.api.mode === 'demo';
-    const nav = NAV.filter((n) => demo || n[0] !== 'demo');
-    return CC.api.settings.get().then((st) => {
+    const demo = CC.api.mode === 'demo', admin = !!me.admin; // admins have no profile or notifications
+    const nav = NAV.filter((n) => (demo || n[0] !== 'demo') && !(admin && ['profile-vis', 'notify'].includes(n[0])));
+    return (admin ? Promise.resolve({}) : CC.api.settings.get()).then((st) => {
       main.innerHTML =
-        '<header class="page-head page-enter"><div><h1 class="page-head__title">Settings</h1><p class="page-head__sub">Manage your account, who can see your profile and what we notify you about.</p></div></header>' +
+        '<header class="page-head page-enter"><div><h1 class="page-head__title">Settings</h1><p class="page-head__sub">' + (admin ? 'Manage your admin account.' : 'Manage your account, who can see your profile and what we notify you about.') + '</p></div></header>' +
         '<div class="settings"><nav class="settings__nav" aria-label="Settings sections">' + nav.map((n, i) => '<a href="#' + n[0] + '"' + (i === 0 ? ' class="is-current"' : '') + '>' + CC.icon(n[2], { size: 18 }) + n[1] + '</a>').join('') + '</nav>' +
         '<div class="settings__body">' +
 
-          card('account', 'Account', 'Your name and student details. Your email is used to sign in.',
+          card('account', 'Account', admin ? 'Your name appears in the activity log.' : 'Your name and student details. Your email is used to sign in.',
             '<form data-account novalidate>' +
               ui.field({ id: 'name', label: 'Full name', required: true, value: me.name, attrs: ' minlength="3"', autocomplete: 'name' }) +
+              (admin ? '<p class="text-sm text-secondary">You log in with <strong>' + U.esc(me.email) + '</strong>. An admin’s email can’t be changed here.</p>' :
               '<div class="form-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-4)">' +
                 ui.field({ id: 'email', label: 'University email', type: 'email', required: true, value: me.email, attrs: ' data-uni-email', autocomplete: 'email' }) +
                 ui.field({ id: 'studentId', label: 'Student ID', required: true, value: me.studentId, attrs: ' data-pattern="^[A-Za-z0-9-]{5,16}$" data-msg-pattern="Student IDs are 5–16 letters, numbers or dashes."' }) +
-              '</div>' +
+              '</div>') +
               '<div class="settings-card__foot"><button type="reset" class="btn btn--ghost">Cancel</button><button type="submit" class="btn btn--primary">Save account</button></div>' +
             '</form>') +
 
@@ -37,7 +38,7 @@
               themeChoice('light', 'Light', 'Soft mint-white, easier in bright rooms.') +
             '</div></fieldset>') +
 
-          card('profile-vis', 'Profile visibility', 'Choose who can see your profile and portfolio.',
+          (admin ? '' : card('profile-vis', 'Profile visibility', 'Choose who can see your profile and portfolio.',
             '<form data-visibility><fieldset style="border:0;padding:0" class="field"><legend class="field__label" style="margin-bottom:var(--space-2)"><span>Profile</span></legend><div class="choice-list">' +
               choice('profileVisibility', 'public', 'Everyone', 'Anyone with the link, including people who aren’t signed in.', st.profileVisibility) +
               choice('profileVisibility', 'students', 'Signed-in students only', 'Hidden from search engines and visitors.', st.profileVisibility) +
@@ -52,7 +53,7 @@
               toggle('notifyInvites', 'Team invitations', 'When a project owner invites you to join.', st.notifyInvites) +
               toggle('notifyMessages', 'Messages', 'New direct messages from other students.', st.notifyMessages) +
               (demo ? toggle('emailDigest', 'Weekly email digest', 'A Monday summary of new projects in your categories.', st.emailDigest) : '') +
-            '</div>') +
+            '</div>')) +
 
           card('security', 'Security', 'Change your password or sign out of this device.',
             '<form data-password novalidate>' +
@@ -71,11 +72,13 @@
       /* Account */
       const acc = main.querySelector('[data-account]');
       ui.bindForm(acc, (data) => {
+        if (admin) { ui.busy(acc.querySelector('[type="submit"]'), CC.api.admin.rename(data.get('name').trim())).then(() => ui.toast('Account saved')).catch((err) => ui.toast.error('Couldn’t save your account', err.message)); return; }
         const email = data.get('email').trim();
         ui.busy(acc.querySelector('[type="submit"]'), CC.api.students.update(me.id, { name: data.get('name').trim(), email: email, studentId: data.get('studentId').trim() })).then((saved) => (saved.emailUnconfirmed && email !== me.email ? ui.toast('Account saved', 'We sent a link to ' + email + '. Open it to confirm the new address.') : ui.toast('Account saved'))).catch((err) => ui.toast.error('Couldn’t save your account', err.message));
       });
       acc.addEventListener('reset', () => setTimeout(() => U.qsa('.field', acc).forEach((f) => f.classList.remove('is-invalid', 'is-valid')), 0));
 
+      if (!admin) {
       /* Visibility */
       main.querySelector('[data-visibility]').addEventListener('change', (e) => {
         const f = e.currentTarget;
@@ -87,6 +90,7 @@
         const patch = {}; patch[e.target.name] = e.target.checked;
         CC.api.settings.save(patch).then(() => ui.toast(e.target.checked ? 'Turned on' : 'Turned off', { type: 'info', message: e.target.closest('.setting-row').querySelector('strong').textContent, duration: 2000 })).catch((err) => { e.target.checked = !e.target.checked; ui.toast.error('Couldn’t save that', err.message); });
       });
+      }
 
       /* Password */
       const pw = main.querySelector('[data-password]');

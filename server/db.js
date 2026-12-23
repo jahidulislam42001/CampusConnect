@@ -8,7 +8,7 @@ import { sampleData } from './reference.js';
 mongoose.set('bufferCommands', false); // fail straight away instead of queueing while disconnected
 mongoose.set('strictQuery', true);
 
-const SETUP_VERSION = 3; // raise when indexes or stored fields change
+const SETUP_VERSION = 4; // raise when indexes or stored fields change
 let ready = null;
 
 /** Connects once and reuses the connection, also between serverless invocations. */
@@ -39,7 +39,7 @@ async function open() {
   const done = await models.Meta.findById('setup').lean();
   if (done && done.version >= SETUP_VERSION) return;
   // Safe to run twice at once (two servers starting together): every step is idempotent.
-  for (const name of ['User', 'Project', 'Application', 'Notification', 'Message', 'Activity', 'Image', 'Session', 'EmailToken', 'RateLimit', 'AdminLog']) {
+  for (const name of ['User', 'Admin', 'Project', 'Application', 'Notification', 'Message', 'Activity', 'Image', 'Session', 'EmailToken', 'RateLimit', 'AdminLog']) {
     await models[name].createIndexes();
   }
   if (!done && config.seedSamples) await seed();
