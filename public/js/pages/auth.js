@@ -45,6 +45,26 @@
     const top = main.querySelector(".auth__top p"); if (top && !main.querySelector("[data-theme-toggle]")) top.insertAdjacentHTML("afterend", CC.theme.button("theme-toggle--icon"));
   }
 
+  /** The ID card on the stage: students have a department, year and ID, admins don't. */
+  function cardRole(admin) {
+    const card = document.querySelector('[data-auth-card]');
+    card.classList.toggle('is-admin', admin); card.querySelector('[data-card-role]').textContent = admin ? 'Site admin' : 'Valid student';
+    U.qsa('[data-bind="university"]', card).forEach((el) => { el.dataset.empty = admin ? 'Admin' : 'Your university'; if (el.classList.contains('is-placeholder') || admin) el.textContent = el.dataset.empty; });
+  }
+  /** Replaces a form with "check your inbox". `send` runs again from the button. */
+  function showSent(wrap, message, back, send) {
+    const env = document.querySelector('[data-envelope]'); if (env) env.classList.add('is-sent');
+    wrap.innerHTML =
+      '<div class="sent" role="status"><span class="sent__icon">' + CC.icon('mail', { size: 28 }) + '</span>' +
+      '<h1 class="auth__title">Check your inbox</h1><p class="auth__sub">' + message + '</p>' +
+      '<p class="text-sm text-muted">Nothing there after a few minutes? Check your spam folder or send it again.</p>' +
+      '<div class="cluster" style="--cluster-gap:var(--space-3)"><a class="btn btn--primary" href="' + back + '">Back to log in</a><button type="button" class="btn btn--secondary" data-resend>Send again</button></div></div>';
+    wrap.querySelector('[data-resend]').addEventListener('click', (e) => { ui.busy(e.currentTarget, send()).then(() => ui.toast('Sent again')).catch((err) => ui.toast.error('Couldn’t send it', err.message)); });
+    wrap.querySelector('h1').setAttribute('tabindex', '-1'); wrap.querySelector('h1').focus();
+  }
+  const strong = (email) => '<strong style="color:var(--color-text)">' + U.esc(email) + '</strong>';
+  const adminSent = (email) => 'If ' + strong(email) + ' is approved for an admin account, a link to choose your password is on its way. It works for one hour.';
+
   /* ------------------------------------------------------------- Register */
   CC.pages.register = function (main) {
     brand(main);
@@ -70,6 +90,26 @@
 
     ui.bindStrength(form.querySelector('#password'), form.querySelector('.strength'));
     bindCard(form);
+
+    /* Admins: no student details. The password is chosen from the emailed link, which proves the address is theirs. */
+    const wrap = main.querySelector('[data-signup-wrap]'), adminForm = main.querySelector('[data-admin-signup]');
+    adminForm.querySelector('[data-fields]').outerHTML =
+      ui.field({ id: 'admin-name', label: 'Full name', required: true, autocomplete: 'name', attrs: ' minlength="3" data-msg-minlength="Enter your full name."' }) +
+      ui.field({ id: 'admin-email', label: 'Email', type: 'email', required: true, placeholder: 'you@example.com', autocomplete: 'email', hint: 'Any email works, as long as it has been approved for an admin account.' });
+    function showRole() {
+      const admin = main.querySelector('[name="as"]:checked').value === 'admin';
+      form.hidden = admin; adminForm.hidden = !admin; cardRole(admin);
+      wrap.querySelector('.auth__title').textContent = admin ? 'Create your admin account' : 'Create your student account';
+      wrap.querySelector('[data-sub]').textContent = admin ? 'You don’t need a student ID or a profile. We’ll email you a link to choose your password.' : 'Use your university email so other students know you’re one of them.';
+    }
+    U.on(main, 'change', '[name="as"]', showRole);
+    if (U.param('as') === 'admin') main.querySelector('[name="as"][value="admin"]').checked = true;
+    showRole();
+    ui.bindForm(adminForm, (data) => {
+      hideFormError(adminForm);
+      const email = data.get('admin-email').trim(), send = () => CC.api.auth.requestAdminAccess(email, data.get('admin-name').trim());
+      ui.busy(adminForm.querySelector('[type="submit"]'), send()).then(() => showSent(wrap, adminSent(email), 'login.html?as=admin', send)).catch((err) => showFormError(adminForm, err.message));
+    });
     form.querySelector('[data-terms]').addEventListener('click', (e) => {
       e.preventDefault();
       ui.modal({
@@ -108,7 +148,11 @@
       text('[data-sub]', admin ? 'Log in to look after the students and projects on CampusConnect.' : 'Log in to pick up your projects, applications and messages.');
       text('[type="submit"]', admin ? 'Log in as admin' : 'Log in');
       text('[data-demo-text]', admin ? 'Look around the admin dashboard with sample students and projects. The demo stays in your browser.' : 'Log in as Nafisa, a CSE student with projects, applications and messages already set up. The demo stays in your browser.');
-      form.querySelector('[data-signup]').hidden = admin; // nobody can sign up as an admin
+      form.querySelector('[data-signup]').href = admin ? 'register.html?as=admin' : 'register.html';
+      form.querySelector('[data-forgot-link]').href = admin ? 'forgot-password.html?as=admin' : 'forgot-password.html';
+      form.querySelector('label[for="email"] span').firstChild.textContent = admin ? 'Email' : 'University email';
+      form.querySelector('#email').placeholder = admin ? 'you@example.com' : 'you@university.edu';
+      cardRole(admin);
       hideFormError(form);
     }
     U.on(form, 'change', '[name="as"]', showRole);
@@ -136,7 +180,7 @@
     });
 
     if (U.param('loggedout')) ui.toast('You’ve logged out', { type: 'info', message: 'See you soon.' });
-    if (U.param('reset')) ui.toast('Password changed', 'Log in with your new password.');
+    if (U.param('reset')) ui.toast('Password saved', 'Log in with your new password.');
     if (next) ui.toast.info('Log in to continue', forAdmin ? 'That page is only available to admins.' : 'That page is only available to signed-in students.');
 
     ui.bindForm(form, (data) => {
@@ -155,23 +199,15 @@
     brand(main);
     const wrap = main.querySelector('[data-forgot-wrap]');
     const form = main.querySelector('[data-forgot]');
-    form.querySelector('[data-fields]').outerHTML = ui.field({ id: 'email', label: 'University email', type: 'email', required: true, placeholder: 'you@university.edu', autocomplete: 'email' });
+    const admin = U.param('as') === 'admin', back = admin ? 'login.html?as=admin' : 'login.html';
+    if (admin) { U.qsa('a[href="login.html"]', main).forEach((a) => { a.href = back; }); wrap.querySelector('[data-sub]').textContent = 'Enter the email of your admin account. We’ll send a link to choose a new password.'; }
+    form.querySelector('[data-fields]').outerHTML = ui.field({ id: 'email', label: admin ? 'Email' : 'University email', type: 'email', required: true, placeholder: admin ? 'you@example.com' : 'you@university.edu', autocomplete: 'email' });
     ui.bindForm(form, (data) => {
       const email = data.get('email');
       hideFormError(form);
-      ui.busy(form.querySelector('[type="submit"]'), CC.api.auth.requestPasswordReset(email)).then(() => {
-        const env = document.querySelector('[data-envelope]'); if (env) env.classList.add('is-sent');
-        wrap.innerHTML =
-          '<div class="sent" role="status"><span class="sent__icon">' + CC.icon('mail', { size: 28 }) + '</span>' +
-          '<h1 class="auth__title">Check your inbox</h1>' +
-          '<p class="auth__sub">If an account exists for <strong style="color:var(--color-text)">' + U.esc(email) + '</strong>, a reset link is on its way. It expires in 30 minutes.</p>' +
-          '<p class="text-sm text-muted">Nothing there after a few minutes? Check your spam folder or send it again.</p>' +
-          '<div class="cluster" style="--cluster-gap:var(--space-3)"><a class="btn btn--primary" href="login.html">Back to log in</a><button type="button" class="btn btn--secondary" data-resend>Send again</button></div></div>';
-        wrap.querySelector('[data-resend]').addEventListener('click', (e) => {
-          ui.busy(e.currentTarget, CC.api.auth.requestPasswordReset(email)).then(() => ui.toast('Reset link sent again', 'Sent to ' + email + '.'));
-        });
-        wrap.querySelector('h1').setAttribute('tabindex', '-1'); wrap.querySelector('h1').focus();
-      }).catch((err) => showFormError(form, err.message));
+      const send = () => (admin ? CC.api.auth.requestAdminAccess(email) : CC.api.auth.requestPasswordReset(email));
+      ui.busy(form.querySelector('[type="submit"]'), send()).then(() => showSent(wrap, admin ? adminSent(email) : 'If an account exists for ' + strong(email) + ', a reset link is on its way. It expires in 30 minutes.', back, send))
+        .catch((err) => showFormError(form, err.message));
     });
   };
 
@@ -186,8 +222,10 @@
 
   CC.pages.reset = function (main) {
     brand(main);
+    const admin = U.param('as') === 'admin'; // takeToken clears the address
     const token = takeToken();
     const form = main.querySelector('[data-reset]');
+    if (admin) { U.qsa('a[href="login.html"], a[href="forgot-password.html"]', main).forEach((a) => { a.href = a.getAttribute('href') + '?as=admin'; }); main.querySelector('.auth__title').textContent = 'Choose your admin password'; }
     form.querySelector('[data-fields]').outerHTML =
       '<div class="field"><label class="field__label" for="password"><span>New password<span class="req" aria-hidden="true">*</span></span></label>' +
         '<div class="input-group"><input class="input" id="password" name="password" type="password" required autocomplete="new-password" minlength="8" data-strong placeholder="At least 8 characters">' +
@@ -198,8 +236,8 @@
     ui.bindStrength(form.querySelector('#password'), form.querySelector('.strength'));
     ui.bindForm(form, (data) => {
       hideFormError(form);
-      ui.busy(form.querySelector('[type="submit"]'), CC.serverApi.auth.resetPassword(token, data.get('password')))
-        .then(() => { CC.leaveDemo(); location.href = 'login.html?reset=1'; })
+      ui.busy(form.querySelector('[type="submit"]'), CC.serverApi.auth.resetPassword(token, data.get('password'), admin ? 'admin' : 'student'))
+        .then(() => { CC.leaveDemo(); location.href = 'login.html?reset=1' + (admin ? '&as=admin' : ''); })
         .catch((err) => showFormError(form, err.message));
     });
   };

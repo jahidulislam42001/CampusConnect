@@ -67,5 +67,5 @@ students.patch('/:id', requireUser, async (req, res) => {
     .catch((err) => { throw accountConflict(err, patch.university || me.university); });
   await deleteImages(me._id, unused);
   if (user.emailKey !== me.emailKey) await sendConfirmation(user, req.ip);
-  res.json(await present.student(user, me));
+  res.json(await present.student(user, user));
 });

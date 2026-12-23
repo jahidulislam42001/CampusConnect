@@ -30,9 +30,11 @@ export const register = z.object({
 });
 export const login = z.object({ email: z.string().max(200), password: z.string().max(200), remember: z.boolean().default(false), as: z.enum(['student', 'admin']).default('student') });
 export const emailOnly = z.object({ email });
+export const adminAccess = z.object({ email, name: name.optional() }); // no name: they forgot their password
+export const adminProfile = z.object({ name });
 const linkToken = z.string({ error: 'This link is incomplete. Open it from the email again.' }).regex(/^[\w-]{43}$/, 'This link is incomplete. Open it from the email again.');
 export const confirmEmail = z.object({ token: linkToken });
-export const resetPassword = z.object({ token: linkToken, next: newPassword });
+export const resetPassword = z.object({ token: linkToken, next: newPassword, as: z.enum(['student', 'admin']).default('student') });
 export const changePassword = z.object({ current: z.string().max(200), next: newPassword });
 
 const image = z.string().max(1500000, 'That image is too large. Choose one under 1 MB.').nullish(); // contents are checked in lib/images.js

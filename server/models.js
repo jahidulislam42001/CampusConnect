@@ -50,6 +50,15 @@ userSchema.index({ emailKey: 1 }, { unique: true });
 userSchema.index({ university: 1, studentIdKey: 1 }, { unique: true });
 userSchema.index({ lastActive: -1 });
 
+/** The people who run the site. Not students: they have no profile and appear nowhere. See lib/admin.js. */
+const adminSchema = new Schema({
+  _id: id('adm'), name: { type: String, required: true }, email: { type: String, required: true },
+  emailKey: { type: String, required: true }, // lower-cased, unique
+  passwordHash: { type: String, default: null }, // null until they open the link we emailed
+  lastActive: now, createdAt: now
+}, options);
+adminSchema.index({ emailKey: 1 }, { unique: true });
+
 const projectSchema = new Schema({
   _id: id('p'),
   ownerId: { type: String, required: true },
@@ -136,6 +145,7 @@ adminLogSchema.index({ createdAt: -1 });
 const metaSchema = new Schema({ _id: String, version: Number, at: Date, minutes: Number }, options);
 
 export const User = mongoose.model('User', userSchema);
+export const Admin = mongoose.model('Admin', adminSchema);
 export const Project = mongoose.model('Project', projectSchema);
 export const Application = mongoose.model('Application', applicationSchema);
 export const Notification = mongoose.model('Notification', notificationSchema);

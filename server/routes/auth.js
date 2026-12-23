@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import { EmailToken, Notification, Session, User } from '../models.js';
+import { Admin, EmailToken, Notification, Session, User } from '../models.js';
 import { config } from '../config.js';
-import { isAdmin } from '../lib/admin.js';
+import { actingAdmin, isAdmin } from '../lib/admin.js';
 import { ApiError, badRequest, conflict, forbidden, isDuplicateKey, unauthorized } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/passwords.js';
 import { expired, limitMail, mailReady, needsConfirmation, readToken, requireMail, sendLink } from '../lib/mail.js';
 import { limit } from '../lib/rateLimit.js';
-import { endOtherSessions, endSession, requireUser, startSession } from '../lib/sessions.js';
+import { endOtherSessions, endSession, requireAccount, requireUser, startSession } from '../lib/sessions.js';
 import * as schemas from '../lib/schemas.js';
 import * as present from '../lib/present.js';
 
@@ -45,33 +45,53 @@ auth.post('/login', async (req, res) => {
   const wait = 'Too many log-in attempts. Wait 15 minutes and try again.';
   await limit('login-ip', req.ip, 200, 15 * MINUTE, wait);
   await limit('login', req.ip + ':' + emailKey, 10, 15 * MINUTE, wait);
+  if (as === 'admin') {
+    const admin = await Admin.findOne({ emailKey }).lean();
+    if (!(await verifyPassword(password, admin && admin.passwordHash)) || !isAdmin(admin)) {
+      throw new ApiError(400, 'wrong_login', 'That email and password don’t match an admin account. If you’re a student, choose “As student”.');
+    }
+    await endSession(req, res);
+    await startSession(req, res, admin._id, remember, true);
+    return res.json(present.admin(admin));
+  }
   const user = await User.findOne({ emailKey }).lean();
   if (!(await verifyPassword(password, user && user.passwordHash))) {
     throw new ApiError(400, 'wrong_login', 'That email and password don’t match an account. Check both and try again.');
   }
   if (user.bannedAt) throw forbidden('This account was banned by an admin. Reason: ' + user.banReason); // only shown to someone who knows the password
-  if (as === 'admin' && !isAdmin(user)) {
-    throw forbidden(config.adminEmails.includes(emailKey) ? 'Confirm your email before you log in as an admin. Log in as a student to send a new link.' : 'This account isn’t an admin. Choose “As student” to log in.');
-  }
   await endSession(req, res);
-  await startSession(req, res, user._id, remember, as === 'admin');
-  user.adminSession = as === 'admin';
+  await startSession(req, res, user._id, remember);
   res.json(await present.student(user, user));
 });
 
 auth.post('/logout', async (req, res) => { await endSession(req, res); res.json(true); });
 
-auth.post('/password', requireUser, async (req, res) => {
+auth.post('/password', requireAccount, async (req, res) => {
   const { current, next } = schemas.parse(schemas.changePassword, req.body);
   await limit('password', req.user._id, 10, 15 * MINUTE);
   if (!(await verifyPassword(current, req.user.passwordHash))) throw badRequest('Your current password is incorrect.');
-  const changed = await User.updateOne({ _id: req.user._id, passwordHash: req.user.passwordHash }, { $set: { passwordHash: await hashPassword(next) } });
+  const changed = await (actingAdmin(req.user) ? Admin : User).updateOne({ _id: req.user._id, passwordHash: req.user.passwordHash }, { $set: { passwordHash: await hashPassword(next) } });
   if (!changed.modifiedCount) throw unauthorized();
   await endOtherSessions(req, req.user._id);
   res.json(true);
 });
 
 /* ---- Links sent by email ---- */
+/** Admin sign-up and forgotten admin passwords: emails approved addresses a link to choose a password. */
+auth.post('/admin-access', async (req, res) => {
+  requireMail();
+  const { email, name } = schemas.parse(schemas.adminAccess, req.body);
+  const emailKey = email.toLowerCase();
+  if (!config.adminEmails.length) throw new ApiError(501, 'no_admins', 'Admin accounts aren’t open yet: no email has been approved.');
+  await limitMail(emailKey, req.ip);
+  if (config.adminEmails.includes(emailKey)) {
+    await Admin.updateOne({ emailKey }, { $setOnInsert: { email, name: name || 'Admin' } }, { upsert: true, setDefaultsOnInsert: true }).catch((err) => { if (!isDuplicateKey(err)) throw err; });
+    if (name) await Admin.updateOne({ emailKey, passwordHash: null }, { $set: { name } }); // signing up again corrects a typo
+    await sendLink('admin', await Admin.findOne({ emailKey }).lean());
+  }
+  res.json(true); // the same answer for an address that isn't approved
+});
+
 auth.post('/password-reset', async (req, res) => {
   requireMail();
   const { email } = schemas.parse(schemas.emailOnly, req.body);
@@ -83,13 +103,15 @@ auth.post('/password-reset', async (req, res) => {
 });
 
 auth.post('/password-reset/finish', async (req, res) => {
-  const { token, next } = schemas.parse(schemas.resetPassword, req.body);
+  const { token, next, as } = schemas.parse(schemas.resetPassword, req.body);
   await limit('link', req.ip, 60, 15 * MINUTE);
   const passwordHash = await hashPassword(next);
-  const who = await readToken('reset', token);
-  const saved = await User.updateOne(who, { $set: { passwordHash, emailVerifiedAt: new Date() } }); // opening the link also proves the address
+  const kind = as === 'admin' ? 'admin' : 'reset';
+  const who = await readToken(kind, token);
+  const saved = as === 'admin' ? await Admin.updateOne(who, { $set: { passwordHash } })
+    : await User.updateOne(who, { $set: { passwordHash, emailVerifiedAt: new Date() } }); // opening the link also proves the address
   if (!saved.matchedCount) throw expired();
-  await Promise.all([Session.deleteMany({ userId: who._id }), EmailToken.deleteMany({ userId: who._id, kind: 'reset' })]);
+  await Promise.all([Session.deleteMany({ userId: who._id }), EmailToken.deleteMany({ userId: who._id, kind })]);
   res.json(true);
 });
 

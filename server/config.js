@@ -7,7 +7,7 @@ export const config = {
   get mongoDb() { return process.env.MONGODB_DB || ''; },
   /** Fill an empty database with the sample students and projects. */
   get seedSamples() { return process.env.SEED_SAMPLES !== 'false'; },
-  /** Accounts that may open the admin panel: their emails, separated by commas. */
+  /** Emails that may have an admin account, separated by commas. */
   get adminEmails() { return (process.env.ADMIN_EMAILS || '').split(/[\s,;]+/).filter(Boolean).map((e) => e.toLowerCase()); },
   /** Emails are switched off until SMTP_USER and SMTP_PASSWORD are set. */
   get smtp() {

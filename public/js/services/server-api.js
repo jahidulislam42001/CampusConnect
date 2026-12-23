@@ -118,8 +118,10 @@
       },
       logout() { return post('/auth/logout').then(() => { me = null; return true; }); },
       requestPasswordReset(email) { return post('/auth/password-reset', { email: email }); },
+      /** Emails an approved address a link to choose an admin password. With a name: sign-up; without: forgotten password. */
+      requestAdminAccess(email, name) { return post('/auth/admin-access', { email: email, name: name }); },
       /** The next two take the token from an emailed link and work without being signed in. */
-      resetPassword(token, next) { return post('/auth/password-reset/finish', { token: token, next: next }); },
+      resetPassword(token, next, as) { return post('/auth/password-reset/finish', { token: token, next: next, as: as }); },
       confirmEmail(token) { return post('/auth/confirm-email', { token: token }); },
       sendConfirmation() { return post('/auth/confirm-email/send'); },
       changePassword(current, next) { return post('/auth/password', { current: current, next: next }); },
@@ -198,6 +200,7 @@
 
     /** Admin panel. The lists take { q, status, page } and answer { items, total, page, pages }. */
     admin: {
+      rename(name) { return patch('/admin/me', { name: name }).then(setMe); },
       overview() { return get('/admin/overview'); },
       students(f) { return get('/admin/students' + query(f, ['q', 'status', 'page'])); },
       projects(f) { return get('/admin/projects' + query(f, ['q', 'status', 'page'])); },

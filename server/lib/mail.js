@@ -1,5 +1,5 @@
 /**
- * Emails with a one-time link: confirm an address, reset a password.
+ * Emails with a one-time link: confirm an address, choose a password.
  * Sent over SMTP (Gmail unless SMTP_HOST says otherwise). Nothing a visitor
  * typed goes into an email, so sign-up can't be used to send spam.
  */
@@ -24,6 +24,11 @@ const KINDS = {
     life: 30 * MINUTE, page: 'reset-password.html', subject: 'Reset your CampusConnect password', title: 'Reset your password', button: 'Choose a new password',
     intro: 'Someone, hopefully you, asked to reset the password of your CampusConnect account.',
     outro: 'The link works once, for 30 minutes. If this wasn’t you, ignore this email and your password stays the same.'
+  },
+  admin: {
+    life: HOUR, page: 'reset-password.html?as=admin', subject: 'Your CampusConnect admin account', title: 'Your admin account', button: 'Choose my password',
+    intro: 'Someone, hopefully you, asked for access to the CampusConnect admin dashboard with this address. Choose a password to finish.',
+    outro: 'The link works once, for one hour. If this wasn’t you, ignore this email and nothing changes.'
   }
 };
 
@@ -78,10 +83,10 @@ export async function sendLink(kind, user) {
 }
 
 const EXPIRED = 'This link has expired or was already used. Ask for a new one.';
-/** Finds who a link belongs to. A reset link is used up by this; a confirmation link may be opened twice. */
+/** Finds who a link belongs to. Password links are used up by this; a confirmation link may be opened twice. */
 export async function readToken(kind, token) {
   const filter = { _id: sha(token), kind, expiresAt: { $gt: new Date() } };
-  const row = await (kind === 'reset' ? EmailToken.findOneAndDelete(filter) : EmailToken.findOne(filter)).lean();
+  const row = await (kind === 'confirm' ? EmailToken.findOne(filter) : EmailToken.findOneAndDelete(filter)).lean();
   if (!row) throw badRequest(EXPIRED);
   return { _id: row.userId, emailKey: row.emailKey }; // matches nobody once the address has changed
 }
