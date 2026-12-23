@@ -12,12 +12,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap">
-  <link rel="stylesheet" href="css/tokens.css?v=20261222h">
-  <link rel="stylesheet" href="css/base.css?v=20261222h">
-  <link rel="stylesheet" href="css/components.css?v=20261222h">
-  <link rel="stylesheet" href="css/layout.css?v=20261222h">
-  <link rel="stylesheet" href="css/pages/auth.css?v=20261222h">
-  <script src="js/boot.js?v=20261222h" data-page="register" defer></script>
+  <link rel="stylesheet" href="css/tokens.css?v=20261223c">
+  <link rel="stylesheet" href="css/base.css?v=20261223c">
+  <link rel="stylesheet" href="css/components.css?v=20261223c">
+  <link rel="stylesheet" href="css/layout.css?v=20261223c">
+  <link rel="stylesheet" href="css/pages/auth.css?v=20261223c">
+  <script src="js/boot.js?v=20261223c" data-page="register" defer></script>
 </head>
 <body>
   <noscript><p style="padding:1rem;background:#f5a524;color:#1d1304">CampusConnect needs JavaScript turned on.</p></noscript>
@@ -25,14 +25,21 @@
     <main id="main" class="auth" tabindex="-1">
       <div class="auth__panel">
         <div class="auth__top"><span data-brand></span><p class="text-sm text-secondary">Already a member? <a href="login.html">Log in</a></p></div>
-        <div class="auth__form-wrap">
+        <div class="auth__form-wrap" data-signup-wrap>
           <h1 class="auth__title">Create your student account</h1>
-          <p class="auth__sub">Use your university email so other students know you’re one of them.</p>
+          <p class="auth__sub" data-sub>Use your university email so other students know you’re one of them.</p>
+          <div class="auth__form"><fieldset class="auth__as"><legend class="visually-hidden">Sign up</legend><div class="segmented"><label><input type="radio" name="as" value="student" checked><span><i data-icon="graduation-cap" data-size="18"></i>As student</span></label><label><input type="radio" name="as" value="admin"><span><i data-icon="shield" data-size="18"></i>As admin</span></label></div></fieldset></div>
           <form class="auth__form" data-register novalidate>
             <div class="auth__error" role="alert" data-form-error><i data-icon="circle-alert" data-size="18"></i><span></span></div>
             <div data-fields></div>
             <button class="btn btn--primary btn--lg btn--block" type="submit">Create account</button>
             <p class="auth__alt">Already have an account? <a href="login.html">Log in</a></p>
+          </form>
+          <form class="auth__form" data-admin-signup novalidate hidden>
+            <div class="auth__error" role="alert" data-form-error><i data-icon="circle-alert" data-size="18"></i><span></span></div>
+            <div data-fields></div>
+            <button class="btn btn--primary btn--lg btn--block" type="submit">Ask for approval</button>
+            <p class="auth__alt">Already have an admin account? <a href="login.html?as=admin">Log in</a></p>
           </form>
         </div>
         <p class="auth__foot" data-demo-only>Demo only: your account is saved in this browser and nothing is sent to a server.</p>
@@ -49,7 +56,7 @@
                 <dl class="id-card__meta"><div><dt>Dept </dt><dd data-bind="department" data-empty="—">—</dd></div><div><dt>Year </dt><dd data-bind="academicYear" data-empty="—">—</dd></div><div><dt>ID </dt><dd class="tabular" data-bind="studentId" data-empty="—">—</dd></div></dl>
               </div>
             </div>
-            <div class="auth-card__sig"><span>Valid student</span><strong data-bind="sig" data-empty="signature">signature</strong></div>
+            <div class="auth-card__sig"><span data-card-role>Valid student</span><strong data-bind="sig" data-empty="signature">signature</strong></div>
             <div class="id-card__strip"></div>
             <span class="auth-card__stamp">VERIFIED</span>
           </article>

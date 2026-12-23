@@ -6,7 +6,7 @@ CampusConnect is one place where students post projects, find teammates by skill
 
 This repository holds the whole app:
 
-- **Frontend** (`public/`): 16 pages in plain HTML, CSS and JavaScript, with no framework and no build step.
+- **Frontend** (`public/`): 17 pages in plain HTML, CSS and JavaScript, with no framework and no build step.
 - **Backend** (`server/`): a Node.js and Express API with a MongoDB database. It handles accounts, projects, applications, teams, messages and notifications.
 
 Without a database the site still works, as a **demo** that runs on sample data in the visitor's own browser.
@@ -83,6 +83,7 @@ The first start creates the indexes and adds the sample students and projects. S
 | `MONGODB_URI` | for real accounts | MongoDB connection string |
 | `MONGODB_DB` | no | Database name, when it isn't in the connection string |
 | `SMTP_USER`, `SMTP_PASSWORD` | for emails | The account emails are sent from. See [Emails](#emails) |
+| `ADMIN_INBOX` | no | Another mailbox to approve new admins. See [Admin panel](#admin-panel) |
 | `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | no | Another provider than Gmail, or another sender address |
 | `SITE_URL` | no | Address used in email links. Vercel fills this in by itself |
 | `SEED_SAMPLES` | no | `false` starts without the sample students and projects |
@@ -119,6 +120,27 @@ Any provider with SMTP works. A free Gmail account needs no domain and sends up 
 
 Until this is done, nobody has to confirm an address and "Forgot password" says emails aren't set up. Afterwards, accounts that haven't confirmed can still log in and browse. Google doesn't recommend Gmail for busy sites, so move to a dedicated provider as the site grows.
 
+### Admin panel
+
+Admins have their own accounts with a name, an email and a password. They need no student account, student ID or profile, and they appear nowhere on the site. On the login page they choose **As admin** and get their own dashboard and menu. Admin accounts can't post, apply or send messages; someone who also studies can have a separate student account, even with the same email. Admins can:
+
+- search all students, see their email and student ID, ban or unban them, or delete an account with everything in it
+- confirm an email by hand, or send a student a link to choose a new password
+- ban, unban, feature or delete any posted project, with a reason the owner sees
+- read a log of what every admin did
+
+To make someone an admin:
+
+1. They open **Sign up**, choose **As admin** and enter their name and email. Any address works, it doesn't have to be a university one.
+2. CampusConnect's own mailbox (`jahidulislam42001@gmail.com`, or `ADMIN_INBOX` when set) gets an email with **Approve** and **Reject**. Both open a page that asks once more, so a mail scanner that opens links can't approve anyone.
+3. After approval, the new admin gets an email with a link to choose their password. After a rejection, they get an email that says so.
+
+This needs [emails](#emails) to be set up. To take someone's access away later, open the same email and choose **Remove access**. Anyone who can read that inbox can approve admins, so keep its password safe and don't forward these emails.
+
+Banning can be undone and deleting can't. A banned email and student ID can't sign up again, while a deleted student can. Drafts and private messages stay private, also from admins.
+
+To try it on sample data, choose **As admin** on the login page and press "Fill in demo account" (`admin.demo@campusconnect.example` / `campus123`). Like the other demo account, it only changes data in your own browser.
+
 ### Live chat
 
 An open chat keeps a connection to `/api/stream`, which `api/stream.js` serves in its own function. It closes in background tabs and after three idle minutes. It also stops for the month after 120 hours in total, because Vercel's free plan pauses the whole site when its memory allowance runs out. Whenever it is off, chats check for new messages every five seconds.
@@ -139,6 +161,7 @@ An open chat keeps a connection to `/api/stream`, which `api/stream.js` serves i
 - [x] Deployment setup for Vercel
 - [x] Emails to confirm an address and reset a password
 - [x] Live chat
+- [x] Admin panel
 - [ ] Email notifications
 
 ## Pages
@@ -149,7 +172,7 @@ All of them are in `public/`.
 |---|---|---|
 | `index.html` | Landing page | everyone |
 | `register.html`, `login.html`, `forgot-password.html` | Sign up, log in, reset password | signed-out visitors |
-| `reset-password.html`, `confirm-email.html` | Opened from an emailed link | everyone |
+| `reset-password.html`, `confirm-email.html`, `admin-request.html` | Opened from an emailed link | everyone |
 | `dashboard.html` | Overview after login | signed in |
 | `explore.html` | Explore projects (search, filters, sort, bookmarks, pagination) | everyone |
 | `project.html?id=…` | Project details and application form | everyone (apply needs sign-in) |
@@ -191,7 +214,7 @@ server/
   index.js            local start; api/index.js and api/stream.js are the same app on Vercel
   app.js              Express app: security checks, routes, errors
   db.js, models.js    connection, first-time setup, Mongoose models and indexes
-  routes/             auth, students, projects, applications, inbox, site
+  routes/             auth, students, projects, applications, inbox, site, admin
   lib/                passwords, sessions, emails, live chat, rate limits, validation, search, what each reader may see
   scripts/            set-password, remove-samples
 test/                 API tests and frontend checks
@@ -239,7 +262,7 @@ Every page talks to `CC.api`. On load, `public/js/services/connect.js` asks `/ap
 
 | Area | Endpoints (all under `/api`) |
 |---|---|
-| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset`, `/auth/password-reset/finish`, `/auth/confirm-email`, `/auth/confirm-email/send` |
+| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset`, `/auth/password-reset/finish`, `/auth/admin-access`, `/auth/admin-request`, `/auth/admin-request/decide`, `/auth/confirm-email`, `/auth/confirm-email/send` |
 | Students | `GET /students`, `GET` and `PATCH /students/:id`, `GET /students/:id/projects` |
 | Projects | `GET` and `POST /projects`, `GET`, `PATCH` and `DELETE /projects/:id`, `GET /projects/mine`, `/featured`, `/recommended`, `/bookmarks`, `PUT` and `DELETE /projects/:id/bookmark` |
 | Teams | `/projects/:id/members/:studentId`, `/invitations`, `/milestones`, `/activity` |
@@ -260,7 +283,7 @@ Errors come back as `{ "error": { "code": "…", "message": "…" } }` with a ma
 
 ## Not built yet
 
-- **Email notifications.** Emails are only sent to confirm an address or reset a password.
+- **Email notifications.** Emails are only sent to confirm an address, reset a password, or decide about a new admin.
 - **Payments.** Paid projects only show a budget.
 
 The sample accounts have no password on the server, so nobody can log in as them there. Their cards carry a "Sample" label.

@@ -13,18 +13,23 @@
   const S = CC.store;
   const U = CC.utils;
 
+  const ADMIN_EMAIL = 'admin.demo@campusconnect.example'; // opens the admin dashboard on the sample data
+  const ADMIN = { id: 'adm-demo', name: 'Demo Admin', email: ADMIN_EMAIL, admin: true, avatar: null, skills: [], links: {} };
   const LATENCY = 260;
   const delay = (value, ms) => new Promise((resolve) => setTimeout(() => resolve(clone(value)), ms == null ? LATENCY : ms));
   const fail = (message, ms) => new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms == null ? LATENCY : ms));
   const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
   const norm = (s) => String(s || '').toLowerCase().trim();
 
-  function meId() { const s = S.getSession(); return s ? s.userId : null; }
+  function meId() { const s = S.getSession(); return s ? (s.admin ? ADMIN.id : s.userId) : null; }
   function requireMe() { const id = meId(); if (!id) throw new Error('Not signed in'); return id; }
   function students() { return S.get('students'); }
   function findStudent(id) { return students().find((s) => s.id === id); }
   function projects() { return S.get('projects'); }
   function findProject(id) { return projects().find((p) => p.id === id); }
+  function amAdmin() { const s = S.getSession(); return !!s && !!s.admin; }
+  /** Projects other students may see: not banned, and neither is their owner. */
+  function listed(p) { const o = findStudent(p.ownerId); return !p.banned && !(o && o.banned); }
   function publicStudent(s) { if (!s) return s; const c = Object.assign({}, s); delete c.password; return c; }
 
   function pushNotification(n) {
@@ -67,21 +72,48 @@
     });
   }
 
+  /* ---- Admin panel, on the sample data ---- */
+  function adminPage(list, f, view) {
+    if (!amAdmin()) return fail('Only admins can do this.');
+    const size = 20, pages = Math.max(1, Math.ceil(list.length / size)), n = Math.min(Math.max(1, Number(f.page) || 1), pages);
+    return delay({ items: list.slice((n - 1) * size, n * size).map(view), total: list.length, page: n, pages: pages });
+  }
+  /** Finds the record, lets `change` edit it, saves the collection and writes the log. */
+  function adminChange(key, id, action, change, reason) {
+    if (!amAdmin()) return fail('Only admins can do this.');
+    const list = S.get(key), x = list.find((r) => r.id === id);
+    if (!x) return fail('This no longer exists.');
+    change(x);
+    if (action !== 'delete') S.set(key, list); // deleting saves the shorter list itself
+    const log = S.get('adminLog');
+    log.unshift({ id: U.uid('log'), adminId: meId(), adminName: api.auth.currentUser().name, action: action, targetType: key === 'students' ? 'student' : 'project', targetId: id, targetName: x.name || x.title, reason: reason || '', createdAt: new Date().toISOString() });
+    S.set('adminLog', log);
+    return delay(true);
+  }
+
   const api = {
     mode: 'demo',
 
     /* ------------------------------------------------------------------ AUTH  */
     auth: {
       currentUserId: meId,
-      currentUser() { return publicStudent(findStudent(meId())) || null; },
+      /** Log in with this address to try the admin panel on the sample data. */
+      ADMIN_EMAIL: ADMIN_EMAIL,
+      currentUser() { return amAdmin() ? Object.assign({}, ADMIN, { name: S.getSession().name || ADMIN.name }) : publicStudent(findStudent(meId())) || null; },
       /** The sample student shown on the log-in card while their email is typed. */
       previewByEmail(email) { return clone(publicStudent(students().find((s) => norm(s.email) === norm(email)))) || null; },
       /** Keeps the signed-in student's "last active" fresh. */
       touch() { const list = students(); const s = list.find((x) => x.id === meId()); if (s) { s.lastActive = new Date().toISOString(); S.set('students', list); } },
 
-      login(email, password, remember) {
+      login(email, password, remember, as) {
+        if (as === 'admin') {
+          if (norm(email) !== ADMIN_EMAIL || password !== 'campus123') return fail('That email and password don’t match an admin account. If you’re a student, choose “As student”.', 700);
+          S.setSession({ userId: ADMIN.id, at: Date.now(), admin: true }, remember);
+          return delay(ADMIN, 700);
+        }
         const user = students().find((s) => norm(s.email) === norm(email));
         if (!user || user.password !== password) return fail('That email and password don’t match an account. Check both and try again.', 700);
+        if (user.banned) return fail('This account was banned by an admin. Reason: ' + user.banned.reason, 700);
         S.setSession({ userId: user.id, at: Date.now() }, remember);
         return delay(publicStudent(user), 700);
       },
@@ -110,7 +142,10 @@
         return delay({ email: email }, 900);
       },
 
+      requestAdminAccess() { return fail('Admin sign-up needs the real site. To look around, log in with the demo admin account.', 700); },
+
       changePassword(current, next) {
+        if (amAdmin()) return fail('The demo admin’s password can’t be changed.');
         const list = students(); const me = list.find((s) => s.id === requireMe());
         if (me.password !== current) return fail('Your current password is incorrect.');
         me.password = next; S.set('students', list);
@@ -122,7 +157,7 @@
     students: {
       list(f) {
         f = f || {};
-        let list = students().map(publicStudent);
+        let list = students().filter((s) => !s.banned).map(publicStudent);
         const q = norm(f.q);
         if (q) list = list.filter((s) => [s.name, s.department, s.university, s.bio].concat(s.skills).some((v) => norm(v).includes(q)));
         if (f.skills && f.skills.length) list = list.filter((s) => f.skills.every((k) => s.skills.map(norm).includes(norm(k))));
@@ -139,7 +174,7 @@
         return delay(list);
       },
       get(id) {
-        const s = findStudent(id); if (!s) return fail('Student not found');
+        const s = findStudent(id); if (!s || (s.banned && !amAdmin())) return fail('Student not found');
         const st = S.get('settings')[id] || {}; const mine = id === meId();
         const hidden = mine ? null : st.profileVisibility === 'private' ? 'private' : st.profileVisibility === 'students' && !meId() ? 'students' : null;
         return delay(Object.assign(publicStudent(s), { profileHidden: hidden, portfolioHidden: !mine && st.portfolioVisibility === 'private' }));
@@ -172,7 +207,7 @@
     projects: {
       list(f) {
         f = f || {};
-        let list = projects().filter((p) => p.status === (f.status || 'active')).map(decorateProject);
+        let list = projects().filter((p) => p.status === (f.status || 'active') && listed(p)).map(decorateProject);
         const q = norm(f.q);
         if (q) list = list.filter((p) => [p.title, p.summary, p.description, p.owner && p.owner.name].concat(p.requiredSkills).some((v) => norm(v).includes(q)));
         if (f.categories && f.categories.length) list = list.filter((p) => f.categories.includes(p.category));
@@ -193,13 +228,13 @@
         list.sort(sorters[f.sort] || sorters.newest);
         return delay(list);
       },
-      featured() { return delay(projects().filter((p) => p.featured && p.status === 'active').map(decorateProject)); },
-      get(id) { const p = findProject(id); return p ? delay(decorateProject(p)) : fail('This project doesn’t exist or was removed.'); },
+      featured() { return delay(projects().filter((p) => p.featured && p.status === 'active' && listed(p)).map(decorateProject)); },
+      get(id) { const p = findProject(id); return p && (listed(p) || p.ownerId === meId() || amAdmin()) ? delay(decorateProject(p)) : fail('This project doesn’t exist or was removed.'); },
       byOwner(userId) { return delay(projects().filter((p) => p.ownerId === (userId || meId())).map(decorateProject)); },
-      forMember(userId) { const id = userId || meId(); return delay(projects().filter((p) => p.teamMembers.some((m) => m.studentId === id) && p.status !== 'draft').map(decorateProject)); },
+      forMember(userId) { const id = userId || meId(); return delay(projects().filter((p) => p.teamMembers.some((m) => m.studentId === id) && p.status !== 'draft' && listed(p)).map(decorateProject)); },
       recommended(limit) {
         const id = meId();
-        const list = projects().filter((p) => p.status === 'active' && p.ownerId !== id && !p.teamMembers.some((m) => m.studentId === id)).map(decorateProject);
+        const list = projects().filter((p) => p.status === 'active' && listed(p) && p.ownerId !== id && !p.teamMembers.some((m) => m.studentId === id)).map(decorateProject);
         list.sort((a, b) => b.match - a.match || new Date(a.deadline) - new Date(b.deadline));
         return delay(list.slice(0, limit || 4));
       },
@@ -217,6 +252,7 @@
         const list = projects(); const p = list.find((x) => x.id === pid);
         if (!p) return fail('Project not found');
         if (p.ownerId !== meId()) return fail('Only the project owner can change this project.');
+        if (p.banned) return fail('An admin banned this project, so it can’t be changed. You can still delete it.');
         Object.assign(p, patch); S.set('projects', list);
         if (patch.status) logActivity(pid, 'changed the status to ' + patch.status);
         return delay(decorateProject(p));
@@ -234,7 +270,7 @@
         S.set('bookmarks', all);
         return delay(on, 120);
       },
-      bookmarks() { const ids = (S.get('bookmarks')[meId()] || []); return delay(projects().filter((p) => ids.includes(p.id)).map(decorateProject)); },
+      bookmarks() { const ids = (S.get('bookmarks')[meId()] || []); return delay(projects().filter((p) => ids.includes(p.id) && listed(p)).map(decorateProject)); },
       matchScore: matchScore,
 
       /* ---- Team management ---- */
@@ -390,6 +426,65 @@
       defaults: { profileVisibility: 'public', portfolioVisibility: 'public', notifyApplications: true, notifyProjects: true, notifyInvites: true, notifyMessages: true, emailDigest: false },
       get() { const all = S.get('settings'); return delay(Object.assign({}, api.settings.defaults, all[meId()] || {}), 120); },
       save(patch) { const all = S.get('settings'); all[meId()] = Object.assign({}, all[meId()] || {}, patch); S.set('settings', all); return delay(all[meId()], 400); }
+    },
+
+    /* ----------------------------------------------------------------- ADMIN  */
+    admin: {
+      rename(name) { S.setSession(Object.assign(S.getSession(), { name: name }), true); return delay(api.auth.currentUser()); },
+      overview() {
+        const st = students(), ps = projects(), week = Date.now() - 7 * 86400000;
+        return delay({
+          students: st.length, newStudents: st.filter((s) => new Date(s.createdAt || 0) > week).length, bannedStudents: st.filter((s) => s.banned).length, unconfirmed: 0, sampleStudents: 0,
+          activeProjects: ps.filter((p) => p.status === 'active' && !p.banned).length, completedProjects: ps.filter((p) => p.status === 'completed' && !p.banned).length,
+          newProjects: ps.filter((p) => p.status !== 'draft' && new Date(p.createdAt) > week).length, bannedProjects: ps.filter((p) => p.banned).length,
+          pendingApplications: S.get('applications').filter((a) => a.status === 'pending').length
+        });
+      },
+      students(f) {
+        const q = norm(f.q);
+        const list = students().filter((s) => (!q || s.id === f.q || [s.name, s.email, s.studentId, s.university, s.department].some((v) => norm(v).includes(q))) && (f.status !== 'banned' || s.banned) && !['unconfirmed', 'sample'].includes(f.status));
+        return adminPage(list, f, (s) => ({
+          id: s.id, name: s.name, email: s.email, studentId: s.studentId, university: s.university, avatar: s.avatar, availability: s.availability, lastActive: s.lastActive,
+          createdAt: s.createdAt || U.daysFromNow(-90), emailConfirmed: true, sample: false, banned: s.banned || null, projects: projects().filter((p) => p.ownerId === s.id && p.status !== 'draft').length
+        }));
+      },
+      projects(f) {
+        const q = norm(f.q);
+        const list = projects().map(decorateProject).filter((p) => (p.status !== 'draft' || p.banned) && (!q || p.id === f.q || p.ownerId === f.q || [p.title, p.summary, p.description, p.owner && p.owner.name].some((v) => norm(v).includes(q))) &&
+          (f.status === 'banned' ? p.banned : f.status === 'featured' ? p.featured : f.status === 'active' || f.status === 'completed' ? p.status === f.status && !p.banned : f.status !== 'sample'));
+        list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        return adminPage(list, f, (p) => Object.assign({}, p, { applicants: S.get('applications').filter((a) => a.projectId === p.id && a.status !== 'withdrawn').length, members: p.teamMembers.length, banned: p.banned || null, ownerBanned: !!(findStudent(p.ownerId) || {}).banned }));
+      },
+      log(f) { return adminPage(S.get('adminLog'), f, (l) => l); },
+      banStudent(id, reason) { return adminChange('students', id, 'ban', (s) => { s.banned = { at: new Date().toISOString(), reason: reason }; }, reason); },
+      unbanStudent(id) { return adminChange('students', id, 'unban', (s) => { s.banned = null; }); },
+      deleteStudent(id) {
+        return adminChange('students', id, 'delete', () => {
+          const own = projects().filter((p) => p.ownerId === id).map((p) => p.id);
+          S.set('projects', projects().filter((p) => p.ownerId !== id).map((p) => Object.assign(p, { teamMembers: p.teamMembers.filter((m) => m.studentId !== id) })));
+          S.set('applications', S.get('applications').filter((a) => a.applicantId !== id && !own.includes(a.projectId)));
+          S.set('messages', S.get('messages').filter((m) => m.senderId !== id && m.receiverId !== id));
+          S.set('teamActivity', S.get('teamActivity').filter((a) => a.actorId !== id && !own.includes(a.projectId)));
+          S.set('students', students().filter((s) => s.id !== id));
+        });
+      },
+      confirmEmail() { return fail('Emails are already confirmed in the demo.'); },
+      sendPasswordLink(id) { return adminChange('students', id, 'password-link', () => {}); }, // SIMULATED: no email is sent
+      banProject(id, reason) {
+        return adminChange('projects', id, 'ban', (p) => {
+          p.banned = { at: new Date().toISOString(), reason: reason }; p.featured = false;
+          pushNotification({ userId: p.ownerId, type: 'admin', title: 'Your project was banned by an admin', description: p.title + ' is hidden from other students. Reason: ' + reason, link: 'project.html?id=' + p.id });
+        }, reason);
+      },
+      unbanProject(id) { return adminChange('projects', id, 'unban', (p) => { p.banned = null; pushNotification({ userId: p.ownerId, type: 'admin', title: 'Your project is back', description: p.title + ' is visible again.', link: 'project.html?id=' + p.id }); }); },
+      deleteProject(id) {
+        return adminChange('projects', id, 'delete', (p) => {
+          S.set('projects', projects().filter((x) => x.id !== id));
+          S.set('applications', S.get('applications').filter((a) => a.projectId !== id));
+          pushNotification({ userId: p.ownerId, type: 'admin', title: 'Your project was deleted by an admin', description: p.title + ' and its applications were removed.', link: 'my-projects.html' });
+        });
+      },
+      setFeatured(id, on) { return adminChange('projects', id, on ? 'feature' : 'unfeature', (p) => { p.featured = on; }); }
     },
 
     /* ------------------------------------------------------------- PLATFORM

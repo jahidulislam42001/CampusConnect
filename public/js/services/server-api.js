@@ -10,6 +10,7 @@
   'use strict';
   const demo = CC.demoApi;
   const DEMO_EMAIL = 'nafisa.rahman@g.bracu.ac.bd';
+  const DEMO_EMAILS = [DEMO_EMAIL, demo.auth.ADMIN_EMAIL];
   const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
   const enc = encodeURIComponent;
 
@@ -106,10 +107,10 @@
     auth: {
       currentUserId: () => (me ? me.id : null),
       currentUser: () => clone(me),
-      login(email, password, remember) {
-        // The public demo account never touches the shared database: it opens the in-browser demo.
-        if (String(email).trim().toLowerCase() === DEMO_EMAIL) return demo.auth.login(email, password, true).then((s) => { CC.enterDemo(); return s; });
-        return post('/auth/login', { email: email, password: password, remember: remember }).then(setMe);
+      login(email, password, remember, as) {
+        // The public demo accounts never touch the shared database: they open the in-browser demo.
+        if (DEMO_EMAILS.includes(String(email).trim().toLowerCase())) return demo.auth.login(email, password, true, as).then((s) => { CC.enterDemo(); return s; });
+        return post('/auth/login', { email: email, password: password, remember: remember, as: as || 'student' }).then(setMe);
       },
       register(data) {
         const { name, studentId, email, password, university, department, academicYear } = data;
@@ -117,9 +118,14 @@
       },
       logout() { return post('/auth/logout').then(() => { me = null; return true; }); },
       requestPasswordReset(email) { return post('/auth/password-reset', { email: email }); },
-      /** The next two take the token from an emailed link and work without being signed in. */
-      resetPassword(token, next) { return post('/auth/password-reset/finish', { token: token, next: next }); },
+      /** With a name: asks the CampusConnect team to approve a new admin. Without: emails an admin a link to choose a new password. */
+      requestAdminAccess(email, name) { return post('/auth/admin-access', { email: email, name: name }); },
+      /** The next four take the token from an emailed link and work without being signed in. */
+      resetPassword(token, next, as) { return post('/auth/password-reset/finish', { token: token, next: next, as: as }); },
       confirmEmail(token) { return post('/auth/confirm-email', { token: token }); },
+      /** For the email to the site's inbox: who asks to be an admin, and the decision. */
+      adminRequest(token) { return post('/auth/admin-request', { token: token }); },
+      decideAdmin(token, approve) { return post('/auth/admin-request/decide', { token: token, approve: approve }); },
       sendConfirmation() { return post('/auth/confirm-email/send'); },
       changePassword(current, next) { return post('/auth/password', { current: current, next: next }); },
       previewByEmail(email) { return email === DEMO_EMAIL ? demo.auth.previewByEmail(email) : null; }
@@ -193,6 +199,24 @@
       defaults: demo.settings.defaults,
       get() { return get('/settings'); },
       save(changes) { return patch('/settings', changes); }
+    },
+
+    /** Admin panel. The lists take { q, status, page } and answer { items, total, page, pages }. */
+    admin: {
+      rename(name) { return patch('/admin/me', { name: name }).then(setMe); },
+      overview() { return get('/admin/overview'); },
+      students(f) { return get('/admin/students' + query(f, ['q', 'status', 'page'])); },
+      projects(f) { return get('/admin/projects' + query(f, ['q', 'status', 'page'])); },
+      log(f) { return get('/admin/log' + query(f, ['page'])); },
+      banStudent(id, reason) { return post('/admin/students/' + enc(id) + '/ban', { reason: reason }); },
+      unbanStudent(id) { return del('/admin/students/' + enc(id) + '/ban'); },
+      deleteStudent(id) { return del('/admin/students/' + enc(id)); },
+      confirmEmail(id) { return post('/admin/students/' + enc(id) + '/confirm-email'); },
+      sendPasswordLink(id) { return post('/admin/students/' + enc(id) + '/password-link'); },
+      banProject(id, reason) { return post('/admin/projects/' + enc(id) + '/ban', { reason: reason }); },
+      unbanProject(id) { return del('/admin/projects/' + enc(id) + '/ban'); },
+      deleteProject(id) { return del('/admin/projects/' + enc(id)); },
+      setFeatured(id, on) { return patch('/admin/projects/' + enc(id), { featured: on }); }
     },
 
     platform: { stats() { return get('/stats'); } }

@@ -26,7 +26,7 @@
   }
 
   /* ---------------------------------------------------------- StatusBadge */
-  const STATUS_LABEL = { pending: 'Pending', accepted: 'Accepted', rejected: 'Rejected', withdrawn: 'Withdrawn', active: 'Active', draft: 'Draft', completed: 'Completed', available: 'Open to projects', limited: 'Limited time', busy: 'Not available' };
+  const STATUS_LABEL = { pending: 'Pending', accepted: 'Accepted', rejected: 'Rejected', withdrawn: 'Withdrawn', active: 'Active', draft: 'Draft', completed: 'Completed', available: 'Open to projects', limited: 'Limited time', busy: 'Not available', banned: 'Banned' };
   function badge(status, label) { return '<span class="badge badge--' + status + '">' + U.esc(label || STATUS_LABEL[status] || status) + '</span>'; }
 
   /** Marks made-up records on the live site, so nobody waits for a reply from them. */
@@ -50,7 +50,7 @@
     const soon = days >= 0 && days <= 7;
     const open = Math.max(0, p.seatsTotal - p.seatsFilled);
     const link = 'project.html?id=' + encodeURIComponent(p.id);
-    const bookmark = me ? '<button type="button" class="icon-toggle" data-bookmark="' + p.id + '" aria-pressed="' + !!p.bookmarked + '" aria-label="' + (p.bookmarked ? 'Remove bookmark' : 'Bookmark') + ' ' + U.esc(p.title) + '">' + CC.icon('bookmark', { size: 17 }) + '</button>' : '';
+    const bookmark = me && !me.admin ? '<button type="button" class="icon-toggle" data-bookmark="' + p.id + '" aria-pressed="' + !!p.bookmarked + '" aria-label="' + (p.bookmarked ? 'Remove bookmark' : 'Bookmark') + ' ' + U.esc(p.title) + '">' + CC.icon('bookmark', { size: 17 }) + '</button>' : '';
 
     const ledger =
       '<div class="project-card__ledger">' +
@@ -120,7 +120,7 @@
   }
 
   /* ------------------------------------------------------ NotificationItem */
-  const N_ICON = { application: 'file-text', accepted: 'circle-check', rejected: 'circle-x', invitation: 'user-plus', profile: 'eye', deadline: 'hourglass', match: 'sparkles', message: 'message-square' };
+  const N_ICON = { application: 'file-text', accepted: 'circle-check', rejected: 'circle-x', invitation: 'user-plus', profile: 'eye', deadline: 'hourglass', match: 'sparkles', message: 'message-square', admin: 'shield' };
   function notificationItem(n) {
     return '<li class="notif' + (n.read ? '' : ' is-unread') + '" data-id="' + n.id + '">' +
       '<span class="notif__icon" data-type="' + n.type + '">' + CC.icon(N_ICON[n.type] || 'bell', { size: 18 }) + '</span>' +
@@ -148,9 +148,10 @@
     const LINK_ICON = { github: 'github', linkedin: 'linkedin', website: 'globe', dribbble: 'dribbble', instagram: 'instagram' };
     const LINK_NAME = { github: 'GitHub', linkedin: 'LinkedIn', website: 'Website', dribbble: 'Dribbble', instagram: 'Instagram' };
     const social = Object.keys(links).filter((k) => links[k]).map((k) => '<a class="btn btn--secondary btn--icon" href="' + U.esc(links[k]) + '" target="_blank" rel="noopener" aria-label="' + LINK_NAME[k] + ' (opens in a new tab)" data-tip="' + LINK_NAME[k] + '">' + CC.icon(LINK_ICON[k] || 'link', { size: 18 }) + '</a>').join('');
-    const actions = s.sample ? SAMPLE : o.isMe
+    const actions = s.sample ? SAMPLE : o.admin ? '' : o.isMe
       ? '<button type="button" class="btn btn--primary" data-edit-profile>' + CC.icon('pencil', { size: 18 }) + 'Edit profile</button>'
       : '<a class="btn btn--primary" href="messages.html?to=' + s.id + '">' + CC.icon('message-square', { size: 18 }) + 'Message</a><button type="button" class="btn btn--secondary" data-invite>' + CC.icon('user-plus', { size: 18 }) + 'Invite to project</button>';
+    const admin = o.admin ? '<a class="btn btn--secondary" href="admin.html?tab=students&q=' + encodeURIComponent(s.id) + '">' + CC.icon('shield', { size: 18 }) + 'Manage as admin</a>' : '';
     return '<header class="profile-header">' +
       '<div class="profile-header__banner">' + CC.ui.art.banner(s.id) + '</div>' +
       '<div class="profile-header__inner">' +
@@ -158,7 +159,7 @@
         '<div><h1 class="profile-header__name">' + U.esc(s.name) + '</h1>' +
           '<div class="profile-header__meta"><span>' + CC.icon('building-2', { size: 16 }) + U.esc(s.university) + '</span><span>' + CC.icon('graduation-cap', { size: 16 }) + U.esc(s.department) + ', ' + U.esc(s.academicYear) + '</span>' + badge(s.availability, D.findAvailability(s.availability).name) + '</div>' +
         '</div>' +
-        '<div class="profile-header__actions">' + social + actions + '</div>' +
+        '<div class="profile-header__actions">' + social + actions + admin + '</div>' +
       '</div></header>';
   }
 

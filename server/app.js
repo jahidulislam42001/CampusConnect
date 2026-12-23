@@ -8,6 +8,7 @@ import { ApiError, forbidden, notFound } from './lib/errors.js';
 import { mailReady } from './lib/mail.js';
 import { stream } from './lib/live.js';
 import { loadUser, requireUser } from './lib/sessions.js';
+import { admin } from './routes/admin.js';
 import { applications } from './routes/applications.js';
 import { auth } from './routes/auth.js';
 import { conversations, notifications } from './routes/inbox.js';
@@ -47,6 +48,7 @@ export function createApp() {
   api.use('/applications', applications);
   api.use('/notifications', notifications);
   api.use('/conversations', conversations);
+  api.use('/admin', admin);
   api.use(site);
   api.use(() => { throw notFound('There is nothing at this address.'); });
   api.use((err, req, res, next) => {

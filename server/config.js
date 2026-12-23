@@ -16,6 +16,8 @@ export const config = {
       password: host === 'smtp.gmail.com' ? password.replace(/\s/g, '') : password // Google shows app passwords with spaces
     };
   },
+  /** CampusConnect's own mailbox: gets the emails asking to approve or reject a new admin. */
+  get adminInbox() { return process.env.ADMIN_INBOX || 'jahidulislam42001@gmail.com'; },
   /** Where links in emails point. Never taken from the request, which a visitor controls. */
   get siteUrl() {
     const env = process.env;
@@ -24,5 +26,6 @@ export const config = {
     return host ? 'https://' + host : env.VERCEL ? '' : 'http://localhost:' + this.port;
   },
   port: Number(process.env.PORT) || 3000,
-  onVercel: !!process.env.VERCEL
+  onVercel: !!process.env.VERCEL,
+  get isPreview() { return process.env.VERCEL_ENV === 'preview'; }
 };

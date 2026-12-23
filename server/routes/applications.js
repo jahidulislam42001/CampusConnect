@@ -27,6 +27,10 @@ applications.patch('/:id', async (req, res) => {
   if (!project || (!isApplicant && project.ownerId !== req.user._id)) throw notFound('Application not found');
   if ((status === 'withdrawn') !== isApplicant) throw forbidden(isApplicant ? 'Only the project owner can review applications.' : 'Only the applicant can withdraw an application.');
 
+  if (!isApplicant && project.bannedAt) throw forbidden('An admin banned this project, so its applications are closed.');
+  const applicant = status === 'accepted' && await User.findOne({ _id: app.applicantId, bannedAt: null }, 'name').lean();
+  if (status === 'accepted' && !applicant) throw conflict('This student’s account isn’t available any more.');
+
   const saved = await Application.findOneAndUpdate({ _id: app._id, status: 'pending' }, { $set: { status, ...(status === 'withdrawn' ? { current: false } : {}) } }, { returnDocument: 'after' }).lean();
   if (!saved) throw conflict('This application has already been answered or withdrawn. Reload the page to see where it stands.');
 
@@ -34,7 +38,6 @@ applications.patch('/:id', async (req, res) => {
     const undo = () => Application.updateOne({ _id: app._id }, { $set: { status: 'pending' } });
     await Project.updateOne({ _id: project._id, 'teamMembers.studentId': { $ne: app.applicantId } }, { $push: { teamMembers: { studentId: app.applicantId, role: app.role, isLeader: false } } })
       .catch(async (err) => { await undo(); throw err; });
-    const applicant = await User.findById(app.applicantId, 'name').lean();
     await logActivity(project._id, req.user._id, 'accepted ' + applicant.name + ' as ' + app.role);
   }
   if (status !== 'withdrawn') {
