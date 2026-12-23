@@ -107,10 +107,10 @@
     auth: {
       currentUserId: () => (me ? me.id : null),
       currentUser: () => clone(me),
-      login(email, password, remember) {
+      login(email, password, remember, as) {
         // The public demo accounts never touch the shared database: they open the in-browser demo.
-        if (DEMO_EMAILS.includes(String(email).trim().toLowerCase())) return demo.auth.login(email, password, true).then((s) => { CC.enterDemo(); return s; });
-        return post('/auth/login', { email: email, password: password, remember: remember }).then(setMe);
+        if (DEMO_EMAILS.includes(String(email).trim().toLowerCase())) return demo.auth.login(email, password, true, as).then((s) => { CC.enterDemo(); return s; });
+        return post('/auth/login', { email: email, password: password, remember: remember, as: as || 'student' }).then(setMe);
       },
       register(data) {
         const { name, studentId, email, password, university, department, academicYear } = data;

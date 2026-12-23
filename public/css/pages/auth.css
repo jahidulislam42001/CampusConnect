@@ -19,6 +19,10 @@
 .auth__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .auth__meta a { font-size: var(--fs-small); color: var(--color-accent-text); }
 .auth__meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.auth__as { border: 0; padding: 0; margin: 0; min-width: 0; }
+.auth__as .segmented { display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--radius-md); }
+.auth__as .segmented span { width: 100%; min-height: 42px; justify-content: center; border-radius: var(--radius-sm); }
+.auth__as .segmented input:checked + span { background: var(--color-accent); color: var(--color-text-inverse); box-shadow: none; }
 .auth__alt { text-align: center; font-size: var(--fs-small); color: var(--color-text-secondary); }
 .auth__alt a { color: var(--color-accent-text); font-weight: var(--fw-semibold); }
 .auth__error { display: none; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-danger-soft); border: 1px solid var(--color-danger-border); color: var(--color-danger-text); font-size: var(--fs-small); }

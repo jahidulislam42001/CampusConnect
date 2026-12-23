@@ -26,7 +26,7 @@
   function navbar(page, overlay) {
     const me = CC.api.auth.currentUser();
     const links = PUBLIC_LINKS.map((l) => '<a class="navbar__link" href="' + l.href + '"' + (l.page === page ? ' aria-current="page"' : '') + '>' + l.label + '</a>').join('');
-    const actions = me
+    const actions = me && me.admin ? '<a class="btn btn--primary" href="admin.html">' + CC.icon('shield', { size: 18 }) + 'Admin dashboard</a>' : me
       ? '<a class="btn btn--ghost" href="dashboard.html">Dashboard</a><a class="btn btn--primary" href="post-project.html">' + CC.icon('plus', { size: 18 }) + 'Post a project</a>'
       : '<a class="btn btn--ghost" href="login.html">Log in</a><a class="btn btn--primary" href="register.html">Sign up</a>';
     return '<header class="navbar' + (overlay ? ' is-overlay' : '') + '" data-navbar><div class="container navbar__inner">' + brand() +
@@ -38,7 +38,7 @@
       '<div class="mobile-menu" id="mobile-menu" aria-label="Menu" hidden><nav class="mobile-menu__links" aria-label="Mobile">' +
         PUBLIC_LINKS.map((l, i) => '<a href="' + l.href + '" style="transition-delay:' + (60 + i * 50) + 'ms">' + l.label + '</a>').join('') +
       '</nav><div class="mobile-menu__foot">' + (me
-        ? '<a class="btn btn--primary btn--lg" href="dashboard.html">Go to dashboard</a>'
+        ? '<a class="btn btn--primary btn--lg" href="' + (me.admin ? 'admin.html' : 'dashboard.html') + '">Go to dashboard</a>'
         : '<a class="btn btn--primary btn--lg" href="register.html">Sign up</a><a class="btn btn--secondary btn--lg" href="login.html">Log in</a>') +
       '</div></div>';
   }
@@ -113,24 +113,37 @@
     ] }
   ];
 
-  const ADMIN_NAV = { group: 'Admin', items: [{ page: 'admin', href: 'admin.html', icon: 'shield', label: 'Admin panel' }] };
+  /** The menu for someone who logged in as an admin. */
+  const ADMIN_NAV = [
+    { group: 'Manage', items: [
+      { page: 'admin', section: 'overview', href: 'admin.html', icon: 'layout-dashboard', label: 'Dashboard' },
+      { page: 'admin', section: 'students', href: 'admin.html?tab=students', icon: 'users', label: 'Students' },
+      { page: 'admin', section: 'projects', href: 'admin.html?tab=projects', icon: 'folder-kanban', label: 'Projects' },
+      { page: 'admin', section: 'log', href: 'admin.html?tab=log', icon: 'activity', label: 'Activity log' }
+    ] },
+    { group: 'See the site', items: [
+      { page: 'explore', href: 'explore.html', icon: 'compass', label: 'Explore Projects' },
+      { page: 'students', href: 'students.html', icon: 'graduation-cap', label: 'Discover Students' }
+    ] },
+    { group: 'Account', items: [{ page: 'settings', href: 'settings.html', icon: 'settings', label: 'Settings' }] }
+  ];
 
   function counts() { return { messages: CC.api.messages.unreadTotal(), notifications: CC.api.notifications.unreadCount() }; }
 
   function sidebar(page, me) {
     const c = counts();
-    const groups = (me.admin ? [ADMIN_NAV].concat(APP_NAV) : APP_NAV).map((g) => '<div class="sidebar__group"><p class="sidebar__heading">' + g.group + '</p>' +
+    const groups = (me.admin ? ADMIN_NAV : APP_NAV).map((g) => '<div class="sidebar__group"><p class="sidebar__heading">' + g.group + '</p>' +
       g.items.map((it) => {
         const n = it.count ? c[it.count] : null;
-        const current = it.page === page && !(page === 'profile' && CC.utils.param('id') && CC.utils.param('id') !== me.id);
+        const current = it.page === page && (!it.section || it.section === (U.param('tab') || 'overview')) && !(page === 'profile' && CC.utils.param('id') && CC.utils.param('id') !== me.id);
         return '<a class="sidebar__link" href="' + it.href + '"' + (current ? ' aria-current="page"' : '') + (n != null ? ' data-count="' + n + '"' : '') + ' data-tip-side="' + it.label + '">' +
           CC.icon(it.icon, { size: 19 }) + '<span>' + it.label + '</span>' + (n ? '<span class="sidebar__count" data-count-of="' + it.count + '">' + n + '</span>' : '') + '</a>';
       }).join('') + '</div>').join('');
     return '<aside class="sidebar" id="app-sidebar" aria-label="App navigation">' +
-      '<div class="sidebar__brand">' + brand('dashboard.html') + '</div>' +
+      '<div class="sidebar__brand">' + brand(me.admin ? 'admin.html' : 'dashboard.html') + '</div>' +
       '<nav style="display:grid;gap:var(--space-5)" aria-label="Sections">' + groups + '</nav>' +
       '<div class="sidebar__foot">' +
-        '<a class="sidebar__me" href="profile.html">' + CC.ui.avatar(me, 'sm', { status: true }) + '<div><p class="sidebar__me-name">' + U.esc(me.name) + '</p><p class="sidebar__me-dept">' + U.esc(me.university) + '</p></div></a>' +
+        '<a class="sidebar__me" href="' + (me.admin ? 'settings.html' : 'profile.html') + '">' + CC.ui.avatar(me, 'sm', { status: true }) + '<div><p class="sidebar__me-name">' + U.esc(me.name) + '</p><p class="sidebar__me-dept">' + (me.admin ? 'Logged in as admin' : U.esc(me.university)) + '</p></div></a>' +
         '<button type="button" class="sidebar__link" data-logout>' + CC.icon('log-out', { size: 19 }) + '<span>Log out</span></button>' +
       '</div></aside><div class="sidebar-backdrop" data-sidebar-close></div>';
   }
@@ -139,16 +152,16 @@
     const unread = CC.api.notifications.unreadCount();
     return '<header class="topbar">' +
       '<button type="button" class="burger topbar__menu" aria-controls="app-sidebar" aria-expanded="false" aria-label="Open navigation"><span></span></button>' +
-      '<form class="topbar__search" action="explore.html" role="search">' + CC.ui.searchBar({ id: 'global-search', placeholder: 'Search projects and skills', size: 'sm', label: 'Search projects' }).replace('<input ', '<input name="q" ') + '</form>' +
+      '<form class="topbar__search" action="' + (me.admin ? 'admin.html' : 'explore.html') + '" role="search">' + (me.admin ? '<input type="hidden" name="tab" value="students">' : '') + CC.ui.searchBar({ id: 'global-search', placeholder: me.admin ? 'Find a student' : 'Search projects and skills', size: 'sm', label: me.admin ? 'Find a student' : 'Search projects' }).replace('<input ', '<input name="q" ') + '</form>' +
       '<div class="topbar__actions">' + CC.theme.button('theme-toggle--icon') +
-        '<a class="btn btn--primary btn--sm topbar__post" href="post-project.html" aria-label="Post a project">' + CC.icon('plus', { size: 18 }) + '<span>Post a project</span></a>' +
-        '<a class="btn btn--ghost btn--icon topbar__bell" href="notifications.html" aria-label="Notifications' + (unread ? ', ' + unread + ' unread' : '') + '">' + CC.icon('bell', { size: 20 }) + (unread ? '<span class="dot"></span>' : '') + '</a>' +
+        (me.admin ? '' : '<a class="btn btn--primary btn--sm topbar__post" href="post-project.html" aria-label="Post a project">' + CC.icon('plus', { size: 18 }) + '<span>Post a project</span></a>' +
+        '<a class="btn btn--ghost btn--icon topbar__bell" href="notifications.html" aria-label="Notifications' + (unread ? ', ' + unread + ' unread' : '') + '">' + CC.icon('bell', { size: 20 }) + (unread ? '<span class="dot"></span>' : '') + '</a>') +
         '<div class="dropdown" data-dropdown><button type="button" class="topbar__me" data-dropdown-trigger aria-label="Account menu">' + CC.ui.avatar(me, 'sm') + '<span class="topbar__me-name text-sm">' + U.esc(me.name.split(' ')[0]) + '</span>' + CC.icon('chevron-down', { size: 16 }) + '</button>' +
           '<div class="dropdown__menu" role="menu"><div class="dropdown__head"><p class="text-sm" style="font-weight:600">' + U.esc(me.name) + '</p><p class="caption">' + U.esc(me.email) + '</p></div>' +
+            (me.admin ? '<a class="dropdown__item" role="menuitem" href="admin.html">' + CC.icon('layout-dashboard', { size: 16 }) + 'Admin dashboard</a>' :
             '<a class="dropdown__item" role="menuitem" href="profile.html">' + CC.icon('user', { size: 16 }) + 'View my portfolio</a>' +
-            '<a class="dropdown__item" role="menuitem" href="profile.html?edit=1">' + CC.icon('pencil', { size: 16 }) + 'Edit profile</a>' +
+            '<a class="dropdown__item" role="menuitem" href="profile.html?edit=1">' + CC.icon('pencil', { size: 16 }) + 'Edit profile</a>') +
             '<a class="dropdown__item" role="menuitem" href="settings.html">' + CC.icon('settings', { size: 16 }) + 'Settings</a>' +
-            (me.admin ? '<a class="dropdown__item" role="menuitem" href="admin.html">' + CC.icon('shield', { size: 16 }) + 'Admin panel</a>' : '') +
             '<a class="dropdown__item" role="menuitem" href="index.html">' + CC.icon('globe', { size: 16 }) + 'Public site</a>' +
             '<div class="dropdown__sep"></div><button type="button" class="dropdown__item dropdown__item--danger" role="menuitem" data-logout>' + CC.icon('log-out', { size: 16 }) + 'Log out</button>' +
           '</div></div>' +
@@ -205,7 +218,7 @@
 
     if (mode === 'app') {
       main.classList.add('app__content');
-      const frame = U.el('<div class="app">' + sidebar(page, me) + '<div class="app__main">' + topbar(me) + demoBar() + confirmBar(me) + '</div></div>');
+      const frame = U.el('<div class="app">' + sidebar(page, me) + '<div class="app__main">' + topbar(me) + demoBar() + confirmBar(me.admin ? null : me) + '</div></div>');
       frame.querySelector('.app__main').appendChild(main);
       root.innerHTML = skip; root.appendChild(frame);
       bindApp(root);

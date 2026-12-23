@@ -122,7 +122,7 @@ Until this is done, nobody has to confirm an address and "Forgot password" says 
 
 ### Admin panel
 
-Admins are ordinary accounts whose email is listed in `ADMIN_EMAILS`. They get an **Admin panel** link in the sidebar, where they can:
+Admins are ordinary accounts whose email is listed in `ADMIN_EMAILS`. On the login page they choose **As admin** and get their own dashboard and menu instead of the student pages. The same account logged in **As student** has no admin rights. Admins can:
 
 - search all students, see their email and student ID, ban or unban them, or delete an account with everything in it
 - confirm an email by hand, or send a student a link to choose a new password
@@ -135,9 +135,9 @@ To make someone an admin:
 2. In Vercel, open **Settings, Environment Variables** and add `ADMIN_EMAILS` for **Production** only. Previews share the live database, so they don't need it.
 3. Redeploy.
 
-Banning can be undone and deleting can't. A banned email and student ID can't sign up again, while a deleted student can. Admins can't ban or delete each other. Drafts and private messages stay private, also from admins.
+Banning can be undone and deleting can't. A banned email and student ID can't sign up again, while a deleted student can. Admins can't ban or delete each other. Drafts and private messages stay private, also from admins. There is no sign-up as an admin, because then anyone could become one.
 
-To try the panel on sample data, log in as `admin.demo@campusconnect.example` / `campus123`. Like the other demo account, it only changes data in your own browser.
+To try it on sample data, choose **As admin** on the login page and press "Fill in demo account" (`admin.demo@campusconnect.example` / `campus123`). Like the other demo account, it only changes data in your own browser.
 
 ### Live chat
 

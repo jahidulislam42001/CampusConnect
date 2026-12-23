@@ -100,6 +100,21 @@
       ui.field({ id: 'email', label: 'University email', type: 'email', required: true, placeholder: 'you@university.edu', autocomplete: 'username' }) +
       ui.field({ id: 'password', label: 'Password', type: 'password', required: true, autocomplete: 'current-password', placeholder: 'Your password' });
 
+    const next = U.param('next') || '', forAdmin = /^admin\.html/.test(next);
+    const role = () => form.querySelector('[name="as"]:checked').value;
+    const text = (sel, t) => { form.closest('.auth__form-wrap').querySelector(sel).textContent = t; };
+    function showRole() {
+      const admin = role() === 'admin';
+      text('[data-sub]', admin ? 'Log in to look after the students and projects on CampusConnect.' : 'Log in to pick up your projects, applications and messages.');
+      text('[type="submit"]', admin ? 'Log in as admin' : 'Log in');
+      text('[data-demo-text]', admin ? 'Look around the admin dashboard with sample students and projects. The demo stays in your browser.' : 'Log in as Nafisa, a CSE student with projects, applications and messages already set up. The demo stays in your browser.');
+      form.querySelector('[data-signup]').hidden = admin; // nobody can sign up as an admin
+      hideFormError(form);
+    }
+    U.on(form, 'change', '[name="as"]', showRole);
+    if (forAdmin || U.param('as') === 'admin') form.querySelector('[name="as"][value="admin"]').checked = true;
+    showRole();
+
     // The stage card shows the demo student once their email is typed
     const card = document.querySelector('[data-auth-card]');
     function preview() {
@@ -113,7 +128,7 @@
     form.querySelector('#email').addEventListener('input', U.debounce(preview, 150));
 
     form.querySelector('[data-demo]').addEventListener('click', () => {
-      form.querySelector('#email').value = 'nafisa.rahman@g.bracu.ac.bd';
+      form.querySelector('#email').value = role() === 'admin' ? 'admin.demo@campusconnect.example' : 'nafisa.rahman@g.bracu.ac.bd';
       form.querySelector('#password').value = 'campus123';
       U.qsa('input', form).forEach((i) => { if (i.closest('.field')) ui.validateField(i); });
       preview(); card.classList.remove('is-flip'); void card.offsetWidth; card.classList.add('is-flip');
@@ -122,15 +137,15 @@
 
     if (U.param('loggedout')) ui.toast('You’ve logged out', { type: 'info', message: 'See you soon.' });
     if (U.param('reset')) ui.toast('Password changed', 'Log in with your new password.');
-    if (U.param('next')) ui.toast.info('Log in to continue', 'That page is only available to signed-in students.');
+    if (next) ui.toast.info('Log in to continue', forAdmin ? 'That page is only available to admins.' : 'That page is only available to signed-in students.');
 
     ui.bindForm(form, (data) => {
       hideFormError(form);
       const btn = form.querySelector('[type="submit"]');
-      ui.busy(btn, CC.api.auth.login(data.get('email'), data.get('password'), !!data.get('remember'))).then(() => {
+      ui.busy(btn, CC.api.auth.login(data.get('email'), data.get('password'), !!data.get('remember'), role())).then(() => {
         card.classList.add('is-verified');
-        const next = U.param('next');
-        setTimeout(() => { location.href = next && /^[a-z-]+\.html/.test(next) ? next : 'dashboard.html'; }, 600);
+        const admin = role() === 'admin';
+        setTimeout(() => { location.href = /^[a-z-]+\.html/.test(next) && forAdmin === admin ? next : admin ? 'admin.html' : 'dashboard.html'; }, 600);
       }).catch((err) => { showFormError(form, err.message); form.querySelector('#password').select(); });
     });
   };
