@@ -1,7 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { client, startMailServer, startServer } from './helpers.js';
-import { Activity, Admin, Application, Image, Message, Notification, Project, Session, User } from '../server/models.js';
+import { Activity, Admin, AdminLog, Application, EmailToken, Image, Message, Notification, Project, Session, User } from '../server/models.js';
 
 let app, mail, boss;
 const PASSWORD = 'Good-pass-1'; let n = 0;
@@ -47,7 +47,7 @@ const lastLog = async () => (await boss.get('/admin/log')).body.items[0];
 
 test('only admins open the admin panel', async () => {
   const student = await signUp('Plain Student'), sameEmail = await signUp('Same Address', 'both@uiu.ac.bd'), out = client(app.url);
-  const calls = [['GET', '/overview'], ['GET', '/students'], ['GET', '/projects'], ['GET', '/log'], ['PATCH', '/me'], ['POST', '/students/stu-03/ban'], ['DELETE', '/students/stu-03/ban'], ['DELETE', '/students/stu-03'],
+  const calls = [['GET', '/overview'], ['GET', '/students'], ['GET', '/projects'], ['GET', '/log'], ['PATCH', '/me'], ['GET', '/records'], ['GET', '/records/students'], ['POST', '/records/students/delete'], ['POST', '/students/stu-03/ban'], ['DELETE', '/students/stu-03/ban'], ['DELETE', '/students/stu-03'],
     ['POST', '/students/stu-03/confirm-email'], ['POST', '/students/stu-03/password-link'], ['POST', '/projects/p-03/ban'], ['DELETE', '/projects/p-03/ban'], ['PATCH', '/projects/p-03'], ['DELETE', '/projects/p-03']];
   for (const [method, path] of calls) {
     const body = method === 'GET' ? undefined : { reason: 'Because I can', featured: true, name: 'Someone' };
@@ -244,4 +244,72 @@ test('helping a student who is locked out', async () => {
   assert.equal((await boss.post(path + '/password-link')).status, 200);
   assert.equal((await client(app.url).post('/auth/password-reset/finish', { token: mail.token(a.email, 'reset-password.html'), next: 'Newer-pass-2' })).status, 200);
   assert.equal((await boss.post('/admin/students/stu-03/password-link')).status, 400, 'sample profiles have made-up addresses');
+});
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const KINDS = ['students', 'projects', 'applications', 'messages', 'notifications', 'activity', 'photos', 'admins', 'sign-ins', 'links', 'log'];
+const list = async (kind, q = '') => (await boss.get('/admin/records/' + kind + '?q=' + encodeURIComponent(q))).body;
+const wipe = (kind, body) => boss.post('/admin/records/' + kind + '/delete', body);
+
+test('the database view shows every kind of record and nothing private', async () => {
+  const a = await signUp('Dina Data'), b = await signUp('Emon Entry');
+  const p = await post(a, { title: 'A visible project' }), draft = await post(a, { status: 'draft', title: 'Zebra draft plan' });
+  await a.post('/projects/' + draft.id + '/milestones', { title: 'Zebra milestone', date: PROJECT.deadline });
+  await b.post('/projects/' + p.id + '/applications', PROPOSAL); await a.post('/conversations/' + b.me.id + '/messages', { content: 'zebra secret words' });
+  await a.patch('/students/' + a.me.id, { avatar: PNG });
+
+  const counts = (await boss.get('/admin/records')).body; assert.deepEqual(Object.keys(counts), KINDS);
+  let everything = '';
+  for (const kind of KINDS) { const r = await boss.get('/admin/records/' + kind); assert.equal(r.status, 200, kind); assert.equal(r.body.total, counts[kind], kind); everything += JSON.stringify(r.body) + JSON.stringify(await list(kind, 'zebra')); }
+  const secret = [(await User.findById(a.me.id).lean()).passwordHash, (await Admin.findById(boss.me.id).lean()).passwordHash, ...(await Session.find().lean()).map((s) => s._id), ...(await EmailToken.find().lean()).map((t) => t._id), 'scrypt', 'zebra', 'Zebra', 'passwordHash', 'emailKey'];
+  for (const s of secret) assert.ok(!everything.includes(s), 'leaks ' + s);
+
+  const m = (await list('messages', 'dina')).items; assert.equal(m.length, 1); assert.deepEqual([m[0].senderId, m[0].hidden, 'content' in m[0]], [a.me.id, ['content'], false]);
+  for (const [kind, q] of [['messages', 'zebra'], ['projects', 'zebra'], ['notifications', 'zebra'], ['activity', 'zebra']]) assert.equal((await list(kind, q)).total, 0, kind + ' can’t be searched by private text');
+  const note = (await list('notifications', 'Emon')).items.find((x) => x.type === 'message'); assert.deepEqual([note.hidden, note.description], [['description'], undefined]);
+  const d = (await list('projects', draft.id)).items[0]; assert.deepEqual([d.title, d.status, d.ownerId, d.hidden.includes('title')], [undefined, 'draft', a.me.id, true]);
+  const s = (await list('students', 'Dina Data')).items[0]; assert.deepEqual([s.email, s.university, s.hidden], [a.email, 'BRAC University', ['password']]);
+  const app1 = await list('applications', 'emon'); assert.equal(app1.items[0].introduction, PROPOSAL.introduction); assert.deepEqual([app1.names[b.me.id], app1.names[p.id]], ['Emon Entry', 'A visible project']);
+  assert.equal((await boss.get('/admin/records/ratelimits')).status, 404); assert.equal((await boss.get('/admin/records/constructor')).status, 404);
+});
+
+test('deleting picked records', async () => {
+  const a = await signUp('Farah Fields'), b = await signUp('Gazi Gone'), p = await post(a, { title: 'Stays after this' });
+  await b.post('/projects/' + p.id + '/applications', PROPOSAL);
+  for (const text of ['one', 'two', 'three']) await a.post('/conversations/' + b.me.id + '/messages', { content: text });
+  const m = (await list('messages', a.me.id)).items; assert.equal(m.length, 3);
+  assert.equal((await wipe('messages', { ids: m.slice(0, 2).map((x) => x.id) })).body.deleted, 2);
+  assert.equal((await b.get('/conversations/' + a.me.id + '/messages')).body.length, 1);
+  assert.deepEqual((({ action, targetType, targetName }) => [action, targetType, targetName])(await lastLog()), ['delete', 'data', '2 messages']);
+  assert.equal((await wipe('messages', { ids: [m[0].id] })).status, 404);
+
+  const saved = await a.patch('/students/' + a.me.id, { avatar: PNG, achievements: [{ id: 'c1', title: 'A prize', year: '2026', photos: [PNG] }], portfolio: [{ id: 'w1', title: 'Old work', description: '', category: 'web', thumb: PNG }] }); assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  const photos = (await list('photos', 'Farah')).items; assert.equal(photos.length, 3);
+  assert.equal((await wipe('photos', { ids: photos.map((x) => x.id) })).body.deleted, 3);
+  const u = await User.findById(a.me.id).lean(); assert.deepEqual([u.avatar, u.portfolio[0].thumb, u.portfolio[0].title, u.achievements[0].photos], [null, null, 'Old work', []]);
+
+  const signIn = (await list('sign-ins', b.email)).items; assert.equal(signIn.length, 1);
+  await wipe('sign-ins', { ids: [signIn[0].id] }); assert.equal((await b.get('/bootstrap')).body.me, null); assert.ok((await a.get('/bootstrap')).body.me);
+  await wipe('students', { ids: [b.me.id] }); assert.equal(await Application.countDocuments({ applicantId: b.me.id }), 0);
+  assert.deepEqual([(await lastLog()).targetType, (await lastLog()).targetName], ['student', 'Gazi Gone']);
+  await wipe('projects', { ids: [p.id] }); assert.equal((await a.get('/projects/' + p.id)).status, 404); assert.ok((await a.get('/notifications')).body.some((x) => /deleted by an admin/.test(x.title)));
+  for (const body of [{}, { ids: [] }, { ids: [{ $ne: null }] }, { all: true }, { all: true, confirm: '' }, { ids: ['x'], all: true, confirm: 'delete messages' }]) assert.equal((await wipe('messages', body)).status, 400, JSON.stringify(body));
+});
+
+test('an admin can’t lock themselves in or out', async () => {
+  const other = await adminUp('Other Admin', 'other-admin@gmail.com');
+  assert.ok((await list('admins', 'boss@gmail.com')).items[0].kept); assert.equal((await wipe('admins', { ids: [boss.me.id] })).status, 404);
+  const review = (await list('links', 'Other Admin')).items.find((x) => x.kind === 'admin-review'); assert.ok(review.kept); assert.equal((await wipe('links', { ids: [review.id] })).status, 404);
+  await wipe('admins', { ids: [other.me.id] }); assert.equal((await other.get('/admin/overview')).status, 401); assert.equal((await logIn(other, 'other-admin@gmail.com', 'admin')).status, 400);
+  assert.equal((await wipe('sign-ins', { all: true, confirm: 'delete sign-ins' })).status, 200); assert.equal(await Session.countDocuments(), 1); assert.equal((await boss.get('/admin/overview')).status, 200);
+});
+
+test('clearing a whole kind needs the words typed', async () => {
+  const a = await signUp('Last Student'); await post(a);
+  assert.equal((await wipe('students', { all: true, confirm: 'delete projects' })).status, 400); assert.ok(await User.countDocuments());
+  const n = await Message.countDocuments(); if (n) assert.equal((await wipe('messages', { all: true, confirm: 'Delete messages ' })).body.deleted, n);
+  await wipe('log', { all: true, confirm: 'delete log' }); assert.equal(await AdminLog.countDocuments(), 1, 'clearing the log is written down'); assert.match((await lastLog()).targetName, /^all \d+ log entr/);
+  const total = await User.countDocuments(); assert.equal((await wipe('students', { all: true, confirm: 'delete students' })).body.deleted, total);
+  assert.deepEqual([await User.countDocuments(), await Project.countDocuments(), await Application.countDocuments(), await Image.countDocuments()], [0, 0, 0, 0]);
+  assert.equal((await boss.get('/admin/overview')).status, 200); assert.equal((await client(app.url).get('/projects')).status, 200);
 });
