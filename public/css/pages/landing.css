@@ -61,18 +61,16 @@
 @media (max-width: 820px) { .compare { grid-template-columns: 1fr; } .compare__card { padding: var(--space-7) var(--space-6); } }
 
 /* ---- Featured projects --------------------------------------------------------- */
-.featured { display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--space-5); }
-.featured__lead { display: grid; grid-template-rows: auto 1fr; overflow: hidden; background: var(--color-surface); backdrop-filter: var(--blur); border: var(--border); border-radius: var(--radius-lg); position: relative; transition: border-color var(--dur-base), box-shadow var(--dur-base); }
-.featured__lead:hover { border-color: var(--color-border-accent); box-shadow: var(--shadow-md); }
-.featured__lead .art { aspect-ratio: 16 / 8; border-bottom: var(--border); overflow: hidden; }
-.featured__lead .art svg { width: 100%; height: 100%; transition: transform var(--dur-slower) var(--ease-out); }
-.featured__lead:hover .art svg { transform: scale(1.04); }
-.featured__lead .project-card { border: 0; border-radius: 0; background: transparent; backdrop-filter: none; }
-.featured__lead .project-card:hover { transform: none; box-shadow: none; }
-.featured__lead .project-card__title { font-size: var(--fs-h4); font-weight: var(--fw-bold); line-height: 1.2; letter-spacing: -0.02em; }
-.featured__lead .project-card__desc { -webkit-line-clamp: 3; font-size: var(--fs-body); }
-.featured__list { display: grid; gap: var(--space-5); align-content: start; }
-@media (max-width: 1000px) { .featured { grid-template-columns: 1fr; } }
+.featured { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+.featured > * { display: grid; }
+.featured > .empty { grid-column: 1 / -1; }
+@media (min-width: 1001px) {
+  /* five projects: two large ones above three */
+  .featured:has(> :nth-child(5)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .featured:has(> :nth-child(5)) > * { grid-column: span 2; }
+  .featured:has(> :nth-child(5)) > :nth-child(-n + 2) { grid-column: span 3; }
+}
+@media (max-width: 720px) { .featured { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- Category cards ----------------------------------------------------------- */
 .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }

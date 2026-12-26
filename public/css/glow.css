@@ -62,7 +62,7 @@
   :is(.sidebar__link, .sidebar__me, .settings__nav a, .convo):hover { box-shadow: var(--hover-glow-inset); }
 
   /* ---- Cards ---- */
-  :is(.project-card, .id-card, .cat-card, .featured__lead, .work, .mp):hover {
+  :is(.project-card, .id-card, .cat-card, .work, .mp):hover {
     border-color: var(--hover-line); box-shadow: var(--shadow-md), var(--hover-glow-card);
   }
   :is(.type-card, .choice, .steps .step, .stat-tile, .compare__card, .about-card, .final-cta__panel, .panel, .owner-card,

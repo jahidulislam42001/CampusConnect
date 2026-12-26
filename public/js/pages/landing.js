@@ -28,10 +28,8 @@
   function featured(el) {
     return CC.api.projects.featured().then((list) => {
       if (!list.length) { el.innerHTML = CC.ui.emptyState({ art: 'folder', title: 'No open projects yet', message: 'Be the first to post one.', action: { label: 'Post a project', href: 'post-project.html' } }); return; }
-      const [lead, ...rest] = list;
-      el.innerHTML =
-        '<div class="featured__lead reveal"><div class="art">' + CC.ui.art.thumb(lead.id, lead.category, lead.title) + '</div>' + CC.ui.projectCard(lead, { maxSkills: 5 }) + '</div>' +
-        '<div class="featured__list" data-reveal-stagger>' + rest.slice(0, 4).map((p) => '<div class="reveal">' + CC.ui.projectCard(p, { variant: 'row' }) + '</div>').join('') + '</div>';
+      el.innerHTML = list.slice(0, 5).map((p) => '<div class="reveal">' + CC.ui.projectCard(p) + '</div>').join('');
+      el.setAttribute('data-reveal-stagger', '');
       CC.ui.bindBookmarks(el);
       CC.motion.reveal(el);
     });

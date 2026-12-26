@@ -1,0 +1,30 @@
+/* ==========================================================================
+   Project pictures (js/components/pictures.js): the drawing on each project
+   that shows what it is about. Day colours on the light theme, evening
+   colours on the dark one.
+   ========================================================================== */
+
+:root, :root[data-theme="dark"] {
+  --pic-1: #0d5a5c; --pic-2: #7d5512; --pic-3: #17705f; --pic-4: #0b4550;
+  --pc-ink: #03211f; --pc-paper: #f3f7f0; --pc-line: #cfe0da; --pc-steel: #8fb3ad;
+  --pc-teal: #18a596; --pc-deep: #0c5f58; --pc-mint: #8fe8d4; --pc-glass: #b9efe4;
+  --pc-amber: #eda023; --pc-gold: #ffcf6b; --pc-red: #e2665a; --pc-wood: #a3703d; --pc-wood-lo: #6d4826;
+  --pc-leaf: #2a8a63; --pc-leaf-hi: #58b37a; --pc-path: #ecd6a2; --pc-water: #3f9fb5; --pc-rain: #a5dbe4; --pc-hand: #d49a6d;
+  --pc-halo: rgba(255, 255, 255, 0.08); --pc-ground: rgba(2, 20, 19, 0.36); --pc-shade: rgba(2, 20, 19, 0.3);
+}
+:root[data-theme="light"] {
+  --pic-1: #a5dde3; --pic-2: #ffdc94; --pic-3: #b9ead5; --pic-4: #86cdcb;
+  --pc-ink: #173f3d; --pc-paper: #ffffff; --pc-line: #d8e9e6; --pc-steel: #9dbab6;
+  --pc-teal: #0f8a7e; --pc-deep: #0b5f59; --pc-mint: #8fe0d1; --pc-glass: #cdeff0;
+  --pc-amber: #f0a11f; --pc-gold: #ffcf5c; --pc-red: #e0594e; --pc-wood: #b47c47; --pc-wood-lo: #7f5632;
+  --pc-leaf: #45a878; --pc-leaf-hi: #7ccb8c; --pc-path: #f8e6ba; --pc-water: #4aa9c0; --pc-rain: #2f8ea8; --pc-hand: #d99f72;
+  --pc-halo: rgba(255, 255, 255, 0.38); --pc-ground: rgba(11, 95, 89, 0.17); --pc-shade: rgba(11, 95, 89, 0.18);
+}
+
+.pic { --pc-back: var(--pic-1); position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--pc-back); }
+.pic--2 { --pc-back: var(--pic-2); }
+.pic--3 { --pc-back: var(--pic-3); }
+.pic--4 { --pc-back: var(--pic-4); }
+.pic svg { display: block; width: 100%; height: 100%; font-family: var(--font-body); transition: transform var(--dur-slower) var(--ease-out); }
+.project-card:hover .pic svg { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .pic svg { transition: none; } .project-card:hover .pic svg { transform: none; } }
