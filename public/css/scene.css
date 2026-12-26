@@ -126,7 +126,6 @@
 .has-scene :is(.page-head__sub, .dir-head__sub) { color: var(--sc-text-2); max-width: 44ch; }
 /* a project's own title can be long: keep it clear of the drawing */
 :is(.pd-head, .team-hero).has-scene > :not(.scene) { max-width: 54%; }
-.has-scene .pd-head__title { font-size: clamp(2rem, 1.5rem + 1.5vw, 2.75rem); line-height: 1.05; }
 .has-scene :is(.pd-head__kicker, .pd-head__owner) { color: var(--sc-text-2); }
 .has-scene :is(.pd-head__owner a, .type-label) { color: var(--sc-text); }
 .has-scene .btn--secondary, .has-scene .btn--ghost, .has-scene .icon-toggle { background: var(--sc-button); border-color: var(--sc-button-line); color: var(--sc-text); }

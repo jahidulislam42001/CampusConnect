@@ -255,6 +255,12 @@ animated background.
   text, `--teal-*`, `--amber-*`, `--red-*`, `--green-*`) so every rule works
   in both themes. Change a token there and it updates everywhere.
 - **Type:** Inter only. Headings bold with tight tracking.
+- **Same sizes everywhere:** page titles, block headings, card titles, card
+  corners and padding, gaps and button heights are the role tokens
+  `--fs-page-title`, `--fs-section`, `--fs-card-title`, `--radius-card`,
+  `--card-pad`, `--card-gap`, `--column-gap`, `--block-gap` and `--control-*`.
+  Use them on new pages instead of picking a size.
+- **Home page rows:** `.swipe` turns a card grid into a row to swipe on phones.
 - **Campus scenes:** `public/js/components/scene.js` draws them as SVG from
   shared parts. `CC.ui.scene('board')` returns one for any element with the
   class `has-scene`; all colours are the `--sc-*` variables in `css/scene.css`.

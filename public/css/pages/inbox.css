@@ -7,7 +7,7 @@ body[data-page-name="messages"] .app__content { padding-bottom: var(--space-6); 
 .chat { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: calc(100vh - var(--app-topbar-height) - var(--space-8) - var(--space-6)); min-height: 520px; border: var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--color-surface); }
 .chat__list { display: flex; flex-direction: column; border-right: var(--border); min-height: 0; background: var(--base-900); }
 .chat__list-head { padding: var(--space-5); display: grid; gap: var(--space-4); border-bottom: var(--border); }
-.chat__list-head h1 { font-size: 2.25rem; line-height: 1; }
+.chat__list-head h1 { font-size: var(--fs-page-title); line-height: 1.08; }
 .convos { flex: 1; overflow-y: auto; }
 .convo { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; width: 100%; padding: var(--space-4) var(--space-5); text-align: left; border-bottom: var(--border); transition: background var(--dur-fast); }
 .convo:hover { background: var(--color-surface); }
@@ -16,8 +16,8 @@ body[data-page-name="messages"] .app__content { padding-bottom: var(--space-6); 
 .convo__name { font-size: var(--fs-small); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .convo__last { font-size: var(--fs-caption); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 .convo.is-unread .convo__last { color: var(--color-text-secondary); font-weight: var(--fw-medium); }
-.convo__side { display: grid; justify-items: end; gap: var(--space-1); font-size: 11px; color: var(--color-text-muted); }
-.convo__unread { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-text-inverse); font-size: 11px; font-weight: var(--fw-bold); display: grid; place-items: center; }
+.convo__side { display: grid; justify-items: end; gap: var(--space-1); font-size: var(--fs-caption); color: var(--color-text-muted); }
+.convo__unread { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-text-inverse); font-size: var(--fs-caption); font-weight: var(--fw-bold); display: grid; place-items: center; }
 
 .thread { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .thread__head { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-bottom: var(--border); }
@@ -28,7 +28,7 @@ body[data-page-name="messages"] .app__content { padding-bottom: var(--space-6); 
 .thread__body { flex: 1; overflow-y: auto; padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-2); scroll-behavior: smooth; }
 .day-sep { align-self: center; margin: var(--space-4) 0 var(--space-2); font-size: var(--fs-caption); color: var(--color-text-muted); padding: 2px var(--space-3); border: var(--border); border-radius: var(--radius-pill); }
 .bubble { max-width: min(560px, 78%); padding: var(--space-3) var(--space-4); border-radius: 16px 16px 16px 4px; background: var(--base-750); font-size: var(--fs-small); line-height: 1.5; align-self: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; }
-.bubble time { display: block; margin-top: 4px; font-size: 11px; color: var(--color-text-muted); }
+.bubble time { display: block; margin-top: 4px; font-size: var(--fs-caption); color: var(--color-text-muted); }
 .bubble.is-mine { align-self: flex-end; background: var(--color-accent); color: var(--color-text-inverse); border-radius: 16px 16px 4px 16px; }
 .bubble.is-mine time { color: var(--color-text-inverse); opacity: 0.7; text-align: right; }
 .bubble.is-new { animation: bubble-in var(--dur-slow) var(--ease-spring); }
@@ -54,9 +54,9 @@ body[data-page-name="messages"] .app__content { padding-bottom: var(--space-6); 
 
 /* ---- Notifications ---------------------------------------------------------------- */
 .notif-toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5); }
-.notif-group { margin-bottom: var(--space-7); }
+.notif-group { margin-bottom: var(--column-gap); }
 .notif-group__title { font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--color-text-muted); margin-bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-3); }
 .notif-group__title::after { content: ""; flex: 1; height: 1px; background: var(--color-border); }
-.notif-list { border: var(--border); border-radius: var(--radius-md); background: var(--color-surface); overflow: hidden; }
+.notif-list { border: var(--border); border-radius: var(--radius-card); background: var(--color-surface); overflow: hidden; }
 .notif__title a:hover { color: var(--color-accent-text); }
-.notif-wrap { max-width: 880px; }
+@media (max-width: 560px) { .notif { padding: var(--space-4); gap: var(--space-3); } .notif__actions { flex-direction: column; } }

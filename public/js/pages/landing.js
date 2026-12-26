@@ -39,13 +39,12 @@
   function categories(el, counts) {
     el.innerHTML = CC.data.CATEGORIES.map((c) => {
       const n = counts[c.id] || 0;
-      return '<a class="cat-card reveal" href="explore.html?category=' + c.id + '">' +
+      return '<a class="cat-card" href="explore.html?category=' + c.id + '">' +
         '<span class="cat-card__icon">' + CC.icon(c.icon, { size: 20 }) + '</span>' +
         '<span class="cat-card__name">' + U.esc(c.name) + '</span>' +
         '<span class="cat-card__blurb">' + U.esc(c.blurb) + '</span>' +
         '<span class="cat-card__count">' + (n ? U.plural(n, 'open project') : 'Be the first to post') + CC.icon('arrow-up-right', { size: 16 }) + '</span></a>';
     }).join('');
-    CC.motion.reveal(el);
   }
 
   /* ---------------------------------------------------------- Students */
