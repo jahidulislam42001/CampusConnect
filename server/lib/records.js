@@ -44,7 +44,7 @@ export const KINDS = {
   activity: { model: Activity, noun: 'team update', people: ['actorId'], projects: ['projectId'], fields: words('projectId actorId text createdAt'), search: [], hides: (a, drafts) => (drafts.has(a.projectId) ? ['text'] : []) },
   photos: { model: Image, noun: 'photo', people: ['ownerId'], fields: words('ownerId type createdAt'), search: [], remove: deletePhotos },
   admins: {
-    model: Admin, noun: 'admin account', people: ['_id'], remove: deleteAdmins, fields: words('name email status lastActive createdAt'), search: ['name', 'email'], hides: () => ['password'],
+    model: Admin, noun: 'admin account', people: ['_id'], remove: deleteAdmins, fields: words('name email status avatar jobTitle phone university department bio about links lastActive createdAt'), search: ['name', 'email'], hides: () => ['password'],
     kept: (req) => ({ _id: req.user._id }), keptWhy: 'This is your own account.'
   },
   'sign-ins': {

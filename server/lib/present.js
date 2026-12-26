@@ -57,8 +57,9 @@ export async function students(users, viewer) {
 }
 export async function student(u, viewer) { return (await students([u], viewer))[0]; }
 
-/** An admin's own account. The empty fields let the public pages treat them like any visitor. */
-export const admin = (a) => ({ id: a._id, name: a.name, email: a.email, admin: true, avatar: null, skills: [], links: {} });
+/** An admin's own account and profile. The empty skills let the public pages treat them like any visitor. */
+export const admin = (a) => ({ id: a._id, name: a.name, email: a.email, admin: true, skills: [],
+  avatar: a.avatar || null, jobTitle: a.jobTitle || '', phone: a.phone || '', university: a.university || '', department: a.department || '', bio: a.bio || '', about: a.about || '', links: a.links || {} });
 
 /** Share of a project's required skills the student has, 0–100. */
 export function matchScore(project, user) {

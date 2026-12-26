@@ -14,7 +14,8 @@
   const U = CC.utils;
 
   const ADMIN_EMAIL = 'admin.demo@campusconnect.example'; // opens the admin dashboard on the sample data
-  const ADMIN = { id: 'adm-demo', name: 'Demo Admin', email: ADMIN_EMAIL, admin: true, avatar: null, skills: [], links: {} };
+  const ADMIN = { id: 'adm-demo', name: 'Demo Admin', email: ADMIN_EMAIL, admin: true, avatar: null, skills: [], links: {}, jobTitle: 'Community manager', phone: '', university: '', department: '', bio: 'Looks after the sample students and projects.', about: '' };
+  const admin = () => Object.assign({}, ADMIN, S.get('adminProfile'));
   const LATENCY = 260;
   const delay = (value, ms) => new Promise((resolve) => setTimeout(() => resolve(clone(value)), ms == null ? LATENCY : ms));
   const fail = (message, ms) => new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms == null ? LATENCY : ms));
@@ -113,7 +114,7 @@
   const newestFirst = (a, b) => String(b.createdAt || b.timestamp || '').localeCompare(String(a.createdAt || a.timestamp || ''));
   /** Like the server: what is private is taken out and only named in `hidden`. */
   function records(kind) {
-    if (kind === 'admins') return [{ id: ADMIN.id, name: ADMIN.name, email: ADMIN.email, status: 'approved', createdAt: U.daysFromNow(-30), hidden: ['password'], kept: 'This is your own account.' }];
+    if (kind === 'admins') { const { admin: isAdmin, skills, ...own } = admin(); return [Object.assign(own, { status: 'approved', createdAt: U.daysFromNow(-30), hidden: ['password'], kept: 'This is your own account.' })]; }
     if (!RECORDS[kind][0]) return [];
     return S.get(RECORDS[kind][0]).map((x) => {
       const r = Object.assign({}, x, { hidden: [], kept: '' });
@@ -144,7 +145,7 @@
       currentUserId: meId,
       /** Log in with this address to try the admin panel on the sample data. */
       ADMIN_EMAIL: ADMIN_EMAIL,
-      currentUser() { return amAdmin() ? Object.assign({}, ADMIN, { name: S.getSession().name || ADMIN.name }) : publicStudent(findStudent(meId())) || null; },
+      currentUser() { return amAdmin() ? admin() : publicStudent(findStudent(meId())) || null; },
       /** The sample student shown on the log-in card while their email is typed. */
       previewByEmail(email) { return clone(publicStudent(students().find((s) => norm(s.email) === norm(email)))) || null; },
       /** Keeps the signed-in student's "last active" fresh. */
@@ -154,7 +155,7 @@
         if (as === 'admin') {
           if (norm(email) !== ADMIN_EMAIL || password !== 'campus123') return fail('That email and password don’t match an admin account. If you’re a student, choose “As student”.', 700);
           S.setSession({ userId: ADMIN.id, at: Date.now(), admin: true }, remember);
-          return delay(ADMIN, 700);
+          return delay(admin(), 700);
         }
         const user = students().find((s) => norm(s.email) === norm(email));
         if (!user || user.password !== password) return fail('That email and password don’t match an account. Check both and try again.', 700);
@@ -187,6 +188,7 @@
         return delay({ email: email }, 900);
       },
 
+      adminSignUp() { return fail('Admin sign-up needs the real site. To look around, log in with the demo admin account.', 700); },
       requestAdminAccess() { return fail('Admin sign-up needs the real site. To look around, log in with the demo admin account.', 700); },
 
       changePassword(current, next) {
@@ -475,7 +477,7 @@
 
     /* ----------------------------------------------------------------- ADMIN  */
     admin: {
-      rename(name) { S.setSession(Object.assign(S.getSession(), { name: name }), true); return delay(api.auth.currentUser()); },
+      updateProfile(changes) { S.set('adminProfile', Object.assign(S.get('adminProfile'), changes)); return delay(admin()); },
       overview() {
         const st = students(), ps = projects(), week = Date.now() - 7 * 86400000;
         return delay({
@@ -523,7 +525,7 @@
       recordCounts() { return amAdmin() ? delay(Object.fromEntries(Object.keys(RECORDS).map((k) => [k, records(k).length]))) : fail('Only admins can do this.'); },
       records(kind, f) {
         const q = norm(f.q), names = {};
-        students().forEach((s) => { names[s.id] = s.name; }); projects().forEach((p) => { names[p.id] = p.status === 'draft' && !p.banned ? 'A private draft' : p.title; }); names[ADMIN.id] = ADMIN.name;
+        students().forEach((s) => { names[s.id] = s.name; }); projects().forEach((p) => { names[p.id] = p.status === 'draft' && !p.banned ? 'A private draft' : p.title; }); names[ADMIN.id] = admin().name;
         const text = (r) => Object.keys(r).filter((k) => !['hidden', 'kept'].includes(k)).map((k) => names[r[k]] || (typeof r[k] === 'string' ? r[k] : '')).join(' ');
         return adminPage(records(kind).filter((r) => !q || norm(text(r)).includes(q)), f, (r) => r).then((r) => Object.assign(r, { names: names }));
       },

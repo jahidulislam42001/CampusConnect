@@ -13,7 +13,7 @@
 
   CC.pages.settings = function (main) {
     const me = CC.api.auth.currentUser();
-    const demo = CC.api.mode === 'demo', admin = !!me.admin; // admins have no profile or notifications
+    const demo = CC.api.mode === 'demo', admin = !!me.admin; // an admin's profile is never public, and they get no notifications
     const nav = NAV.filter((n) => (demo || n[0] !== 'demo') && !(admin && ['profile-vis', 'notify'].includes(n[0])));
     return (admin ? Promise.resolve({}) : CC.api.settings.get()).then((st) => {
       main.innerHTML =
@@ -21,7 +21,7 @@
         '<div class="settings"><nav class="settings__nav" aria-label="Settings sections">' + nav.map((n, i) => '<a href="#' + n[0] + '"' + (i === 0 ? ' class="is-current"' : '') + '>' + CC.icon(n[2], { size: 18 }) + n[1] + '</a>').join('') + '</nav>' +
         '<div class="settings__body">' +
 
-          card('account', 'Account', admin ? 'Your name appears in the activity log.' : 'Your name and student details. Your email is used to sign in.',
+          card('account', 'Account', admin ? 'Your name appears in the activity log. Your photo and other details are in <a href="profile.html">My profile</a>.' : 'Your name and student details. Your email is used to sign in.',
             '<form data-account novalidate>' +
               ui.field({ id: 'name', label: 'Full name', required: true, value: me.name, attrs: ' minlength="3"', autocomplete: 'name' }) +
               (admin ? '<p class="text-sm text-secondary">You log in with <strong>' + U.esc(me.email) + '</strong>. An admin’s email can’t be changed here.</p>' :
@@ -72,7 +72,7 @@
       /* Account */
       const acc = main.querySelector('[data-account]');
       ui.bindForm(acc, (data) => {
-        if (admin) { ui.busy(acc.querySelector('[type="submit"]'), CC.api.admin.rename(data.get('name').trim())).then(() => ui.toast('Account saved')).catch((err) => ui.toast.error('Couldn’t save your account', err.message)); return; }
+        if (admin) { ui.busy(acc.querySelector('[type="submit"]'), CC.api.admin.updateProfile({ name: data.get('name').trim() })).then(() => ui.toast('Account saved')).catch((err) => ui.toast.error('Couldn’t save your account', err.message)); return; }
         const email = data.get('email').trim();
         ui.busy(acc.querySelector('[type="submit"]'), CC.api.students.update(me.id, { name: data.get('name').trim(), email: email, studentId: data.get('studentId').trim() })).then((saved) => (saved.emailUnconfirmed && email !== me.email ? ui.toast('Account saved', 'We sent a link to ' + email + '. Open it to confirm the new address.') : ui.toast('Account saved'))).catch((err) => ui.toast.error('Couldn’t save your account', err.message));
       });

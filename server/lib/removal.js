@@ -30,13 +30,13 @@ export const deleteStudent = (id) => deleteStudents([id]);
 
 export async function deleteAdmins(ids) {
   await Admin.deleteMany({ _id: { $in: ids } }); // first, so nobody signs in again meanwhile
-  await Promise.all([Session.deleteMany({ userId: { $in: ids } }), EmailToken.deleteMany({ userId: { $in: ids } })]);
+  await Promise.all([Session.deleteMany({ userId: { $in: ids } }), EmailToken.deleteMany({ userId: { $in: ids } }), Image.deleteMany({ ownerId: { $in: ids } })]);
 }
 
 /** Takes the photos off the profiles that show them, then deletes them. */
 export async function deletePhotos(ids) {
   const urls = { $in: ids.map((id) => '/api/images/' + id) };
-  await User.updateMany({ avatar: urls }, { $set: { avatar: null } });
+  await Promise.all([User, Admin].map((M) => M.updateMany({ avatar: urls }, { $set: { avatar: null } })));
   // Straight to the driver: portfolio and achievements have no schema of their own for Mongoose to check filters against.
   await User.collection.updateMany({ 'portfolio.thumb': urls }, { $set: { 'portfolio.$[w].thumb': null } }, { arrayFilters: [{ 'w.thumb': urls }] });
   await User.collection.updateMany({ 'achievements.photos': urls }, { $pull: { 'achievements.$[a].photos': urls } }, { arrayFilters: [{ 'a.photos': urls }] });

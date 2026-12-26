@@ -41,6 +41,7 @@
       main.querySelector('[data-empty-action]').addEventListener('click', (e) => { ui.busy(e.currentTarget, CC.api.auth.logout()).then(() => { if (CC.demoByChoice) CC.leaveDemo(); location.href = 'login.html?as=admin'; }); });
       return;
     }
+    if (U.param('welcome')) ui.toast('Password saved', 'You’re logged in as an admin.');
     const wanted = U.param('tab');
     const view = { tab: Object.hasOwn(SECTIONS, wanted) ? wanted : 'overview', q: U.param('q') || '', status: U.param('status') || 'all', page: Number(U.param('page')) || 1 };
     view.kind = U.param('kind') || 'students';
@@ -86,7 +87,9 @@
       return Promise.all([CC.api.admin.overview(), CC.api.admin.log({ page: 1 }), CC.api.admin.students({ status: 'real', page: 1 }), CC.api.admin.projects({ page: 1 })]).then(([o, log, people, posts]) => {
         if (mine !== request) return;
         const fact = (label, n, tab, status) => '<li><span>' + label + '</span><span class="cluster" style="flex-wrap:nowrap"><strong>' + n + '</strong>' + (n ? '<a class="btn btn--text btn--sm" href="' + U.esc(address(tab, { status: status })) + '" aria-label="View: ' + label + '">View</a>' : '') + '</span></li>';
-        panel.innerHTML = '<div class="stat-strip adm-stats">' +
+        const incomplete = !me.avatar || !me.jobTitle;
+        panel.innerHTML = (incomplete ? '<div class="callout adm-callout">' + CC.icon('user', { size: 18 }) + '<div><strong>Complete your profile.</strong> Add your photo and role, so the other admins know who you are. <a href="profile.html?edit=1">Edit profile</a></div></div>' : '') +
+          '<div class="stat-strip adm-stats">' +
             ui.dashboardStat({ value: o.students, label: 'Students', icon: 'users', note: o.newStudents ? o.newStudents + ' new this week' : '' }) +
             ui.dashboardStat({ value: o.activeProjects, label: 'Active projects', icon: 'folder-kanban', note: o.newProjects ? o.newProjects + ' new this week' : '' }) +
             ui.dashboardStat({ value: o.completedProjects, label: 'Completed projects', icon: 'circle-check' }) +

@@ -3,6 +3,8 @@ import { Router } from 'express';
 import { Admin, AdminLog, Application, EmailToken, Notification, Project, Session, User } from '../models.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { logAdmin, requireAdmin } from '../lib/admin.js';
+import { deleteImages, storeImages } from '../lib/images.js';
+import { limit } from '../lib/rateLimit.js';
 import { limitMail, requireMail, sendLink } from '../lib/mail.js';
 import { deleteProjects, deleteStudent } from '../lib/removal.js';
 import { KINDS, count, picked, recordName, remove, searchFilter, views } from '../lib/records.js';
@@ -44,10 +46,15 @@ admin.get('/log', async (req, res) => {
   res.json({ ...rest, items: rows.map(({ _id, ...l }) => ({ id: _id, ...l })) });
 });
 
-/** Their own account. The email stays the approved one, so only the name can change. */
+/** Their own profile. The email stays the approved one. */
 admin.patch('/me', async (req, res) => {
-  const { name } = schemas.parse(schemas.adminProfile, req.body);
-  res.json(present.admin(await Admin.findByIdAndUpdate(req.user._id, { $set: { name } }, { returnDocument: 'after' }).lean()));
+  const patch = schemas.parse(schemas.adminProfile, req.body);
+  await limit('profile', req.user._id, 120, 3600000);
+  const unused = await storeImages(req.user, patch);
+  const saved = await Admin.findByIdAndUpdate(req.user._id, { $set: patch }, { returnDocument: 'after' }).lean();
+  if (!saved) throw notFound('This account doesn’t exist any more.');
+  await deleteImages(req.user._id, unused);
+  res.json(present.admin(saved));
 });
 
 /* ------------------------------------------------------------- Students */

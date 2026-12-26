@@ -118,8 +118,12 @@
       },
       logout() { return post('/auth/logout').then(() => { me = null; return true; }); },
       requestPasswordReset(email) { return post('/auth/password-reset', { email: email }); },
-      /** With a name: asks the CampusConnect team to approve a new admin, and answers with a ticket for adminStatus. Without: emails an admin a link to choose a new password. */
-      requestAdminAccess(email, name) { return post('/auth/admin-access', { email: email, name: name }); },
+      /** Emails a new admin a code, and answers with a ticket for confirmAdminCode. */
+      adminSignUp(name, email, password) { return post('/auth/admin-signup', { name: name, email: email, password: password }); },
+      /** Asks the CampusConnect team to approve them. Answers { status, ticket }, with a ticket for adminStatus while they wait. */
+      confirmAdminCode(ticket, code) { return post('/auth/admin-signup/code', { ticket: ticket, code: code }); },
+      /** Emails an admin a link to choose a new password. */
+      requestAdminAccess(email) { return post('/auth/admin-access', { email: email }); },
       adminStatus(ticket) { return post('/auth/admin-access/status', { ticket: ticket }); },
       /** The next four take the token from an emailed link and work without being signed in. */
       resetPassword(token, next, as) { return post('/auth/password-reset/finish', { token: token, next: next, as: as }); },
@@ -204,7 +208,7 @@
 
     /** Admin panel. The lists take { q, status, page } and answer { items, total, page, pages }. */
     admin: {
-      rename(name) { return patch('/admin/me', { name: name }).then(setMe); },
+      updateProfile(changes) { return patch('/admin/me', changes).then(setMe); },
       overview() { return get('/admin/overview'); },
       students(f) { return get('/admin/students' + query(f, ['q', 'status', 'page'])); },
       projects(f) { return get('/admin/projects' + query(f, ['q', 'status', 'page'])); },

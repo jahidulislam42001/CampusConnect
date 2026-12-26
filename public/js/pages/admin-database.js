@@ -9,7 +9,7 @@
   const ui = CC.ui;
 
   const date = (v) => (v ? U.formatDate(v) + ', ' + U.formatTime(v) : '');
-  const LINKS = { confirm: 'Confirm an email', reset: 'New student password', admin: 'New admin’s first password', 'admin-reset': 'New admin password', 'admin-review': 'Approve or remove an admin', 'admin-wait': 'Sign-up page waiting for approval' };
+  const LINKS = { confirm: 'Confirm an email', reset: 'New student password', admin: 'New admin’s first password', 'admin-reset': 'New admin password', 'admin-review': 'Approve or remove an admin', 'admin-code': 'Code for a new admin', 'admin-wait': 'Sign-up page waiting for approval' };
 
   /**
    * one, many: words. lost: what else a deletion does. row(record, name) -> [title, details, badges];
@@ -31,18 +31,18 @@
     photos: { label: 'Photos', one: 'photo', icon: 'image', find: 'Owner’s name', lost: 'They disappear from the profiles that show them.',
       row: (r, name) => ['Photo by ' + name(r.ownerId), ['added ' + U.formatDate(r.createdAt)], ''] },
     admins: { label: 'Admins', one: 'admin account', icon: 'shield', find: 'Name or email', lost: 'They’re signed out and need a new approval to come back.', keeps: 'Your own account stays.',
-      row: (r) => [r.name, [r.email, 'asked ' + U.formatDate(r.createdAt)], ui.badge({ approved: 'accepted', rejected: 'rejected' }[r.status] || 'pending', { approved: 'Approved', rejected: 'Rejected' }[r.status] || 'Waiting')] },
+      row: (r) => [r.name, [r.jobTitle, r.email, 'asked ' + U.formatDate(r.createdAt)], ui.badge({ approved: 'accepted', rejected: 'rejected' }[r.status] || 'pending', { approved: 'Approved', rejected: 'Rejected' }[r.status] || 'Waiting')] },
     'sign-ins': { label: 'Sign-ins', one: 'sign-in', icon: 'key-round', find: 'Name or email', lost: 'These people have to log in again.', keeps: 'You stay logged in here.',
       row: (r, name) => [name(r.userId), [r.admin ? 'admin' : 'student', 'since ' + date(r.createdAt), 'until ' + U.formatDate(r.expiresAt)], ''] },
     links: { label: 'Emailed links', one: 'emailed link', icon: 'link', find: 'Name or email', lost: 'The links in those emails stop working.', keeps: 'Links the CampusConnect inbox uses to approve or remove admins stay.',
-      row: (r, name) => [LINKS[r.kind] || r.kind, ['For ' + name(r.userId), 'works until ' + date(r.expiresAt)], ''] },
+      row: (r, name) => [LINKS[r.kind] || r.kind, ['For ' + (r.userId ? name(r.userId) : 'someone signing up'), 'works until ' + date(r.expiresAt)], ''] },
     log: { label: 'Admin log', one: 'log entry', many: 'log entries', icon: 'clipboard-list', find: 'Admin, name or reason', lost: 'The history of what admins did is gone. This deletion itself is still written down.',
       row: (r) => [r.adminName + ': ' + r.action.replace(/-/g, ' ') + ' ' + r.targetName, [date(r.createdAt), r.reason], ''] }
   };
   const count = (k, n) => U.plural(n, KINDS[k].one, KINDS[k].many);
 
   /* ------------------------------------------------------- One record */
-  const LABELS = { id: 'ID', studentId: 'Student ID', isSample: 'Sample', emailVerifiedAt: 'Email confirmed', bannedAt: 'Banned', banReason: 'Ban reason', ownerId: 'Owner', applicantId: 'Applicant', projectId: 'Project', senderId: 'From', receiverId: 'To', userId: 'Belongs to', fromId: 'From', actorId: 'Who', adminId: 'Admin', targetId: 'Target ID', collabMethod: 'Works', timestamp: 'Sent', thumb: 'Picture' };
+  const LABELS = { id: 'ID', studentId: 'Student ID', isSample: 'Sample', emailVerifiedAt: 'Email confirmed', bannedAt: 'Banned', banReason: 'Ban reason', ownerId: 'Owner', applicantId: 'Applicant', projectId: 'Project', senderId: 'From', receiverId: 'To', userId: 'Belongs to', fromId: 'From', actorId: 'Who', adminId: 'Admin', targetId: 'Target ID', collabMethod: 'Works', timestamp: 'Sent', thumb: 'Picture', jobTitle: 'Role' };
   const labelOf = (key) => LABELS[key] || key.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, (c) => c.toUpperCase()).replace(/ at$/, '');
   const EMPTY = '<span class="text-muted">Empty</span>';
 
@@ -108,7 +108,7 @@
 
     function row(r) {
       const k = KINDS[view.kind], [title, details, badges] = k.row(r, nameOf);
-      const picture = view.kind === 'students' ? ui.avatar(r, 'sm') : view.kind === 'photos' ? '<img class="adm-thumb" src="/api/images/' + encodeURIComponent(r.id) + '" alt="" loading="lazy">' : '<span class="adm-brief__icon">' + CC.icon(k.icon, { size: 16 }) + '</span>';
+      const picture = ['students', 'admins'].includes(view.kind) ? ui.avatar(r, 'sm') : view.kind === 'photos' ? '<img class="adm-thumb" src="/api/images/' + encodeURIComponent(r.id) + '" alt="" loading="lazy">' : '<span class="adm-brief__icon">' + CC.icon(k.icon, { size: 16 }) + '</span>';
       return '<article class="adm-row adm-row--record"><label class="check"><input type="checkbox" data-pick="' + U.esc(r.id) + '"' + (r.kept ? ' disabled' : '') + '><span class="visually-hidden">Select ' + U.esc(title) + '</span></label>' + picture +
         '<div><h2 class="adm-row__title"><button type="button" data-open="' + U.esc(r.id) + '">' + U.esc(title) + '</button>' + badges + (r.kept && view.kind !== 'links' ? ui.badge('active', view.kind === 'admins' ? 'You' : 'This browser') : '') + '</h2>' +
         '<p class="adm-row__meta">' + details.filter(Boolean).map((d) => '<span>' + U.esc(d) + '</span>').join('') + '</p></div>' +

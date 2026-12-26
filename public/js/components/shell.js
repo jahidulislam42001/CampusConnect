@@ -126,7 +126,10 @@
       { page: 'explore', href: 'explore.html', icon: 'compass', label: 'Explore Projects' },
       { page: 'students', href: 'students.html', icon: 'graduation-cap', label: 'Discover Students' }
     ] },
-    { group: 'Account', items: [{ page: 'settings', href: 'settings.html', icon: 'settings', label: 'Settings' }] }
+    { group: 'Account', items: [
+      { page: 'profile', href: 'profile.html', icon: 'user', label: 'My profile' },
+      { page: 'settings', href: 'settings.html', icon: 'settings', label: 'Settings' }
+    ] }
   ];
 
   function counts() { return { messages: CC.api.messages.unreadTotal(), notifications: CC.api.notifications.unreadCount() }; }
@@ -144,7 +147,7 @@
       '<div class="sidebar__brand">' + brand(me.admin ? 'admin.html' : 'dashboard.html') + '</div>' +
       '<nav style="display:grid;gap:var(--space-5)" aria-label="Sections">' + groups + '</nav>' +
       '<div class="sidebar__foot">' +
-        '<a class="sidebar__me" href="' + (me.admin ? 'settings.html' : 'profile.html') + '">' + CC.ui.avatar(me, 'sm', { status: !me.admin }) + '<div><p class="sidebar__me-name">' + U.esc(me.name) + '</p><p class="sidebar__me-dept">' + (me.admin ? 'Logged in as admin' : U.esc(me.university)) + '</p></div></a>' +
+        '<a class="sidebar__me" href="profile.html">' + CC.ui.avatar(me, 'sm', { status: !me.admin }) + '<div><p class="sidebar__me-name">' + U.esc(me.name) + '</p><p class="sidebar__me-dept">' + (me.admin ? U.esc(me.jobTitle || 'Logged in as admin') : U.esc(me.university)) + '</p></div></a>' +
         '<button type="button" class="sidebar__link" data-logout>' + CC.icon('log-out', { size: 19 }) + '<span>Log out</span></button>' +
       '</div></aside><div class="sidebar-backdrop" data-sidebar-close></div>';
   }
@@ -159,7 +162,7 @@
         '<a class="btn btn--ghost btn--icon topbar__bell" href="notifications.html" aria-label="Notifications' + (unread ? ', ' + unread + ' unread' : '') + '">' + CC.icon('bell', { size: 20 }) + (unread ? '<span class="dot"></span>' : '') + '</a>') +
         '<div class="dropdown" data-dropdown><button type="button" class="topbar__me" data-dropdown-trigger aria-label="Account menu">' + CC.ui.avatar(me, 'sm') + '<span class="topbar__me-name text-sm">' + U.esc(me.name.split(' ')[0]) + '</span>' + CC.icon('chevron-down', { size: 16 }) + '</button>' +
           '<div class="dropdown__menu" role="menu"><div class="dropdown__head"><p class="text-sm" style="font-weight:600">' + U.esc(me.name) + '</p><p class="caption">' + U.esc(me.email) + '</p></div>' +
-            (me.admin ? '<a class="dropdown__item" role="menuitem" href="admin.html">' + CC.icon('layout-dashboard', { size: 16 }) + 'Admin dashboard</a>' :
+            (me.admin ? '<a class="dropdown__item" role="menuitem" href="admin.html">' + CC.icon('layout-dashboard', { size: 16 }) + 'Admin dashboard</a><a class="dropdown__item" role="menuitem" href="profile.html">' + CC.icon('user', { size: 16 }) + 'My profile</a>' :
             '<a class="dropdown__item" role="menuitem" href="profile.html">' + CC.icon('user', { size: 16 }) + 'View my portfolio</a>' +
             '<a class="dropdown__item" role="menuitem" href="profile.html?edit=1">' + CC.icon('pencil', { size: 16 }) + 'Edit profile</a>') +
             '<a class="dropdown__item" role="menuitem" href="settings.html">' + CC.icon('settings', { size: 16 }) + 'Settings</a>' +

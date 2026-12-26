@@ -1,5 +1,5 @@
 /**
- * Photos arrive as data URLs inside a profile update. They are stored on their
+ * Photos arrive as data URLs inside a profile update, from students and admins. They are stored on their
  * own and replaced with a /api/images/… address, so profiles stay small.
  */
 import { Image, newId } from '../models.js';
@@ -14,7 +14,8 @@ const SIGNATURES = {
   'image/gif': (b) => /^GIF8[79]a/.test(b.toString('latin1', 0, 6))
 };
 
-const used = (u) => [u.avatar, ...u.portfolio.map((w) => w.thumb), ...u.achievements.flatMap((a) => a.photos || [])].filter(Boolean);
+/** Students have photos in all three places, admins only a profile picture. */
+const used = (u) => [u.avatar, ...(u.portfolio || []).map((w) => w.thumb), ...(u.achievements || []).flatMap((a) => a.photos || [])].filter(Boolean);
 
 /** Checks every image in `patch`, stores the new ones, and returns the ids that `patch` stops using. */
 export async function storeImages(user, patch) {

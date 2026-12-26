@@ -31,23 +31,23 @@ export const register = z.object({
 export const login = z.object({ email: z.string().max(200), password: z.string().max(200), remember: z.boolean().default(false), as: z.enum(['student', 'admin']).default('student') });
 const linkToken = z.string({ error: 'This link is incomplete. Open it from the email again.' }).regex(/^[\w-]{43}$/, 'This link is incomplete. Open it from the email again.');
 export const emailOnly = z.object({ email });
-export const adminAccess = z.object({ email, name: name.optional() }); // no name: they forgot their password
+export const adminSignup = z.object({ name, email, password: newPassword });
+export const adminCode = z.object({ ticket: linkToken, code: z.string({ error: 'Enter the 6-digit code.' }).trim().regex(/^\d{6}$/, 'Enter the 6-digit code from the email.') });
 export const adminRequest = z.object({ token: linkToken });
 export const adminTicket = z.object({ ticket: linkToken });
 export const adminDecision = z.object({ token: linkToken, approve: z.boolean() });
-export const adminProfile = z.object({ name });
 export const confirmEmail = z.object({ token: linkToken });
 export const resetPassword = z.object({ token: linkToken, next: newPassword, as: z.enum(['student', 'admin']).default('student') });
 export const changePassword = z.object({ current: z.string().max(200), next: newPassword });
 
 const image = z.string().max(1500000, 'That image is too large. Choose one under 1 MB.').nullish(); // contents are checked in lib/images.js
+const links = z.object({ github: url('GitHub link'), linkedin: url('LinkedIn link'), website: url('Website link'), dribbble: url('Dribbble link'), instagram: url('Instagram link') }).partial();
 export const profile = z.object({
   name, email, studentId,
   university: oneOf('university', ref.UNIVERSITIES), department: oneOf('department', ref.DEPARTMENTS),
   academicYear: oneOf('academic year', ref.ACADEMIC_YEARS), availability: oneOf('availability', ref.AVAILABILITY_IDS),
   bio: text('Introduction', 120), about: text('About you', 1000), skills: uniqueSkills(20),
-  links: z.object({ github: url('GitHub link'), linkedin: url('LinkedIn link'), website: url('Website link'), dribbble: url('Dribbble link'), instagram: url('Instagram link') }).partial(),
-  avatar: image,
+  links, avatar: image,
   portfolio: list('Portfolio', z.object({
     id: localId, title: text('Project title', 120, 1), description: text('Description', 300), category: oneOf('category', ref.CATEGORY_IDS),
     tech: list('Technologies', text('Technology', 40, 1), 8).default([]), github: url('GitHub link').default(''), demo: url('Live demo link').default(''), thumb: image
@@ -62,6 +62,14 @@ export const profile = z.object({
 export const settings = z.object({
   profileVisibility: oneOf('visibility', ['public', 'students', 'private']), portfolioVisibility: oneOf('visibility', ['public', 'private']),
   notifyApplications: z.boolean(), notifyProjects: z.boolean(), notifyInvites: z.boolean(), notifyMessages: z.boolean(), emailDigest: z.boolean()
+}).partial();
+
+/** An admin's own profile. Everything but the name may be empty; the email stays the approved one. */
+const orEmpty = (schema) => z.union([z.literal(''), schema]);
+export const adminProfile = z.object({
+  name, avatar: image, jobTitle: text('Role', 80), links, bio: text('Introduction', 120), about: text('About you', 1000),
+  phone: orEmpty(z.string().trim().regex(/^\+?[\d\s()-]{6,20}$/, 'Enter a phone number like +880 1712 345678.')),
+  university: orEmpty(oneOf('university', ref.UNIVERSITIES)), department: orEmpty(oneOf('department', ref.DEPARTMENTS))
 }).partial();
 
 /** Drafts may be incomplete; checkPublishable() below runs before a project goes live. */

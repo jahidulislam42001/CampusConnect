@@ -18,6 +18,7 @@
     messages: () => CC.data.messages,
     teamActivity: () => CC.data.teamActivity,
     adminLog: () => [],
+    adminProfile: () => ({}), // what the demo admin changed about themselves
     bookmarks: () => ({ 'stu-01': ['p-02', 'p-07'] }),
     settings: () => ({})
   };
