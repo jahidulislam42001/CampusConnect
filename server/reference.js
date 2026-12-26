@@ -23,6 +23,7 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 export const UNIVERSITIES = plain(data.UNIVERSITIES);
 export const DEPARTMENTS = plain(data.DEPARTMENTS);
 export const ACADEMIC_YEARS = plain(data.ACADEMIC_YEARS);
+export const GENDERS = plain(data.GENDERS);
 export const EXPERIENCE_LEVELS = plain(data.EXPERIENCE_LEVELS);
 export const COLLAB_METHODS = plain(data.COLLAB_METHODS);
 export const CATEGORY_IDS = plain(data.CATEGORIES.map((c) => c.id));
@@ -33,4 +34,11 @@ export const AVAILABILITY_IDS = plain(data.AVAILABILITY.map((a) => a.id));
 export function sampleData() {
   const d = load(['core/utils.js', 'data/constants.js', 'data/students.js', 'data/projects.js', 'data/activity.js']);
   return plain({ students: d.students, projects: d.projects, applications: d.applications, activity: d.teamActivity });
+}
+
+let genders = null;
+/** The gender of a sample student. Read from the file, because databases seeded before the question existed don't have it. */
+export function sampleGender(id) {
+  genders ||= new Map(sampleData().students.map((s) => [s.id, s.gender]));
+  return genders.get(id) || null;
 }

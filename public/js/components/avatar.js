@@ -1,9 +1,8 @@
 /**
  * Avatar + generated artwork.
  *
- * Students without a photo get a monogram on one of a fixed set of palette
- * pairs, chosen deterministically from their id. Portfolio items
- * without an image get a generated composition drawn from the palette and
+ * The avatar is the round picture of a person; what is in it (photo or drawn
+ * student) comes from portraits.js. Portfolio items without an image get a generated composition drawn from the palette and
  * keyed to their category — so fallbacks look designed, not broken.
  */
 (function (CC) {
@@ -11,28 +10,13 @@
   const U = CC.utils;
   CC.ui = CC.ui || {};
 
-  const PAIRS = [
-    ['var(--base-700)', 'var(--fg-50)'],
-    ['var(--teal-400)', 'var(--teal-ink)'],
-    ['var(--base-600)', 'var(--teal-200)'],
-    ['var(--amber-500)', '#1f1400'],
-    ['var(--fg-100)', 'var(--base-900)'],
-    ['var(--color-accent-soft)', 'var(--color-accent-text)']
-  ];
-
-  function colours(seed) { return PAIRS[U.hash(seed) % PAIRS.length]; }
-  function styleFor(seed) { const c = colours(seed); return '--avatar-bg:' + c[0] + ';--avatar-fg:' + c[1]; }
-
-  /** <span class="avatar"> with photo or monogram. size: xs|sm|md|lg|xl */
+  /** <span class="avatar"> with the person's photo or drawing. size: xs|sm|md|lg|xl */
   function avatar(person, size, opts) {
     const o = opts || {};
-    if (!person) return '<span class="avatar avatar--' + (size || 'sm') + '" aria-hidden="true">?</span>';
-    const inner = person.avatar
-      ? '<img src="' + U.esc(person.avatar) + '" alt="" loading="lazy" onerror="this.remove()">'
-      : U.esc(U.initials(person.name));
+    if (!person) return '<span class="avatar avatar--' + (size || 'sm') + '" aria-hidden="true">' + CC.ui.portrait(null) + '</span>';
     const status = o.status ? '<span class="avatar__status" style="background:' + (person.availability === 'available' ? 'var(--color-success)' : person.availability === 'limited' ? 'var(--color-accent)' : 'var(--muted-400)') + '"></span>' : '';
     const label = o.decorative === false ? ' role="img" aria-label="' + U.esc(person.name) + '"' : ' aria-hidden="true"';
-    return '<span class="avatar avatar--' + (size || 'sm') + (o.square ? ' avatar--square' : '') + '" style="' + styleFor(person.id) + '"' + label + '>' + inner + status + '</span>';
+    return '<span class="avatar avatar--' + (size || 'sm') + (o.square ? ' avatar--square' : '') + '"' + label + '>' + CC.ui.portrait(person) + status + '</span>';
   }
 
   /* ---- Generated artwork ------------------------------------------------- */
@@ -73,6 +57,5 @@
   }
 
   CC.ui.avatar = avatar;
-  CC.ui.avatarStyle = styleFor;
   CC.ui.art = { thumb: thumb };
 })(window.CC = window.CC || {});

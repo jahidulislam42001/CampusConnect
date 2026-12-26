@@ -100,11 +100,7 @@
 
     plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); },
 
-    initials(name) {
-      return String(name || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
-    },
-
-    /** Deterministic number from a string — used to pick avatar colours and art. */
+    /** Deterministic number from a string — used to pick drawn avatars and art. */
     hash(str) {
       let h = 2166136261;
       for (let i = 0; i < String(str).length; i++) { h ^= String(str).charCodeAt(i); h = Math.imul(h, 16777619); }

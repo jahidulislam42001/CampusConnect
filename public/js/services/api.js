@@ -64,7 +64,7 @@
     const filled = p.teamMembers.filter((m) => !m.isLeader).length;
     const seats = p.requiredRoles.reduce((n, r) => n + Number(r.count || 0), 0);
     return Object.assign({}, p, {
-      owner: owner ? { id: owner.id, name: owner.name, department: owner.department, university: owner.university, avatar: owner.avatar } : null,
+      owner: owner ? { id: owner.id, name: owner.name, department: owner.department, university: owner.university, avatar: owner.avatar, gender: owner.gender } : null,
       applicants: applicantCount(p.id),
       seatsTotal: Math.max(seats, filled),
       seatsFilled: filled,
@@ -170,7 +170,7 @@
         if (list.some((s) => norm(s.studentId) === norm(data.studentId) && s.university === data.university)) return fail('This student ID is already registered at ' + data.university + '.', 700);
         const user = {
           id: U.uid('stu'), name: data.name.trim(), studentId: data.studentId.trim(), email: data.email.trim(), password: data.password,
-          university: data.university, department: data.department, academicYear: data.academicYear,
+          university: data.university, department: data.department, academicYear: data.academicYear, gender: data.gender,
           bio: '', about: '', skills: [], interests: [], availability: 'available', links: {},
           completedProjects: 0, experienceScore: 0, lastActive: new Date().toISOString(), avatar: null,
           portfolio: [], experience: [], achievements: [], collaborations: []
@@ -491,7 +491,7 @@
         const q = norm(f.q);
         const list = students().filter((s) => (!q || s.id === f.q || [s.name, s.email, s.studentId, s.university, s.department].some((v) => norm(v).includes(q))) && (f.status !== 'banned' || s.banned) && !['unconfirmed', 'sample'].includes(f.status));
         return adminPage(list, f, (s) => ({
-          id: s.id, name: s.name, email: s.email, studentId: s.studentId, university: s.university, avatar: s.avatar, availability: s.availability, lastActive: s.lastActive,
+          id: s.id, name: s.name, email: s.email, studentId: s.studentId, university: s.university, avatar: s.avatar, gender: s.gender, availability: s.availability, lastActive: s.lastActive,
           createdAt: s.createdAt || U.daysFromNow(-90), emailConfirmed: true, sample: false, banned: s.banned || null, projects: projects().filter((p) => p.ownerId === s.id && p.status !== 'draft').length
         }));
       },

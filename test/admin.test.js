@@ -34,7 +34,7 @@ async function adminUp(name, email) {
 }
 async function signUp(name, email = 'adm' + (n + 1) + '@g.bracu.ac.bd', confirm = true) {
   const c = client(app.url); n++;
-  const res = await c.post('/auth/register', { name, email, studentId: 'ADM-' + (1000 + n), password: PASSWORD, university: 'BRAC University', department: 'Architecture', academicYear: '2nd year' });
+  const res = await c.post('/auth/register', { name, email, studentId: 'ADM-' + (1000 + n), password: PASSWORD, university: 'BRAC University', department: 'Architecture', academicYear: '2nd year', gender: 'Female' });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   if (confirm) await c.post('/auth/confirm-email', { token: mail.token(email, 'confirm-email.html') });
   return Object.assign(c, { me: res.body, email });
@@ -234,7 +234,7 @@ test('banning a student signs them out, hides them and their projects, and can b
   assert.deepEqual((await friend.get('/projects/' + theirs.id + '/applications')).body, []);
   assert.equal((await friend.patch('/applications/' + mine.id, { status: 'accepted' })).status, 409);
   const before = mail.inbox.length; await client(app.url).post('/auth/password-reset', { email: bad.email }); assert.equal(mail.inbox.length, before);
-  assert.equal((await client(app.url).post('/auth/register', { name: 'Bad Again', email: bad.email, studentId: 'NEW-9999', password: PASSWORD, university: 'BUET', department: 'English', academicYear: 'Masters' })).status, 409);
+  assert.equal((await client(app.url).post('/auth/register', { name: 'Bad Again', email: bad.email, studentId: 'NEW-9999', password: PASSWORD, university: 'BUET', department: 'English', academicYear: 'Masters', gender: 'Female' })).status, 409);
 
   assert.equal((await boss.del(path + '/ban')).body.banned, null);
   assert.equal((await bad.post('/auth/login', { email: bad.email, password: PASSWORD })).status, 200);

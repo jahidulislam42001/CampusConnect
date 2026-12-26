@@ -12,7 +12,7 @@ const PASSWORD = 'Good-pass-1';
 async function signUp(name, extra = {}) {
   const c = client(app.url); n++;
   const email = 'student' + n + '@g.bracu.ac.bd';
-  const res = await c.post('/auth/register', { name, email, studentId: 'TEST-' + (1000 + n), password: PASSWORD, university: 'BRAC University', department: 'Architecture', academicYear: '2nd year', ...extra });
+  const res = await c.post('/auth/register', { name, email, studentId: 'TEST-' + (1000 + n), password: PASSWORD, university: 'BRAC University', department: 'Architecture', academicYear: '2nd year', gender: 'Female', ...extra });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return Object.assign(c, { me: res.body, email });
 }
@@ -44,14 +44,14 @@ test('sign up, log out, log in', async () => {
 });
 
 test('session cookie is httpOnly and SameSite', async () => {
-  const res = await client(app.url).post('/auth/register', { name: 'Cookie Test', email: 'cookie@x.edu', studentId: 'COOKIE-1', password: PASSWORD, university: 'BUET', department: 'English', academicYear: 'Masters' });
+  const res = await client(app.url).post('/auth/register', { name: 'Cookie Test', email: 'cookie@x.edu', studentId: 'COOKIE-1', password: PASSWORD, university: 'BUET', department: 'English', academicYear: 'Masters', gender: 'Female' });
   const cookie = res.headers.getSetCookie().find((x) => x.startsWith('cc_session='));
   assert.match(cookie, /HttpOnly/); assert.match(cookie, /SameSite=Lax/);
 });
 
 test('registration rejects bad and duplicate details', async () => {
   const c = await signUp('First Person');
-  const base = { name: 'Second Person', email: 'second@x.edu', studentId: 'UNIQUE-77', password: PASSWORD, university: 'BRAC University', department: 'English', academicYear: 'Masters' };
+  const base = { name: 'Second Person', email: 'second@x.edu', studentId: 'UNIQUE-77', password: PASSWORD, university: 'BRAC University', department: 'English', academicYear: 'Masters', gender: 'Female' };
   const expect = async (patch, re) => { const r = await client(app.url).post('/auth/register', { ...base, ...patch }); assert.ok(r.status === 400 || r.status === 409, r.status); assert.match(r.body.error.message, re); };
   await expect({ email: c.email.toUpperCase() }, /email already exists/);
   await expect({ studentId: c.me.studentId.toLowerCase() }, /student ID is already registered/);
@@ -61,8 +61,29 @@ test('registration rejects bad and duplicate details', async () => {
   await expect({ password: 'abcdefgh' }, /mix/);
   await expect({ university: 'Hogwarts' }, /university/);
   await expect({ name: undefined }, /Full name is required/);
+  await expect({ gender: undefined }, /gender/);
+  await expect({ gender: 'x' }, /gender/);
   const both = await Promise.all([1, 2].map(() => client(app.url).post('/auth/register', base)));
   assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+});
+
+test('others get a gender only when the drawn avatar needs it', async () => {
+  const c = await signUp('Drawn Avatar'), other = await signUp('Someone Else', { gender: 'Prefer not to say' });
+  const seen = async (id, by = client(app.url)) => (await by.get('/students/' + id)).body.gender;
+  assert.equal(c.me.gender, 'Female');
+  assert.equal(await seen(c.me.id), 'Female');
+  assert.equal(await seen(other.me.id), null);
+  assert.equal(await seen(other.me.id, other), 'Prefer not to say');
+  const path = '/students/' + c.me.id;
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  assert.equal((await c.patch(path, { avatar: png })).body.gender, 'Female');
+  assert.equal(await seen(c.me.id, other), null); // has a photo now
+  assert.equal((await c.patch(path, { avatar: null, gender: 'Male' })).status, 200);
+  assert.equal(await seen(c.me.id), 'Male');
+  assert.equal((await c.patch(path, { gender: 'x' })).status, 400);
+  assert.equal((await c.patch(path, { gender: null })).body.gender, null);
+  await User.updateOne({ _id: 'stu-01' }, { $unset: { gender: 1 } }); // like databases seeded before the question existed
+  assert.equal(await seen('stu-01'), 'Female');
 });
 
 test('sample accounts cannot be logged in to with the public demo password', async () => {

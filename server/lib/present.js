@@ -2,15 +2,23 @@
 import { Application, Project, User } from '../models.js';
 import { actingAdmin } from './admin.js';
 import { needsConfirmation } from './mail.js';
+import { sampleGender } from '../reference.js';
 
 const norm = (s) => String(s || '').toLowerCase().trim();
-const SUMMARY_FIELDS = 'name department university academicYear avatar availability lastActive isSample passwordHash';
+const SUMMARY_FIELDS = 'name department university academicYear avatar gender availability lastActive isSample passwordHash';
+
+/** Only sent when the drawn avatar needs it: not for people with a photo, or who prefer not to say. */
+function avatarGender(u) {
+  if (u.avatar) return null;
+  const g = u.gender || (u.isSample ? sampleGender(u._id) : null);
+  return g === 'Male' || g === 'Female' ? g : null;
+}
 
 /** The few fields shown next to a name anywhere on the site, even for private profiles. */
 export function summary(u) {
   return u && {
     id: u._id, name: u.name, department: u.department, university: u.university, academicYear: u.academicYear,
-    avatar: u.avatar, availability: u.availability, lastActive: u.lastActive, sample: isUnattended(u),
+    avatar: u.avatar, gender: avatarGender(u), availability: u.availability, lastActive: u.lastActive, sample: isUnattended(u),
     unclaimed: isUnclaimed(u)
   };
 }
@@ -51,7 +59,7 @@ export async function students(users, viewer) {
       completedProjects,
       // sample records carry their own score; for everyone else it grows with the profile
       experienceScore: u.experienceScore || completedProjects * 2 + u.experience.length * 2 + u.achievements.length + u.portfolio.length,
-      ...(mine ? { email: u.email, emailUnconfirmed: needsConfirmation(u) } : {})
+      ...(mine ? { gender: u.gender || null, email: u.email, emailUnconfirmed: needsConfirmation(u) } : {})
     };
   });
 }

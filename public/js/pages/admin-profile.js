@@ -16,12 +16,11 @@
     document.title = 'My profile · CampusConnect';
 
     function render(me) {
-      const photo = me.avatar ? '<img src="' + U.esc(me.avatar) + '" alt="Your profile photo">' : '<span aria-hidden="true">' + U.esc(U.initials(me.name)) + '</span>';
       const social = Object.keys(LINKS).filter((k) => me.links[k]).map((k) => '<a class="btn btn--secondary btn--icon" href="' + U.esc(me.links[k]) + '" target="_blank" rel="noopener" aria-label="' + LINKS[k][0] + ' (opens in a new tab)" data-tip="' + LINKS[k][0] + '">' + CC.icon(LINKS[k][1], { size: 18 }) + '</a>').join('');
       const meta = (icon, text) => (text ? '<span>' + CC.icon(icon, { size: 16 }) + U.esc(text) + '</span>' : '');
       const fact = (label, value) => '<div><dt>' + label + '</dt><dd>' + (value ? U.esc(value) : '<span class="text-muted">Not added yet</span>') + '</dd></div>';
       main.innerHTML = '<div class="page-enter"><header class="profile-header"><div class="profile-header__banner">' + ui.sceneFor(me.id, { clear: 0 }) + '</div><div class="profile-header__inner">' +
-          '<div class="profile-header__photo" style="' + ui.avatarStyle(me.id) + '">' + photo + '</div>' +
+          '<div class="profile-header__photo">' + ui.portrait(me, 'Your profile photo') + '</div>' +
           '<div><h1 class="profile-header__name">' + U.esc(me.name) + '</h1><div class="profile-header__meta">' + meta('shield', me.jobTitle || 'Admin') + meta('building-2', me.university) + '</div></div>' +
           '<div class="profile-header__actions">' + social + '<button type="button" class="btn btn--primary" data-edit>' + CC.icon('pencil', { size: 18 }) + 'Edit profile</button></div>' +
         '</div></header></div>' +

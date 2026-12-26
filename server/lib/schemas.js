@@ -26,7 +26,8 @@ export const newPassword = z.string({ error: 'Password is required.' }).min(8, '
 
 export const register = z.object({
   name, email: uniEmail, studentId, password: newPassword,
-  university: oneOf('university', ref.UNIVERSITIES), department: oneOf('department', ref.DEPARTMENTS), academicYear: oneOf('academic year', ref.ACADEMIC_YEARS)
+  university: oneOf('university', ref.UNIVERSITIES), department: oneOf('department', ref.DEPARTMENTS), academicYear: oneOf('academic year', ref.ACADEMIC_YEARS),
+  gender: oneOf('gender', ref.GENDERS)
 });
 export const login = z.object({ email: z.string().max(200), password: z.string().max(200), remember: z.boolean().default(false), as: z.enum(['student', 'admin']).default('student') });
 const linkToken = z.string({ error: 'This link is incomplete. Open it from the email again.' }).regex(/^[\w-]{43}$/, 'This link is incomplete. Open it from the email again.');
@@ -47,7 +48,7 @@ export const profile = z.object({
   university: oneOf('university', ref.UNIVERSITIES), department: oneOf('department', ref.DEPARTMENTS),
   academicYear: oneOf('academic year', ref.ACADEMIC_YEARS), availability: oneOf('availability', ref.AVAILABILITY_IDS),
   bio: text('Introduction', 120), about: text('About you', 1000), skills: uniqueSkills(20),
-  links, avatar: image,
+  links, avatar: image, gender: oneOf('gender', ref.GENDERS).nullable(),
   portfolio: list('Portfolio', z.object({
     id: localId, title: text('Project title', 120, 1), description: text('Description', 300), category: oneOf('category', ref.CATEGORY_IDS),
     tech: list('Technologies', text('Technology', 40, 1), 8).default([]), github: url('GitHub link').default(''), demo: url('Live demo link').default(''), thumb: image
