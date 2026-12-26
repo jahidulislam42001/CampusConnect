@@ -40,10 +40,13 @@
       set('name', name); set('sig', name.split(' ')[0]);
       set('university', (f.get('university') || '').replace('University', 'Univ.'));
       set('department', f.get('department')); set('academicYear', f.get('academicYear')); set('studentId', f.get('studentId'));
-      const photo = card.querySelector('[data-bind-photo]');
-      photo.textContent = name.trim() ? U.initials(name) : '?';
-      photo.setAttribute('style', name.trim() ? CC.ui.avatarStyle(name) : '');
     }
+    // their real avatar, once the two answers it is drawn from are there; not on every key, or it would keep changing
+    function face() {
+      const f = new FormData(form), name = (f.get('name') || '').trim(), gender = f.get('gender');
+      card.querySelector('[data-bind-photo]').innerHTML = CC.ui.portrait(name && gender ? { name: name, gender: gender } : null);
+    }
+    form.addEventListener('change', face); face();
     form.addEventListener('input', update); form.addEventListener('change', update); update();
     return update;
   }
@@ -158,6 +161,7 @@
         ui.field({ id: 'studentId', label: 'Student ID', required: true, placeholder: 'e.g. 21101347', attrs: ' data-pattern="^[A-Za-z0-9-]{5,16}$" data-msg-pattern="Student IDs are 5–16 letters, numbers or dashes."' }) +
         ui.field({ id: 'academicYear', label: 'Academic year', type: 'select', required: true, placeholder: 'Select year', options: D.ACADEMIC_YEARS }) +
       '</div>' +
+      ui.field({ id: 'gender', label: 'Gender', type: 'select', required: true, placeholder: 'Select your gender', options: D.GENDERS, hint: 'We use it to draw your avatar. It isn’t written on your profile.', attrs: ' data-msg-required="Choose one, or “Prefer not to say”."' }) +
       ui.field({ id: 'university', label: 'University', type: 'select', required: true, placeholder: 'Select your university', options: D.UNIVERSITIES }) +
       ui.field({ id: 'department', label: 'Department', type: 'select', required: true, placeholder: 'Select your department', options: D.DEPARTMENTS }) +
       '<p class="auth__section-label">Sign-in details</p>' +
@@ -250,9 +254,9 @@
       const set = (k, v) => U.qsa('[data-bind="' + k + '"]', card).forEach((el) => { el.textContent = v || el.dataset.empty; el.classList.toggle('is-placeholder', !v); });
       set('name', s && s.name); set('sig', s && s.name.split(' ')[0]); set('university', s && s.university.replace('University', 'Univ.'));
       set('department', s && s.department); set('academicYear', s && s.academicYear); set('studentId', s && s.studentId);
-      const photo = card.querySelector('[data-bind-photo]'); photo.textContent = s ? U.initials(s.name) : '?'; photo.setAttribute('style', s ? CC.ui.avatarStyle(s.id) : '');
+      card.querySelector('[data-bind-photo]').innerHTML = CC.ui.portrait(s);
     }
-    form.querySelector('#email').addEventListener('input', U.debounce(preview, 150));
+    form.querySelector('#email').addEventListener('input', U.debounce(preview, 150)); preview();
 
     form.querySelector('[data-demo]').addEventListener('click', () => {
       form.querySelector('#email').value = role() === 'admin' ? 'admin.demo@campusconnect.example' : 'nafisa.rahman@g.bracu.ac.bd';

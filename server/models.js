@@ -22,6 +22,7 @@ const userSchema = new Schema({
   passwordHash: { type: String, default: null }, // null: nobody can log in to this account
   isSample: { type: Boolean, default: false },
   university: String, department: String, academicYear: String,
+  gender: { type: String, default: null }, // for drawing their avatar; who may see it is decided in lib/present.js
   bio: { type: String, default: '' }, about: { type: String, default: '' },
   skills: strings, interests: strings,
   availability: { type: String, default: 'available' },

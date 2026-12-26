@@ -113,8 +113,8 @@
         return post('/auth/login', { email: email, password: password, remember: remember, as: as || 'student' }).then(setMe);
       },
       register(data) {
-        const { name, studentId, email, password, university, department, academicYear } = data;
-        return post('/auth/register', { name, studentId, email, password, university, department, academicYear }).then(setMe);
+        const { name, studentId, email, password, university, department, academicYear, gender } = data;
+        return post('/auth/register', { name, studentId, email, password, university, department, academicYear, gender }).then(setMe);
       },
       logout() { return post('/auth/logout').then(() => { me = null; return true; }); },
       requestPasswordReset(email) { return post('/auth/password-reset', { email: email }); },
