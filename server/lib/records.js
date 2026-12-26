@@ -23,7 +23,7 @@ const words = (s) => s.split(' ');
 export const KINDS = {
   students: {
     model: User, noun: 'student', people: ['_id'], remove: deleteStudents,
-    fields: words('name email studentId university department academicYear bio about skills interests availability links avatar portfolio experience achievements collaborations completedProjects experienceScore bookmarks settings isSample emailVerifiedAt bannedAt banReason lastActive createdAt'),
+    fields: words('name email studentId university department academicYear gender bio about skills interests availability links avatar portfolio experience achievements collaborations completedProjects experienceScore bookmarks settings isSample emailVerifiedAt bannedAt banReason lastActive createdAt'),
     search: words('name email studentId university department'), hides: () => ['password']
   },
   projects: {

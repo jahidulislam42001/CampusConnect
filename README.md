@@ -258,10 +258,11 @@ animated background.
 - **Campus scenes:** `public/js/components/scene.js` draws them as SVG from
   shared parts. `CC.ui.scene('board')` returns one for any element with the
   class `has-scene`; all colours are the `--sc-*` variables in `css/scene.css`.
-- **People without a photo:** `public/js/components/portraits.js` draws them as a
-  student, picked from their id so it never changes. Use `CC.ui.portrait(person)`
-  (or `CC.ui.avatar`) wherever a person is shown. Keep new looks ones anybody
-  could wear, so a drawing never guesses who someone is. Colours are `--av-*` in
+- **People without a photo:** `public/js/components/portraits.js` draws them in
+  formal clothes, picked from their name and their answer to the gender question
+  at sign-up. The server only sends `gender` to others when the drawing needs it. Use `CC.ui.portrait(person)`
+  (or `CC.ui.avatar`) wherever a person is shown. Don't add looks that guess
+  anything else about a person, such as their religion. Colours are `--av-*` in
   `css/components.css`.
 - **Project pictures:** `public/js/components/pictures.js` draws a picture on
   every project from the words in its title, summary and skills, for example a

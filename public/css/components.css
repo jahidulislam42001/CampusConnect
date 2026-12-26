@@ -242,7 +242,8 @@ button.tag[aria-pressed="true"] { color: var(--color-text-inverse); background: 
    a photo. One set of colours for both themes, so a person always looks the same. ---- */
 :root {
   --av-teal: #1b8a80; --av-mint: #a7f3d0; --av-gold: #ffc65c; --av-aqua: #7fe3cf; --av-pale: #cfe6df;
-  --av-amber: #e69500; --av-deep: #0d4b47; --av-cream: #f3f7f0; --av-ink: #06201e; --av-strap: #8a5a2b;
+  --av-amber: #e69500; --av-deep: #0d4b47; --av-cream: #f3f7f0; --av-ink: #06201e;
+  --av-navy: #1b3246; --av-slate: #47626a; --av-brown: #5e4029; --av-sand: #e3d2ad; --av-red: #b8433c; --av-plum: #7a3f5d;
   --av-skin-a: #d49a6d; --av-skin-b: #b97f55; --av-skin-c: #9a6440; --av-hair-a: #1d1a18; --av-hair-b: #3b271b;
   --av-blank: var(--base-700); --av-blank-figure: var(--base-500);
 }

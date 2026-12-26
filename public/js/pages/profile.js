@@ -112,6 +112,7 @@
         '<div class="edit-section"><h3>Profile picture</h3>' + ui.photoField(s) + '</div>' +
         '<div class="edit-section"><h3>Personal information</h3>' +
           ui.field({ id: 'name', label: 'Full name', required: true, value: s.name, attrs: ' minlength="3"' }) +
+          ui.field({ id: 'gender', label: 'Gender', type: 'select', value: s.gender, placeholder: 'Not set', options: D.GENDERS, hint: 'We use it to draw your avatar when you have no photo. It isn’t written on your profile.' }) +
           '<div class="form-2">' + ui.field({ id: 'university', label: 'University', type: 'select', required: true, value: s.university, options: D.UNIVERSITIES }) + ui.field({ id: 'department', label: 'Department', type: 'select', required: true, value: s.department, options: D.DEPARTMENTS }) + '</div>' +
           '<div class="form-2">' + ui.field({ id: 'academicYear', label: 'Academic year', type: 'select', required: true, value: s.academicYear, options: D.ACADEMIC_YEARS }) + ui.field({ id: 'availability', label: 'Availability', type: 'select', value: s.availability, options: D.AVAILABILITY.map((a) => ({ value: a.id, label: a.name })) }) + '</div>' +
         '</div>' +
@@ -135,7 +136,7 @@
         if (!ui.validateForm(form)) return;
         const f = new FormData(form);
         const links = {}; LINKS.forEach((l) => { const v = String(f.get(l[0]) || '').trim(); if (v) links[l[0]] = v; });
-        ui.busy(e.currentTarget, saveMe({ name: f.get('name').trim(), university: f.get('university'), department: f.get('department'), academicYear: f.get('academicYear'), availability: f.get('availability'), bio: f.get('bio').trim(), about: f.get('about').trim(), skills: tags.get(), links: links, avatar: photo() }, 'Profile updated')).then((saved) => { if (saved) m.close(); });
+        ui.busy(e.currentTarget, saveMe({ name: f.get('name').trim(), gender: f.get('gender') || null, university: f.get('university'), department: f.get('department'), academicYear: f.get('academicYear'), availability: f.get('availability'), bio: f.get('bio').trim(), about: f.get('about').trim(), skills: tags.get(), links: links, avatar: photo() }, 'Profile updated')).then((saved) => { if (saved) m.close(); });
       });
     }
 

@@ -41,8 +41,12 @@
       set('university', (f.get('university') || '').replace('University', 'Univ.'));
       set('department', f.get('department')); set('academicYear', f.get('academicYear')); set('studentId', f.get('studentId'));
     }
-    // the drawing depends on the account's id, which doesn't exist yet
-    card.querySelector('[data-bind-photo]').innerHTML = CC.ui.portrait(null);
+    // their real avatar, once the two answers it is drawn from are there; not on every key, or it would keep changing
+    function face() {
+      const f = new FormData(form), name = (f.get('name') || '').trim(), gender = f.get('gender');
+      card.querySelector('[data-bind-photo]').innerHTML = CC.ui.portrait(name && gender ? { name: name, gender: gender } : null);
+    }
+    form.addEventListener('change', face); face();
     form.addEventListener('input', update); form.addEventListener('change', update); update();
     return update;
   }
@@ -157,6 +161,7 @@
         ui.field({ id: 'studentId', label: 'Student ID', required: true, placeholder: 'e.g. 21101347', attrs: ' data-pattern="^[A-Za-z0-9-]{5,16}$" data-msg-pattern="Student IDs are 5–16 letters, numbers or dashes."' }) +
         ui.field({ id: 'academicYear', label: 'Academic year', type: 'select', required: true, placeholder: 'Select year', options: D.ACADEMIC_YEARS }) +
       '</div>' +
+      ui.field({ id: 'gender', label: 'Gender', type: 'select', required: true, placeholder: 'Select your gender', options: D.GENDERS, hint: 'We use it to draw your avatar. It isn’t written on your profile.', attrs: ' data-msg-required="Choose one, or “Prefer not to say”."' }) +
       ui.field({ id: 'university', label: 'University', type: 'select', required: true, placeholder: 'Select your university', options: D.UNIVERSITIES }) +
       ui.field({ id: 'department', label: 'Department', type: 'select', required: true, placeholder: 'Select your department', options: D.DEPARTMENTS }) +
       '<p class="auth__section-label">Sign-in details</p>' +

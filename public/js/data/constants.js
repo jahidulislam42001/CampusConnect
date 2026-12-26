@@ -51,6 +51,9 @@
 
   CC.data.ACADEMIC_YEARS = ['1st year', '2nd year', '3rd year', '4th year', 'Masters', 'Graduated'];
 
+  /** Asked at sign-up to draw a fitting avatar; never shown as text to other students. */
+  CC.data.GENDERS = ['Male', 'Female', 'Prefer not to say'];
+
   CC.data.AVAILABILITY = [
     { id: 'available', name: 'Open to projects' },
     { id: 'limited', name: 'A few hours a week' },

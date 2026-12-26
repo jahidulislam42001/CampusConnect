@@ -221,8 +221,10 @@
   function bindPhoto(root, person) {
     let photo = person.avatar;
     const prev = root.querySelector('[data-photo-preview]');
-    const show = () => { prev.innerHTML = CC.ui.portrait({ id: person.id, avatar: photo }, 'New profile photo'); };
+    const value = (sel, saved) => { const el = root.querySelector(sel); return el ? el.value : saved; };
+    const show = () => { prev.innerHTML = CC.ui.portrait({ name: value('#name', person.name), gender: value('#gender', person.gender), avatar: photo }, 'New profile photo'); };
     show();
+    root.addEventListener('change', (e) => { if (e.target.matches('#name, #gender')) show(); });
     root.querySelector('#photo').addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
       if (!f.type.startsWith('image/')) { CC.ui.toast.error('That file isn’t an image', 'Choose a JPG, PNG or WebP file.'); return; }

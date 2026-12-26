@@ -15,7 +15,7 @@ const PASSWORD = 'Good-pass-1'; let n = 0;
 async function signUp(name) {
   const c = client(app.url); n++;
   const email = 'mail' + n + '@g.bracu.ac.bd';
-  const res = await c.post('/auth/register', { name, email, studentId: 'MAIL-' + (1000 + n), password: PASSWORD, university: 'BRAC University', department: 'Architecture', academicYear: '2nd year' });
+  const res = await c.post('/auth/register', { name, email, studentId: 'MAIL-' + (1000 + n), password: PASSWORD, university: 'BRAC University', department: 'Architecture', academicYear: '2nd year', gender: 'Female' });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return Object.assign(c, { me: res.body, email });
 }

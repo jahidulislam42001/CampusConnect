@@ -33,15 +33,17 @@
   /* Seed upgrades: when sample records are added or corrected, apply them to
      data a visitor already has in localStorage (everything else they changed
      is kept). To ship a change, add a step below and bump SEED_VERSION.
-     add: ids to insert at the start if missing; refresh: ids to overwrite. */
+     add: ids to insert at the start if missing; refresh: ids to overwrite;
+     fill: a field to copy to records that don't have it yet. */
   const SEED_STEPS = [
     { version: 2, key: 'students', add: ['stu-uiu-01', 'stu-uiu-02'] },
     { version: 3, key: 'students', refresh: ['stu-uiu-01'] },
     { version: 4, key: 'students', refresh: ['stu-uiu-02'] },
     { version: 5, key: 'students', refresh: ['stu-uiu-02'] },
-    { version: 6, key: 'students', refresh: ['stu-uiu-02'] }
+    { version: 6, key: 'students', refresh: ['stu-uiu-02'] },
+    { version: 7, key: 'students', fill: 'gender' }
   ];
-  const SEED_VERSION = 6;
+  const SEED_VERSION = 7;
   function upgradeSeeds() {
     const from = read('seed-version') || 1;
     if (from >= SEED_VERSION) return;
@@ -51,6 +53,7 @@
       const seed = JSON.parse(JSON.stringify(SEEDS[st.key]()));
       let next = current;
       if (st.refresh) next = next.map((x) => (st.refresh.includes(x.id) && seed.find((y) => y.id === x.id)) || x);
+      if (st.fill) next.forEach((x) => { const y = seed.find((z) => z.id === x.id); if (y && x[st.fill] === undefined) x[st.fill] = y[st.fill]; });
       if (st.add) { const have = new Set(next.map((x) => x.id)); next = seed.filter((x) => st.add.includes(x.id) && !have.has(x.id)).concat(next); }
       write(st.key, next);
     });
