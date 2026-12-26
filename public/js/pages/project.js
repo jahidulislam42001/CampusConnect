@@ -74,7 +74,7 @@
 
   function appliedCard(a) {
     return '<section class="apply" id="apply"><div class="applied-card"><span class="sent__icon" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-soft);color:var(--color-accent)">' + CC.icon('file-text', { size: 24 }) + '</span>' +
-      '<div><h2 style="font-size:1.75rem">You applied as ' + U.esc(a.role) + '</h2><p class="text-secondary text-sm" style="margin-top:4px">Sent ' + U.formatDate(a.createdAt) + ' · ' + ui.badge(a.status) + '</p></div>' +
+      '<div><h2>You applied as ' + U.esc(a.role) + '</h2><p class="text-secondary text-sm" style="margin-top:4px">Sent ' + U.formatDate(a.createdAt) + ' · ' + ui.badge(a.status) + '</p></div>' +
       '<div class="cluster"><a class="btn btn--secondary" href="applications.html">My applications</a>' + (a.status === 'pending' ? '<button type="button" class="btn btn--danger-ghost" data-withdraw="' + a.id + '">Withdraw</button>' : '') + '</div></div></section>';
   }
 
@@ -103,7 +103,7 @@
           '<h1 class="pd-head__title">' + U.esc(p.title) + '</h1>' +
           '<p class="pd-head__owner">' + ui.avatar(p.owner, 'sm') + '<span>Posted by <a href="profile.html?id=' + p.ownerId + '">' + U.esc(p.owner.name) + '</a> · ' + U.esc(p.owner.department) + ', ' + U.esc(p.owner.university) + '</span></p>' +
         '</div><div class="pd-head__actions">' + (me && me.admin && !p.banned && p.status !== 'draft' ? adminLink('projects', p.id) : '') +
-          (me && !me.admin && !p.banned ? '<button type="button" class="icon-toggle" style="width:48px;height:48px" data-bookmark="' + p.id + '" aria-pressed="' + p.bookmarked + '" aria-label="Bookmark this project">' + CC.icon('bookmark', { size: 20 }) + '</button>' : '') +
+          (me && !me.admin && !p.banned ? '<button type="button" class="icon-toggle" style="width:44px;height:44px" data-bookmark="' + p.id + '" aria-pressed="' + p.bookmarked + '" aria-label="Bookmark this project">' + CC.icon('bookmark', { size: 20 }) + '</button>' : '') +
           '<button type="button" class="btn btn--secondary" data-share>' + CC.icon('share-2', { size: 18 }) + 'Share</button>' +
           (canApply ? '<a class="btn btn--primary" href="#apply" data-goto-apply>Apply to join</a>' : '') +
         '</div></header>' +

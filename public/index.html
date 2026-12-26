@@ -5,23 +5,31 @@
   <script>/* Theme before first paint: saved choice, else system preference */try{var t=localStorage.getItem("cc:theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CampusConnect · Student freelancing and project collaboration</title>
-  <meta name="claude:search" content="A clickable frontend prototype of a student collaboration platform where university students post projects, apply to join teams, message collaborators and show portfolios. Midnight-teal and light themes with glassy cards, bold Inter headlines and an animated starfield background. Similar to a freelancing marketplace or campus job board, with a dashboard, project directory and profile pages.">
   <meta name="description" content="CampusConnect connects university students through freelance gigs, project collaboration, research teams and portfolios.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CampusConnect">
+  <meta property="og:title" content="CampusConnect · Student freelancing and project collaboration">
+  <meta property="og:description" content="CampusConnect connects university students through freelance gigs, project collaboration, research teams and portfolios.">
+  <meta property="og:image" content="https://campusconnect-rho-eight.vercel.app/assets/img/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="CampusConnect: connect your skills, collaborate on ideas, build your future">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#051a19" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap">
-  <link rel="stylesheet" href="css/tokens.css?v=20261227e">
-  <link rel="stylesheet" href="css/base.css?v=20261227e">
-  <link rel="stylesheet" href="css/components.css?v=20261227e">
-  <link rel="stylesheet" href="css/layout.css?v=20261227e">
-  <link rel="stylesheet" href="css/scene.css?v=20261227e">
-  <link rel="stylesheet" href="css/pictures.css?v=20261227e">
-  <link rel="stylesheet" href="css/pages/landing.css?v=20261227e">
-  <link rel="stylesheet" href="css/glow.css?v=20261227e">
-  <script src="js/boot.js?v=20261227e" data-page="landing" defer></script>
+  <link rel="stylesheet" href="css/tokens.css?v=20261227g">
+  <link rel="stylesheet" href="css/base.css?v=20261227g">
+  <link rel="stylesheet" href="css/components.css?v=20261227g">
+  <link rel="stylesheet" href="css/layout.css?v=20261227g">
+  <link rel="stylesheet" href="css/scene.css?v=20261227g">
+  <link rel="stylesheet" href="css/pictures.css?v=20261227g">
+  <link rel="stylesheet" href="css/pages/landing.css?v=20261227g">
+  <link rel="stylesheet" href="css/glow.css?v=20261227g">
+  <script src="js/boot.js?v=20261227g" data-page="landing" defer></script>
 </head>
 <body>
   <noscript><p style="padding:1rem;background:#f5a524;color:#1d1304">CampusConnect needs JavaScript turned on.</p></noscript>
@@ -46,7 +54,7 @@
       </section>
 
       <section class="section" id="why" aria-labelledby="why-title">
-        <div class="container">
+        <div class="container why">
           <div class="sec-head reveal">
             <h2 class="sec-head__title" id="why-title">Why students switch</h2>
             <p class="sec-head__sub">Stop hunting for teammates in group chats and start building with the right people.</p>
@@ -75,31 +83,31 @@
       </section>
 
       <section class="section" aria-labelledby="featured-title">
-        <div class="container">
+        <div class="container listing">
           <div class="sec-head reveal">
             <h2 class="sec-head__title" id="featured-title">Projects looking for people like you</h2>
             <p class="sec-head__sub">Freelance gigs, research groups and side projects from students across Bangladesh.</p>
           </div>
-          <div class="featured" data-featured>
+          <div class="featured swipe" data-featured>
             <div class="skeleton-card" style="min-height:420px"></div><div class="skeleton-card" style="min-height:420px"></div><div class="skeleton-card" style="min-height:420px"></div><div class="skeleton-card" style="min-height:420px"></div><div class="skeleton-card" style="min-height:420px"></div>
           </div>
           <p class="sec-more reveal"><a class="btn btn--secondary" href="explore.html">Browse all projects<i data-icon="arrow-right" class="icon-trail" data-size="18"></i></a></p>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="cat-title">
+      <section class="section section--band" aria-labelledby="cat-title">
         <div class="container">
           <div class="sec-head reveal">
             <h2 class="sec-head__title" id="cat-title">Explore by category</h2>
             <p class="sec-head__sub">Not only for CSE. Designers, economists, pharmacists and engineers post and join projects here too.</p>
           </div>
-          <div class="cat-grid" data-categories data-reveal-stagger></div>
+          <div class="cat-grid reveal" data-categories></div>
         </div>
       </section>
 
       <section class="section" id="how-it-works" aria-labelledby="how-title">
         <div class="container">
-          <div class="sec-head reveal">
+          <div class="sec-head sec-head--center reveal">
             <h2 class="sec-head__title" id="how-title">How it works</h2>
             <p class="sec-head__sub">Every student can post projects and join other people’s. There are no separate client and freelancer accounts.</p>
           </div>
@@ -112,7 +120,7 @@
         </div>
       </section>
 
-      <section class="section" aria-labelledby="proof-title">
+      <section class="section section--band" aria-labelledby="proof-title">
         <div class="container proof">
           <div class="proof__copy reveal">
             <p class="pill-badge"><i data-icon="circle-check" data-size="14"></i>From the community</p>
@@ -126,12 +134,12 @@
       </section>
 
       <section class="section" aria-labelledby="students-title">
-        <div class="container">
+        <div class="container listing">
           <div class="sec-head reveal">
             <h2 class="sec-head__title" id="students-title">Meet students building things</h2>
             <p class="sec-head__sub">Find teammates by what they can do, not who you already know.</p>
           </div>
-          <div class="lanyard" data-students></div>
+          <div class="lanyard swipe" data-students></div>
           <p class="sec-more reveal"><a class="btn btn--secondary" href="students.html">Discover students<i data-icon="arrow-right" class="icon-trail" data-size="18"></i></a></p>
         </div>
       </section>

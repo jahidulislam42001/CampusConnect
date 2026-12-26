@@ -2,8 +2,8 @@
    Explore projects + Discover students (directory pages)
    ========================================================================== */
 
-.dir-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); align-items: end; margin-bottom: var(--space-6); }
-.dir-head__title { font-size: clamp(2.5rem, 1.8rem + 2.6vw, 4.25rem); line-height: 0.95; }
+.dir-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); align-items: end; margin-bottom: var(--column-gap); }
+.dir-head__title { font-size: var(--fs-page-title); line-height: 1.08; }
 .dir-head__sub { margin-top: var(--space-3); color: var(--color-text-secondary); max-width: 58ch; }
 .dir-head__count { text-align: right; }
 .dir-head__count strong { display: block; font-family: var(--font-display); letter-spacing: -0.02em; font-weight: var(--fw-bold); font-size: 2.98rem; line-height: 1; color: var(--color-accent); font-variant-numeric: tabular-nums; }
@@ -11,12 +11,12 @@
 @media (max-width: 640px) { .dir-head { grid-template-columns: 1fr; } .dir-head__count { text-align: left; } }
 
 .dir-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: var(--space-3); align-items: center; margin-bottom: var(--space-4); }
-.dir-bar .searchbar input { min-height: 52px; font-size: var(--fs-body-lg); }
-.dir-bar .select { min-height: 52px; border-radius: var(--radius-pill); min-width: 200px; }
+.dir-bar .searchbar input { min-height: 48px; }
+.dir-bar .select { min-height: 48px; border-radius: var(--radius-pill); min-width: 200px; }
 .view-toggle { display: inline-flex; padding: 3px; border: var(--border-strong); border-radius: var(--radius-pill); }
-.view-toggle button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--color-text-muted); transition: var(--transition-colors); }
+.view-toggle button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--color-text-muted); transition: var(--transition-colors); }
 .view-toggle button[aria-pressed="true"] { background: var(--color-surface-hover); color: var(--color-text); }
-@media (max-width: 1100px) { .dir-bar { grid-template-columns: minmax(0, 1fr) auto auto; } .dir-bar .view-toggle { display: none; } }
+@media (max-width: 1100px) { .dir-bar { grid-template-columns: minmax(0, 1fr) auto auto; } .dir-bar .view-toggle, .dir-bar > span:empty { display: none; } }
 @media (max-width: 640px) {
   .dir-bar { grid-template-columns: 1fr auto; }
   .dir-bar .searchbar { grid-column: 1 / -1; }

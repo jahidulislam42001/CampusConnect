@@ -29,7 +29,7 @@
 /* These had no fade for the shadow, so the glow would snap on and off. */
 :is(.icon-toggle, .chip, .theme-toggle, .topbar__me, .view-toggle button, .footer__social a, .pagination button,
     .seat--open, .segmented span, .sidebar__link, .sidebar__me, .settings__nav a, .convo, button.tag,
-    .type-card, .choice, .steps .step, .stat-tile, .compare__card, .about-card, .final-cta__panel, .panel, .owner-card,
+    .type-card, .choice, .step__icon, .stat-tile, .compare__card, .about-card, .final-cta__panel, .panel, .owner-card,
     .facts__sheet, .apply, .form-section, .settings-card, .stat-strip, .table-wrap, .adm-list, .notif-list) {
   --move: var(--dur-base); --move-delay: 0ms;
   transition: color var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out),
@@ -59,13 +59,14 @@
   .segmented label:hover span { box-shadow: var(--hover-glow); }
 
   /* Full-width rows sit edge to edge, so they light up from the inside. */
-  :is(.sidebar__link, .sidebar__me, .settings__nav a, .convo):hover { box-shadow: var(--hover-glow-inset); }
+  :is(.sidebar__link, .sidebar__me, .settings__nav a, .convo, .cat-card):hover { box-shadow: var(--hover-glow-inset); }
 
   /* ---- Cards ---- */
-  :is(.project-card, .id-card, .cat-card, .work, .mp):hover {
+  .step:hover .step__icon { border-color: var(--hover-line); box-shadow: 0 0 0 8px var(--color-accent-softer), var(--hover-glow); }
+  :is(.project-card, .id-card, .work, .mp):hover {
     border-color: var(--hover-line); box-shadow: var(--shadow-md), var(--hover-glow-card);
   }
-  :is(.type-card, .choice, .steps .step, .stat-tile, .compare__card, .about-card, .final-cta__panel, .panel, .owner-card,
+  :is(.type-card, .choice, .stat-tile, .compare__card, .about-card, .final-cta__panel, .panel, .owner-card,
       .facts__sheet, .apply, .form-section, .settings-card, .stat-strip, .table-wrap, .adm-list, .notif-list):hover {
     border-color: var(--hover-line); box-shadow: var(--hover-glow-card);
   }

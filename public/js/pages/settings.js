@@ -123,7 +123,7 @@
     return '<section class="settings-card ' + (extra || '') + '" id="' + id + '" aria-labelledby="' + id + '-t"><div class="settings-card__head"><h2 id="' + id + '-t">' + title + '</h2><p>' + sub + '</p></div>' + inner + '</section>';
   }
   function themeChoice(value, title, desc) {
-    return '<label class="choice choice--theme"><input type="radio" name="theme" value="' + value + '" data-theme-choice' + (CC.theme.get() === value ? ' checked' : '') + '>' +
+    return '<label class="choice choice--theme"><span class="check"><input type="radio" name="theme" value="' + value + '" data-theme-choice' + (CC.theme.get() === value ? ' checked' : '') + '></span>' +
       '<span class="theme-swatch theme-swatch--' + value + '" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>' + title + '</strong><span>' + desc + '</span></span></label>';
   }
 
