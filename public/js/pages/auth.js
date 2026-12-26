@@ -41,10 +41,10 @@
       set('university', (f.get('university') || '').replace('University', 'Univ.'));
       set('department', f.get('department')); set('academicYear', f.get('academicYear')); set('studentId', f.get('studentId'));
     }
-    // their real avatar, once the two answers it is drawn from are there; not on every key, or it would keep changing
+    // an avatar as soon as a gender is picked, and their own once the name is there too; not on every key, or it would keep changing
     function face() {
       const f = new FormData(form), name = (f.get('name') || '').trim(), gender = f.get('gender');
-      card.querySelector('[data-bind-photo]').innerHTML = CC.ui.portrait(name && gender ? { name: name, gender: gender } : null);
+      card.querySelector('[data-bind-photo]').innerHTML = CC.ui.portrait(gender ? { name: name, gender: gender } : null);
     }
     form.addEventListener('change', face); face();
     form.addEventListener('input', update); form.addEventListener('change', update); update();
