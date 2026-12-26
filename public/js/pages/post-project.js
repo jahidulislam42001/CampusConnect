@@ -50,18 +50,18 @@
             '<div class="field"><label class="field__label" for="skills-input"><span>Required skills<span class="req" aria-hidden="true">*</span></span><span class="field__count" data-skill-count></span></label><div data-skills></div><p class="field__hint" id="skills-hint">Type a skill and press Enter. Up to 12.</p><p class="field__error" id="skills-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>' +
             '<div class="field"><span class="field__label"><span>Roles you need<span class="req" aria-hidden="true">*</span></span></span><div class="roles" data-roles></div><button type="button" class="btn btn--ghost btn--sm" style="justify-self:start" data-add-role>' + CC.icon('plus', { size: 16 }) + 'Add a role</button></div>' +
             '<div class="form-grid">' +
-              ui.field({ id: 'collaborators', label: 'Number of collaborators', type: 'number', required: true, value: p.requiredRoles.reduce((n, r) => n + Number(r.count || 0), 0) || 1, attrs: ' min="1" max="20"', hint: 'Updates as you add roles. Not counting you.' }) +
+              ui.field({ id: 'collaborators', label: 'Number of collaborators', type: 'number', required: true, value: p.requiredRoles.reduce((n, r) => n + Number(r.count || 0), 0) || 1, attrs: ' min="1" max="80"', hint: 'Updates as you add roles. Not counting you.' }) +
               '<div class="field"><span class="field__label"><span>Experience level</span></span><div class="segmented" role="radiogroup" aria-label="Experience level">' + D.EXPERIENCE_LEVELS.map((l) => '<label><input type="radio" name="experienceLevel" value="' + l + '"' + (p.experienceLevel === l ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</div></div>' +
             '</div>') +
 
           section('details', 'Project details', 'Timeline, budget and what should exist at the end.',
             '<div class="paid-toggle"><div><strong class="text-sm">This is a paid project</strong><p>Payment is agreed directly between students. CampusConnect doesn’t process payments.</p></div><label class="switch"><input type="checkbox" name="paid" aria-label="This is a paid project"' + (p.budget && p.budget.amount ? ' checked' : '') + '></label></div>' +
             '<div class="budget-fields" data-budget' + (p.budget && p.budget.amount ? '' : ' hidden') + '>' +
-              ui.field({ id: 'budgetAmount', label: 'Budget (BDT)', type: 'number', value: p.budget ? p.budget.amount : '', placeholder: 'e.g. 10000', attrs: ' min="500" data-msg-required="Enter a budget or switch off paid."' }) +
+              ui.field({ id: 'budgetAmount', label: 'Budget (BDT)', type: 'number', value: p.budget ? p.budget.amount : '', placeholder: 'e.g. 10000', attrs: ' min="500" max="10000000" data-msg-required="Enter a budget or switch off paid."' }) +
               ui.field({ id: 'budgetUnit', label: 'Paid as', type: 'select', value: p.budget ? p.budget.unit : 'fixed', options: [{ value: 'fixed', label: 'One fixed amount' }, { value: 'month', label: 'Monthly' }] }) +
             '</div>' +
             '<div class="form-grid">' +
-              ui.field({ id: 'deadline', label: 'Application deadline', type: 'date', required: true, value: deadlineValue, attrs: ' data-future min="' + new Date(Date.now() + 86400000).toISOString().slice(0, 10) + '"' }) +
+              ui.field({ id: 'deadline', label: 'Application deadline', type: 'date', required: true, value: deadlineValue, attrs: ' data-future="' + (editing && editing.status !== 'draft' ? deadlineValue : '') + '" min="' + new Date(Date.now() + 86400000).toISOString().slice(0, 10) + '"' }) +
               ui.field({ id: 'duration', label: 'Expected duration', type: 'select', required: true, value: p.duration, placeholder: 'How long will it run?', options: ['1 week', '2 weeks', '1 month', '2 months', '3 months', '4 months', '6 months', 'One semester'].concat(p.duration && !['1 week', '2 weeks', '1 month', '2 months', '3 months', '4 months', '6 months', 'One semester'].includes(p.duration) ? [p.duration] : []) }) +
             '</div>' +
             ui.field({ id: 'deliverables', label: 'Expected deliverables', type: 'textarea', rows: 4, required: true, max: 600, value: (p.deliverables || []).join('\n'), placeholder: 'One per line, e.g.\nWorking Android app\nUser testing report', hint: 'Put each deliverable on its own line.' })) +
@@ -74,7 +74,7 @@
           '<div class="post__actions"><span class="caption" data-save-state>' + (editing ? 'Editing “' + U.esc(p.title) + '”' : 'Not published yet') + '</span>' +
             '<button type="button" class="btn btn--ghost" data-draft>' + (editing && editing.status !== 'draft' ? 'Move to drafts' : 'Save draft') + '</button>' +
             '<button type="button" class="btn btn--secondary" data-preview>' + CC.icon('eye', { size: 18 }) + 'Preview project</button>' +
-            '<button type="submit" class="btn btn--primary">' + CC.icon('send', { size: 18 }) + (editing && editing.status === 'active' ? 'Save changes' : 'Publish project') + '</button></div>' +
+            '<button type="submit" class="btn btn--primary">' + CC.icon('send', { size: 18 }) + (editing && editing.status !== 'draft' ? 'Save changes' : 'Publish project') + '</button></div>' +
         '</form>' +
         '<aside class="post__preview" aria-label="Live preview"><p class="post__preview-label"><span>Live preview</span><span class="caption">How it appears in search</span></p><div data-live></div></aside>' +
       '</div>';
@@ -219,16 +219,18 @@
     ui.bindForm(form, () => {
       const anyRole = U.qsa('[name="roleTitle"]', rolesEl).some((i) => i.value.trim());
       if (!anyRole) { ui.toast.error('Add at least one role'); return; }
-      save('active', form.querySelector('[type="submit"]'));
+      save(editing && editing.status === 'completed' ? 'completed' : 'active', form.querySelector('[type="submit"]'));
     });
     form.addEventListener('submit', () => setTimeout(() => {
       updateSteps(); SECTIONS.forEach((s) => nav.querySelector('[data-step="' + s[0] + '"]').classList.toggle('has-error', !!form.querySelector('#sec-' + s[0] + ' .field.is-invalid')));
     }, 0));
 
     function save(status, btn) {
+      if (form.querySelector('.btn.is-loading')) return; // the other button is already saving
       const data = collect(status);
       const req = editing ? CC.api.projects.update(editing.id, data) : CC.api.projects.create(data);
       ui.busy(btn, req).then((proj) => {
+        ui.hold(btn);
         if (status === 'draft') {
           ui.toast('Draft saved', 'Find it under My Projects › Drafts.');
           setTimeout(() => { location.href = 'my-projects.html?tab=draft'; }, 700);

@@ -371,3 +371,12 @@ test('malformed requests get a clear 4xx', async () => {
   assert.equal((await fetch(app.url + '/')).status, 200);
   for (const p of ['/server/app.js', '/.env', '/package.json', '/../package.json']) assert.equal((await fetch(app.url + p)).status, 404, p);
 });
+
+test('a draft can’t go live after its deadline, and odd search text is not an error', async () => {
+  const me = await signUp('Late Drafter');
+  const past = new Date(Date.now() - 3 * 86400000).toISOString();
+  const draft = (await me.post('/projects', { ...PROJECT, status: 'draft', deadline: past })).body;
+  assert.equal((await me.patch('/projects/' + draft.id, { status: 'active' })).status, 400);
+  assert.equal((await me.patch('/projects/' + draft.id, { status: 'active', deadline: new Date(Date.now() + 5 * 86400000).toISOString() })).body.status, 'active');
+  for (const path of ['/projects?q=%00', '/students?q=%00', '/projects?skills=%00']) assert.equal((await me.get(path)).status, 200, path);
+});

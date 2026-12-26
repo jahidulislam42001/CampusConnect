@@ -99,7 +99,7 @@
   }
   function bindSearch(root, onSearch, wait) {
     const input = root.querySelector('input'); const clear = root.querySelector('.searchbar__clear');
-    const fire = U.debounce(() => onSearch(input.value.trim()), wait == null ? 220 : wait);
+    const fire = U.debounce(() => { if (input.isConnected) onSearch(input.value.trim()); }, wait == null ? 220 : wait);
     input.addEventListener('input', () => { clear.hidden = !input.value; fire(); });
     clear.addEventListener('click', () => { input.value = ''; clear.hidden = true; onSearch(''); input.focus(); });
     return input;

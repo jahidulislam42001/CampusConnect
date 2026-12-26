@@ -27,7 +27,7 @@ input, button, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 a { color: inherit; text-decoration: none; }
 ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
-p, h1, h2, h3, h4, h5, h6 { overflow-wrap: break-word; }
+p, h1, h2, h3, h4, h5, h6 { overflow-wrap: anywhere; }
 table { border-collapse: collapse; }
 [hidden] { display: none !important; }
 ::selection { background: var(--color-selection); color: var(--color-text); }
@@ -152,3 +152,8 @@ html[data-api="server"] [data-demo-only], html:not([data-api="server"]) [data-se
 .demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-7); border-bottom: var(--border); background: var(--color-accent-softer); font-size: var(--fs-small); color: var(--color-text-secondary); }
 .demo-bar a:not(.btn) { color: var(--color-text); text-decoration: underline; }
 @media (max-width: 860px) { .demo-bar { padding: var(--space-3) var(--space-4); } }
+
+/* A long link or word typed by a student breaks instead of making the page wider than the screen. */
+.pd__list span, .ledger__what, .seat, .seatmap__role-name, .member { overflow-wrap: anywhere; min-width: 0; }
+.team-switch .chip { max-width: 100%; height: auto; min-height: 40px; white-space: normal; text-align: left; }
+.open-roles .tag { height: auto; min-height: 28px; white-space: normal; }

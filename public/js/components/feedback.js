@@ -154,11 +154,18 @@
   }
   function loading(label) { return '<div class="loading-block" role="status"><span class="spinner"></span><span>' + U.esc(label || 'Loading…') + '</span></div>'; }
 
-  /** Put a button into its loading state while a promise runs. */
+  /** Put a button into its loading state while a promise runs. Until then it can't be pressed again, also not with the keyboard. */
   function busy(button, promise) {
     button.classList.add('is-loading'); button.setAttribute('aria-busy', 'true');
     return promise.finally(() => { button.classList.remove('is-loading'); button.removeAttribute('aria-busy'); });
   }
+
+  /** Keeps a button in its loading state after a success, while the next page opens. */
+  function hold(button) {
+    button.classList.add('is-loading'); button.setAttribute('aria-busy', 'true');
+    window.addEventListener('pageshow', (e) => { if (e.persisted) { button.classList.remove('is-loading'); button.removeAttribute('aria-busy'); } }, { once: true }); // they came back with the Back button
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.btn.is-loading')) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   CC.ui.toast = toast;
   CC.ui.modal = modal;
@@ -167,4 +174,5 @@
   CC.ui.skeletonCards = skeletonCards;
   CC.ui.loading = loading;
   CC.ui.busy = busy;
+  CC.ui.hold = hold;
 })(window.CC = window.CC || {});

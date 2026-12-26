@@ -108,7 +108,7 @@ projects.patch('/:id', requireUser, async (req, res) => {
   const next = { ...p, ...patch };
   if (next.status === 'active') {
     schemas.checkPublishable(next);
-    if (patch.deadline && +patch.deadline !== +p.deadline) checkDeadline(patch.deadline);
+    if (p.status === 'draft' || +next.deadline !== +p.deadline) checkDeadline(next.deadline); // a published project may keep a deadline that has passed
   }
   const firstTime = next.status === 'active' && !p.publishedAt;
   if (firstTime && needsConfirmation(req.user)) throw forbidden(CONFIRM_FIRST);

@@ -77,7 +77,7 @@
   .adm-bulk__all { margin-left: 0; }
   .adm-fields > div { grid-template-columns: 100px minmax(0, 1fr); }
   .adm-row__actions { padding-left: calc(48px + var(--space-4)); }
-  .adm-row__actions .dropdown__menu { right: auto; left: 0; transform-origin: top left; }
+  .adm-row__actions .dropdown__menu { right: auto; left: -64px; transform-origin: top left; }
   .adm-tools__search { max-width: none; }
   .adm-tools__status { flex: 1; }
 }
