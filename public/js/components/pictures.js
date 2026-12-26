@@ -1,7 +1,8 @@
 /**
- * Project pictures: a drawing on every project that shows what it is about.
+ * Project pictures: every project has one that shows what it is about. The owner
+ * can upload a photo (project.picture); without one the site draws a picture.
  *
- *   CC.ui.projectPicture(project)     <div class="pic"> with the drawing
+ *   CC.ui.projectPicture(project)     <div class="pic"> with the photo or drawing
  *
  * The drawing is picked from the project's own words: TOPICS lists the words
  * each one stands for. A word in the title counts most, then the summary, then
@@ -169,8 +170,10 @@
 
   CC.ui.projectPicture = function (p) {
     const t = pick(p);
+    // The drawing stays underneath, so it shows if the photo can't be loaded.
+    const photo = p.picture ? '<img src="' + U.esc(p.picture) + '" alt="Picture of ' + U.esc(p.title || 'the project') + '" loading="lazy" onerror="this.remove()">' : '';
     return '<div class="pic pic--' + t.back + '"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + U.esc(t.label) + '" focusable="false">' +
-      dot(200, 112, 104, 'halo') + rect(0, GROUND, 400, 35, 'ground') + t.draw() + '</svg></div>';
+      dot(200, 112, 104, 'halo') + rect(0, GROUND, 400, 35, 'ground') + t.draw() + '</svg>' + photo + '</div>';
   };
   CC.ui.projectPicture.all = TOPICS.concat(Object.values(CATEGORIES));
   CC.ui.projectPicture.pick = pick;

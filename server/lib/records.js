@@ -28,9 +28,9 @@ export const KINDS = {
   },
   projects: {
     model: Project, noun: 'project', people: ['ownerId'], remove: deleteProjects,
-    fields: words('title summary description ownerId status category projectType requiredSkills requiredRoles budget deadline duration experienceLevel collabMethod deliverables requirements notes teamMembers milestones featured isSample bannedAt banReason publishedAt createdAt'),
+    fields: words('title summary description ownerId status category projectType requiredSkills requiredRoles budget deadline duration experienceLevel collabMethod deliverables requirements notes picture teamMembers milestones featured isSample bannedAt banReason publishedAt createdAt'),
     search: words('title summary description category'), searchable: NOT_DRAFT,
-    hides: (p) => (isDraft(p) ? words('title summary description category projectType requiredSkills requiredRoles budget deadline duration experienceLevel collabMethod deliverables requirements notes milestones') : [])
+    hides: (p) => (isDraft(p) ? words('title summary description category projectType requiredSkills requiredRoles budget deadline duration experienceLevel collabMethod deliverables requirements notes picture milestones') : [])
   },
   applications: {
     model: Application, noun: 'application', people: ['applicantId'], projects: ['projectId'],
