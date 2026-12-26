@@ -213,6 +213,28 @@
   CC.ui.field = field;
   CC.ui.validateField = validateField;
   CC.ui.validateForm = validateForm;
+  /* --------------------------------------------------------- Profile photo */
+  /** Preview with Upload and Remove. bindPhoto(root, person) returns a function that gives the chosen photo: a URL or null. */
+  function photoField(person) {
+    return '<div class="photo-edit"><div class="photo-edit__preview" style="' + CC.ui.avatarStyle(person.id) + '" data-photo-preview></div><div class="stack" style="--stack-gap:var(--space-2)"><div class="cluster"><span class="btn btn--secondary btn--sm file-btn">' + CC.icon('upload', { size: 16 }) + 'Upload photo<input type="file" accept="image/*" id="photo" aria-label="Upload profile photo"></span><button type="button" class="btn btn--ghost btn--sm" data-remove-photo>Remove</button></div><p class="caption">Square JPG or PNG, under 10 MB.</p></div></div>';
+  }
+  function bindPhoto(root, person) {
+    let photo = person.avatar;
+    const prev = root.querySelector('[data-photo-preview]');
+    const show = () => { prev.innerHTML = photo ? '<img src="' + U.esc(photo) + '" alt="New profile photo">' : U.esc(U.initials(person.name)); };
+    show();
+    root.querySelector('#photo').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      if (!f.type.startsWith('image/')) { CC.ui.toast.error('That file isn’t an image', 'Choose a JPG, PNG or WebP file.'); return; }
+      if (f.size > 10 * 1024 * 1024) { CC.ui.toast.error('Image is too large', 'Choose an image under 10 MB.'); return; }
+      U.readPhoto(f, 512).then((url) => { photo = url; show(); }, (err) => CC.ui.toast.error('Couldn’t use that photo', err.message));
+    });
+    root.querySelector('[data-remove-photo]').addEventListener('click', () => { photo = null; show(); });
+    return () => photo;
+  }
+
+  CC.ui.photoField = photoField;
+  CC.ui.bindPhoto = bindPhoto;
   CC.ui.bindForm = bindForm;
   CC.ui.initCounters = initCounters;
   CC.ui.initPasswordToggles = initPasswordToggles;

@@ -24,7 +24,7 @@
     const admin = !!me && !!CC.api.auth.currentUser().admin;
     if (root.dataset.guest != null && me) { location.replace(admin ? 'admin.html' : 'dashboard.html'); return; }
     // someone logged in as an admin has the admin dashboard instead of the student pages
-    if (admin && (STUDENT_PAGES.includes(page) || (page === 'profile' && !CC.utils.param('id')))) { location.replace('admin.html'); return; }
+    if (admin && STUDENT_PAGES.includes(page)) { location.replace('admin.html'); return; }
     if (me && CC.api.mode === 'demo') CC.api.auth.touch(); // the server does this itself
 
     CC.background.mount();

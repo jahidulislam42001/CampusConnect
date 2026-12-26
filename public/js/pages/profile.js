@@ -13,6 +13,7 @@
   const LINKS = [['github', 'GitHub', 'https://github.com/username'], ['linkedin', 'LinkedIn', 'https://linkedin.com/in/username'], ['website', 'Website', 'https://yoursite.com'], ['dribbble', 'Dribbble', 'https://dribbble.com/username'], ['instagram', 'Instagram', 'https://instagram.com/username']];
 
   CC.pages.profile = function (main, ctx) {
+    if ((CC.api.auth.currentUser() || {}).admin && !U.param('id')) return CC.pages.adminProfile(main);
     const meId = CC.api.auth.currentUserId();
     const id = U.param('id') || meId;
     const wrap = (html) => ctx.mode === 'public' ? '<div class="container">' + html + '</div>' : html;
@@ -107,9 +108,8 @@
 
     function editProfile(focus) {
       const s = CC.api.students.getSync(meId);
-      let photo = s.avatar;
       const body = U.el('<form novalidate>' +
-        '<div class="edit-section"><h3>Profile picture</h3><div class="photo-edit"><div class="photo-edit__preview" style="' + ui.avatarStyle(s.id) + '" data-photo-preview></div><div class="stack" style="--stack-gap:var(--space-2)"><div class="cluster"><span class="btn btn--secondary btn--sm file-btn">' + CC.icon('upload', { size: 16 }) + 'Upload photo<input type="file" accept="image/*" id="photo" aria-label="Upload profile photo"></span><button type="button" class="btn btn--ghost btn--sm" data-remove-photo>Remove</button></div><p class="caption">Square JPG or PNG, under 10 MB.</p></div></div></div>' +
+        '<div class="edit-section"><h3>Profile picture</h3>' + ui.photoField(s) + '</div>' +
         '<div class="edit-section"><h3>Personal information</h3>' +
           ui.field({ id: 'name', label: 'Full name', required: true, value: s.name, attrs: ' minlength="3"' }) +
           '<div class="form-2">' + ui.field({ id: 'university', label: 'University', type: 'select', required: true, value: s.university, options: D.UNIVERSITIES }) + ui.field({ id: 'department', label: 'Department', type: 'select', required: true, value: s.department, options: D.DEPARTMENTS }) + '</div>' +
@@ -126,16 +126,7 @@
       const form = m.root.querySelector('form');
       const tags = ui.tagInput(form.querySelector('[data-skills]'), { id: 'edit-skills', values: s.skills, suggestions: D.ALL_SKILLS, max: 20, placeholder: 'Add a skill' });
       ui.bindForm(form); ui.initCounters(form);
-      const prev = form.querySelector('[data-photo-preview]');
-      const showPhoto = () => { prev.innerHTML = photo ? '<img src="' + photo + '" alt="New profile photo">' : U.esc(U.initials(s.name)); };
-      showPhoto();
-      form.querySelector('#photo').addEventListener('change', (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        if (!f.type.startsWith('image/')) { ui.toast.error('That file isn’t an image', 'Choose a JPG, PNG or WebP file.'); return; }
-        if (f.size > 10 * 1024 * 1024) { ui.toast.error('Image is too large', 'Choose an image under 10 MB.'); return; }
-        U.readPhoto(f, 512).then((url) => { photo = url; showPhoto(); }, (err) => ui.toast.error('Couldn’t use that photo', err.message));
-      });
-      form.querySelector('[data-remove-photo]').addEventListener('click', () => { photo = null; showPhoto(); });
+      const photo = ui.bindPhoto(form, s);
       if (focus) setTimeout(() => {
         const target = { photo: '#photo', bio: '#bio', about: '#about', skills: '#edit-skills', links: '#link-github' }[focus];
         const el = target && form.querySelector(target); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
@@ -144,7 +135,7 @@
         if (!ui.validateForm(form)) return;
         const f = new FormData(form);
         const links = {}; LINKS.forEach((l) => { const v = String(f.get(l[0]) || '').trim(); if (v) links[l[0]] = v; });
-        ui.busy(e.currentTarget, saveMe({ name: f.get('name').trim(), university: f.get('university'), department: f.get('department'), academicYear: f.get('academicYear'), availability: f.get('availability'), bio: f.get('bio').trim(), about: f.get('about').trim(), skills: tags.get(), links: links, avatar: photo }, 'Profile updated')).then((saved) => { if (saved) m.close(); });
+        ui.busy(e.currentTarget, saveMe({ name: f.get('name').trim(), university: f.get('university'), department: f.get('department'), academicYear: f.get('academicYear'), availability: f.get('availability'), bio: f.get('bio').trim(), about: f.get('about').trim(), skills: tags.get(), links: links, avatar: photo() }, 'Profile updated')).then((saved) => { if (saved) m.close(); });
       });
     }
 

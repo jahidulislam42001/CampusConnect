@@ -22,6 +22,7 @@
   ];
   // pages that share one script
   var SHARED = { register: 'auth', login: 'auth', forgot: 'auth', reset: 'auth', confirm: 'auth', request: 'auth' };
+  if (page === 'profile') files.push('pages/admin-profile.js'); // an admin's own profile opens at the same address
   if (page === 'admin') files.push('pages/admin-database.js');
   if (page) files.push('pages/' + (SHARED[page] || page) + '.js');
   files.push('core/app.js');

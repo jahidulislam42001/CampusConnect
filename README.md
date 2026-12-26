@@ -124,19 +124,23 @@ Until this is done, nobody has to confirm an address and "Forgot password" says 
 
 ### Admin panel
 
-Admins have their own accounts with a name, an email and a password. They need no student account, student ID or profile, and they appear nowhere on the site. On the login page they choose **As admin** and get their own dashboard and menu. Admin accounts can't post, apply or send messages; someone who also studies can have a separate student account, even with the same email. Admins can:
+Admins have their own accounts with a name, an email and a password. They need no student account or student ID, and they appear nowhere on the site. On the login page they choose **As admin** and get their own dashboard and menu. Admin accounts can't post, apply or send messages; someone who also studies can have a separate student account, even with the same email. Admins can:
 
 - search all students, see their email and student ID, ban or unban them, or delete an account with everything in it
 - confirm an email by hand, or send a student a link to choose a new password
 - ban, unban, feature or delete any posted project, with a reason the owner sees
+- have their own profile with a photo, role, phone, university and links, which only admins see
 - see everything in the database, delete single records, or clear a whole kind such as all messages
 - read a log of what every admin did
 
 To make someone an admin:
 
-1. They open **Sign up**, choose **As admin** and enter their name and email. Any address works, it doesn't have to be a university one.
-2. CampusConnect's own mailbox (`jahidulislam42001@gmail.com`, or `ADMIN_INBOX` when set) gets an email with **Approve** and **Reject**. Both open a page that asks once more, so a mail scanner that opens links can't approve anyone.
-3. After approval, the new admin gets an email with a link to choose their password, and the sign-up page tells them to check their inbox if it's still open. After a rejection, both say so.
+1. They open **Sign up**, choose **As admin**, and enter their name, email and a password. Any address works, it doesn't have to be a university one.
+2. They enter the 6-digit code we email them. It proves the address is theirs, so nobody can get approved under someone else's email. Nothing is saved before that.
+3. CampusConnect's own mailbox (`jahidulislam42001@gmail.com`, or `ADMIN_INBOX` when set) gets an email with **Approve** and **Reject**. Both open a page that asks once more, so a mail scanner that opens links can't approve anyone.
+4. After approval they log in with the password they chose. An email tells them, and so does the sign-up page if it's still open. After a rejection, both say so.
+
+An admin who was approved without a password (before this was part of signing up, or after a rejection was reversed) signs up again with the same email and chooses one, or uses the emailed link.
 
 This needs [emails](#emails) to be set up. To take someone's access away later, open the same email and choose **Remove access**. Anyone who can read that inbox can approve admins, so keep its password safe and don't forward these emails.
 
@@ -275,7 +279,7 @@ Every page talks to `CC.api`. On load, `public/js/services/connect.js` asks `/ap
 
 | Area | Endpoints (all under `/api`) |
 |---|---|
-| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset`, `/auth/password-reset/finish`, `/auth/admin-access`, `/auth/admin-access/status`, `/auth/admin-request`, `/auth/admin-request/decide`, `/auth/confirm-email`, `/auth/confirm-email/send` |
+| Accounts | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/password-reset`, `/auth/password-reset/finish`, `/auth/admin-signup`, `/auth/admin-signup/code`, `/auth/admin-access`, `/auth/admin-access/status`, `/auth/admin-request`, `/auth/admin-request/decide`, `/auth/confirm-email`, `/auth/confirm-email/send` |
 | Students | `GET /students`, `GET` and `PATCH /students/:id`, `GET /students/:id/projects` |
 | Projects | `GET` and `POST /projects`, `GET`, `PATCH` and `DELETE /projects/:id`, `GET /projects/mine`, `/featured`, `/recommended`, `/bookmarks`, `PUT` and `DELETE /projects/:id/bookmark` |
 | Teams | `/projects/:id/members/:studentId`, `/invitations`, `/milestones`, `/activity` |

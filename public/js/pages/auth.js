@@ -18,6 +18,13 @@
   }
   function hideFormError(form) { const b = form.querySelector('[data-form-error]'); if (b) b.classList.remove('is-shown'); }
 
+  /** A password to choose, with a strength meter: call ui.bindStrength on it. */
+  const passwordField = (id, label) => '<div class="field"><label class="field__label" for="' + id + '"><span>' + label + '<span class="req" aria-hidden="true">*</span></span></label>' +
+    '<div class="input-group"><input class="input" id="' + id + '" name="' + id + '" type="password" required autocomplete="new-password" minlength="8" data-strong placeholder="At least 8 characters">' +
+    '<button type="button" class="input-group__action" data-toggle-password="' + id + '" aria-label="Show password" aria-pressed="false">' + CC.icon('eye', { size: 18 }) + '</button></div>' +
+    ui.strengthMeter() +
+    '<p class="field__error" id="' + id + '-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>';
+
   /** Keep the ID card on the stage in sync with the form. */
   function bindCard(form) {
     const card = document.querySelector('[data-auth-card]'); if (!card) return () => {};
@@ -85,31 +92,59 @@
     document.addEventListener('visibilitychange', check); check();
     return () => { over = true; clearTimeout(timer); };
   }
-  const isGmail = (email) => /@(gmail|googlemail)\.com$/i.test(email);
+  /** Approved before admins chose a password while signing up, so they have none yet. `more`: another button. */
+  const approved = (w, more) => '<p class="auth__sub">Your admin account for ' + strong(w.email) + ' has no password yet, so you can’t log in with one. Choose it now. We’ll email you a code to check that it’s you.</p>' +
+    '<div class="cluster" style="--cluster-gap:var(--space-3)"><button type="button" class="btn btn--primary" data-choose>Choose my password</button>' + (more || '') + '</div>';
+  const bindChoose = (root) => U.on(root, 'click', '[data-choose]', () => { waiting.set(null); location.href = 'register.html?as=admin'; });
+  const LOG_IN = '<a class="btn btn--primary" href="login.html?as=admin">Log in as admin</a>';
 
-  /** The sign-up page after asking for an admin account: waits, then shows the answer. */
-  function showRequest(wrap, w) {
-    function draw(icon, title, message, buttons) {
-      wrap.innerHTML = '<div class="sent" role="status"><span class="sent__icon">' + CC.icon(icon, { size: 28 }) + '</span><h1 class="auth__title" tabindex="-1">' + title + '</h1>' + message +
-        '<div class="cluster" style="--cluster-gap:var(--space-3)">' + buttons + '</div></div>';
+  /** After the sign-up form: the code from the email, then the request goes to the CampusConnect team. `send` emails another code. */
+  function showCode(wrap, email, ticket, send, back) {
+    const view = U.el('<div class="auth__form-wrap"><div class="sent"><span class="sent__icon">' + CC.icon('mail', { size: 28 }) + '</span><h1 class="auth__title" tabindex="-1">Enter your code</h1>' +
+      '<p class="auth__sub">We emailed a 6-digit code to ' + strong(email) + '. It shows that the address is yours.</p>' +
+      '<form class="auth__form" style="width:100%" novalidate><div class="auth__error" role="alert" data-form-error>' + CC.icon('circle-alert', { size: 18 }) + '<span></span></div>' +
+      ui.field({ id: 'code', label: '6-digit code', required: true, autocomplete: 'one-time-code', attrs: ' inputmode="numeric" maxlength="6" data-pattern="^\\d{6}$" data-msg-pattern="The code has 6 digits." data-msg-required="Enter the code from the email."' }) +
+      '<button class="btn btn--primary btn--lg btn--block" type="submit">Confirm and ask for approval</button></form>' +
+      '<p class="text-sm text-muted">Nothing there? Check your spam folder. The code works for 30 minutes.</p>' +
+      '<div class="cluster" style="--cluster-gap:var(--space-3)"><button type="button" class="btn btn--secondary" data-resend>Send a new code</button><button type="button" class="btn btn--ghost" data-back>Change my details</button></div></div></div>');
+    wrap.hidden = true; wrap.after(view);
+    const form = view.querySelector('form'); form.querySelector('#code').focus();
+    view.querySelector('[data-back]').addEventListener('click', () => { view.remove(); wrap.hidden = false; back(); });
+    view.querySelector('[data-resend]').addEventListener('click', (e) => { ui.busy(e.currentTarget, send()).then((r) => { ticket = r.ticket; hideFormError(form); form.reset(); ui.toast('New code sent', 'Use the code in the newest email.'); }).catch((err) => ui.toast.error('Couldn’t send it', err.message)); });
+    ui.bindForm(form, (data) => {
+      hideFormError(form);
+      ui.busy(form.querySelector('[type="submit"]'), CC.serverApi.auth.confirmAdminCode(ticket, data.get('code').trim())).then((r) => {
+        const w = { ticket: r.ticket, email: email };
+        view.remove(); wrap.hidden = false;
+        if (r.status === 'pending') waiting.set(w);
+        showRequest(wrap, w, r.status);
+      }).catch((err) => { showFormError(form, err.message); form.querySelector('#code').select(); });
+    });
+  }
+
+  /** The sign-up page after asking for an admin account: waits, then shows the answer. `known`: the answer, when there already is one. */
+  function showRequest(wrap, w, known) {
+    function draw(icon, title, body) {
+      wrap.innerHTML = '<div class="sent" role="status"><span class="sent__icon">' + CC.icon(icon, { size: 28 }) + '</span><h1 class="auth__title" tabindex="-1">' + title + '</h1>' + body + '</div>';
       wrap.querySelector('h1').focus();
     }
-    const again = '<button type="button" class="btn btn--secondary" data-again>Ask with another email</button>', logIn = '<a class="btn btn--secondary" href="login.html?as=admin">Log in as admin</a>';
-    draw('hourglass', 'Waiting for approval', '<p class="auth__sub">We told the CampusConnect team that ' + strong(w.email) + ' would like an admin account.</p>' +
-      '<p class="text-sm text-muted">You can keep this page open, it shows the answer by itself. You’ll also get an email.</p>', again);
-    const stop = watchRequest(w, (status) => {
-      if (status === 'done') { waiting.set(null); location.href = 'login.html?as=admin'; return; }
+    function answer(status) {
+      if (status !== 'approved') waiting.set(null);
+      if (status === 'exists') return draw('info', 'You already have an admin account', '<p class="auth__sub">Log in with ' + strong(w.email) + ' and your password. The new password you typed wasn’t saved.</p><div class="cluster" style="--cluster-gap:var(--space-3)">' + LOG_IN + '<a class="btn btn--secondary" href="forgot-password.html?as=admin">Forgot password?</a></div>');
       if (status === 'rejected') {
-        waiting.set(null); document.title = 'Request not approved · CampusConnect';
-        draw('circle-x', 'Your request wasn’t approved', '<p class="auth__sub">The CampusConnect team didn’t approve an admin account for ' + strong(w.email) + '. You can still join as a student.</p>', '<a class="btn btn--primary" href="register.html">Sign up as a student</a>');
-        return;
+        document.title = 'Request not approved · CampusConnect';
+        return draw('circle-x', 'Your request wasn’t approved', '<p class="auth__sub">The CampusConnect team didn’t approve an admin account for ' + strong(w.email) + '. You can still join as a student.</p><a class="btn btn--primary" href="register.html">Sign up as a student</a>');
       }
       const card = document.querySelector('[data-auth-card]'); if (card) card.classList.add('is-verified');
       document.title = 'You’re approved! · CampusConnect';
-      draw('circle-check', 'You’re approved!', '<p class="auth__sub">Your admin account is ready. Check your ' + (isGmail(w.email) ? 'Gmail ' : '') + 'inbox: we sent ' + strong(w.email) + ' a link to choose your password.</p>' +
-        '<p class="text-sm text-muted">The link works for 24 hours. Nothing there? Check your spam folder, or <a href="forgot-password.html?as=admin">get a new link</a>.</p>',
-        (isGmail(w.email) ? '<a class="btn btn--primary" href="https://mail.google.com/mail/" target="_blank" rel="noopener">Open Gmail</a>' : '') + logIn);
-    });
+      draw('circle-check', 'You’re approved!', status === 'done' ? '<p class="auth__sub">Your admin account is ready. Log in with ' + strong(w.email) + ' and the password you chose.</p>' + LOG_IN : approved(w));
+    }
+    bindChoose(wrap);
+    if (known && known !== 'pending') { answer(known); return; }
+    draw('hourglass', 'Waiting for approval', '<p class="auth__sub">Your email and password are saved. We told the CampusConnect team that ' + strong(w.email) + ' would like an admin account.</p>' +
+      '<p class="text-sm text-muted">Once they approve it, log in with that password. You can keep this page open, it shows the answer by itself. You’ll also get an email.</p>' +
+      '<button type="button" class="btn btn--secondary" data-again>Ask with another email</button>');
+    const stop = watchRequest(w, answer);
     U.on(wrap, 'click', '[data-again]', () => { stop(); waiting.set(null); location.href = 'register.html?as=admin'; });
   }
 
@@ -127,11 +162,7 @@
       ui.field({ id: 'department', label: 'Department', type: 'select', required: true, placeholder: 'Select your department', options: D.DEPARTMENTS }) +
       '<p class="auth__section-label">Sign-in details</p>' +
       ui.field({ id: 'email', label: 'University email', type: 'email', required: true, placeholder: 'you@university.edu', autocomplete: 'email', hint: 'Must end in .edu or .ac.bd, for example name@g.bracu.ac.bd', attrs: ' data-uni-email' }) +
-      '<div class="field"><label class="field__label" for="password"><span>Password<span class="req" aria-hidden="true">*</span></span></label>' +
-        '<div class="input-group"><input class="input" id="password" name="password" type="password" required autocomplete="new-password" minlength="8" data-strong placeholder="At least 8 characters">' +
-        '<button type="button" class="input-group__action" data-toggle-password="password" aria-label="Show password" aria-pressed="false">' + CC.icon('eye', { size: 18 }) + '</button></div>' +
-        ui.strengthMeter() +
-        '<p class="field__error" id="password-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>' +
+      passwordField('password', 'Password') +
       ui.field({ id: 'confirm', label: 'Confirm password', type: 'password', required: true, autocomplete: 'new-password', attrs: ' data-match="password"', placeholder: 'Type it again' }) +
       '<div class="field"><label class="check"><input type="checkbox" name="terms" id="terms" required data-msg-required="Please accept the terms to create your account."><span>I agree to the <a href="#" data-terms>terms and community guidelines</a>, and confirm I’m a current university student.</span></label>' +
         '<p class="field__error" id="terms-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>';
@@ -139,16 +170,19 @@
     ui.bindStrength(form.querySelector('#password'), form.querySelector('.strength'));
     bindCard(form);
 
-    /* Admins: no student details. The CampusConnect team decides by email; an approved admin then chooses a password from an emailed link. */
+    /* Admins: no student details. The CampusConnect team decides by email; they choose their password here and confirm their email with a code first. */
     const wrap = main.querySelector('[data-signup-wrap]'), adminForm = main.querySelector('[data-admin-signup]');
     adminForm.querySelector('[data-fields]').outerHTML =
       ui.field({ id: 'admin-name', label: 'Full name', required: true, autocomplete: 'name', attrs: ' minlength="3" data-msg-minlength="Enter your full name."' }) +
-      ui.field({ id: 'admin-email', label: 'Email', type: 'email', required: true, placeholder: 'you@example.com', autocomplete: 'email', hint: 'Any email works. We’ll send the answer here.' });
+      ui.field({ id: 'admin-email', label: 'Email', type: 'email', required: true, placeholder: 'you@example.com', autocomplete: 'email', hint: 'Any email works. We’ll send a code here to check it’s yours.' }) +
+      passwordField('admin-password', 'Password') +
+      ui.field({ id: 'admin-confirm', label: 'Confirm password', type: 'password', required: true, autocomplete: 'new-password', attrs: ' data-match="admin-password"', placeholder: 'Type it again' });
+    ui.bindStrength(adminForm.querySelector('#admin-password'), adminForm.querySelector('.strength'));
     function showRole() {
       const admin = main.querySelector('[name="as"]:checked').value === 'admin';
       form.hidden = admin; adminForm.hidden = !admin; cardRole(admin);
       wrap.querySelector('.auth__title').textContent = admin ? 'Create your admin account' : 'Create your student account';
-      wrap.querySelector('[data-sub]').textContent = admin ? 'You don’t need a student ID or a profile. The CampusConnect team approves every new admin.' : 'Use your university email so other students know you’re one of them.';
+      wrap.querySelector('[data-sub]').textContent = admin ? 'You don’t need a student ID. Choose your password now, and use it once the CampusConnect team approves you.' : 'Use your university email so other students know you’re one of them.';
     }
     U.on(main, 'change', '[name="as"]', showRole);
     if (U.param('as') === 'admin') main.querySelector('[name="as"][value="admin"]').checked = true;
@@ -156,8 +190,8 @@
     if (U.param('as') === 'admin' && waiting.get()) { showRequest(wrap, waiting.get()); return; } // they came back to see the answer
     ui.bindForm(adminForm, (data) => {
       hideFormError(adminForm);
-      const email = data.get('admin-email').trim(), name = data.get('admin-name').trim();
-      ui.busy(adminForm.querySelector('[type="submit"]'), CC.api.auth.requestAdminAccess(email, name)).then((r) => { const w = { ticket: r.ticket, email: email }; waiting.set(w); showRequest(wrap, w); }).catch((err) => showFormError(adminForm, err.message));
+      const send = () => CC.api.auth.adminSignUp(data.get('admin-name').trim(), data.get('admin-email').trim(), data.get('admin-password'));
+      ui.busy(adminForm.querySelector('[type="submit"]'), send()).then((r) => showCode(wrap, data.get('admin-email').trim(), r.ticket, send, () => adminForm.querySelector('#admin-email').focus())).catch((err) => showFormError(adminForm, err.message));
     });
     form.querySelector('[data-terms]').addEventListener('click', (e) => {
       e.preventDefault();
@@ -232,10 +266,23 @@
     if (U.param('reset')) ui.toast('Password saved', 'Log in with your new password.');
     if (next) ui.toast.info('Log in to continue', forAdmin ? 'That page is only available to admins.' : 'That page is only available to signed-in students.');
 
+    /** In front of the admin form when this browser asked for an account that is approved but has no password yet. */
+    function choosePasswordFirst(w) {
+      const wrap = form.closest('.auth__form-wrap'), view = document.createElement('div');
+      view.className = 'auth__form-wrap'; view.setAttribute('role', 'status');
+      view.innerHTML = '<div class="sent"><span class="sent__icon">' + CC.icon('key-round', { size: 28 }) + '</span><h1 class="auth__title">Choose your password first</h1>' + approved(w, '<button type="button" class="btn btn--ghost" data-other>Use another account</button>') + '</div>';
+      wrap.after(view); bindChoose(view);
+      let other = false;
+      const place = () => { const first = role() === 'admin' && !other; wrap.hidden = first; view.hidden = !first; };
+      view.querySelector('[data-other]').addEventListener('click', () => { other = true; place(); form.querySelector('#email').focus(); });
+      U.on(form, 'change', '[name="as"]', place); place();
+    }
+
     const w = waiting.get();
     if (w) CC.serverApi.auth.adminStatus(w.ticket).then((r) => {
-      if (r.status === 'approved') ui.toast('You’re approved as an admin', { message: 'Check the inbox of ' + w.email + ' for the link to choose your password.', duration: 15000 });
-      if (r.status === 'done' || r.status === 'rejected') waiting.set(null);
+      if (r.status === 'approved') choosePasswordFirst(w);
+      if (r.status === 'done') { waiting.set(null); ui.toast('You’re approved as an admin', { message: 'Log in with ' + w.email + ' and the password you chose.', duration: 12000 }); }
+      if (r.status === 'rejected') waiting.set(null);
     }).catch(() => {});
 
     ui.bindForm(form, (data) => {
@@ -261,7 +308,7 @@
       const email = data.get('email');
       hideFormError(form);
       const send = () => (admin ? CC.api.auth.requestAdminAccess(email) : CC.api.auth.requestPasswordReset(email));
-      ui.busy(form.querySelector('[type="submit"]'), send()).then(() => showSent(wrap, admin ? 'If ' + strong(email) + ' has an admin account, a link to choose a new password is on its way. It works for 24 hours.' : 'If an account exists for ' + strong(email) + ', a reset link is on its way. It expires in 30 minutes.', back, send))
+      ui.busy(form.querySelector('[type="submit"]'), send()).then(() => showSent(wrap, admin ? 'If ' + strong(email) + ' has an admin account, a link to choose a password is on its way. It works for 24 hours.' : 'If an account exists for ' + strong(email) + ', a reset link is on its way. It expires in 30 minutes.', back, send))
         .catch((err) => showFormError(form, err.message));
     });
   };
@@ -280,19 +327,15 @@
     const admin = U.param('as') === 'admin'; // takeToken clears the address
     const token = takeToken();
     const form = main.querySelector('[data-reset]');
-    if (admin) { U.qsa('a[href="login.html"], a[href="forgot-password.html"]', main).forEach((a) => { a.href = a.getAttribute('href') + '?as=admin'; }); main.querySelector('.auth__title').textContent = 'Choose your admin password'; }
+    if (admin) { U.qsa('a[href="login.html"], a[href="forgot-password.html"]', main).forEach((a) => { a.href = a.getAttribute('href') + '?as=admin'; }); main.querySelector('.auth__title').textContent = 'Choose your admin password'; main.querySelector('.auth__sub').textContent = 'You’ll use it with your email to log in as an admin.'; form.querySelector('[type="submit"]').textContent = 'Save and open the dashboard'; }
     form.querySelector('[data-fields]').outerHTML =
-      '<div class="field"><label class="field__label" for="password"><span>New password<span class="req" aria-hidden="true">*</span></span></label>' +
-        '<div class="input-group"><input class="input" id="password" name="password" type="password" required autocomplete="new-password" minlength="8" data-strong placeholder="At least 8 characters">' +
-        '<button type="button" class="input-group__action" data-toggle-password="password" aria-label="Show password" aria-pressed="false">' + CC.icon('eye', { size: 18 }) + '</button></div>' +
-        ui.strengthMeter() +
-        '<p class="field__error" id="password-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>' +
+      passwordField('password', 'New password') +
       ui.field({ id: 'confirm', label: 'Confirm password', type: 'password', required: true, autocomplete: 'new-password', attrs: ' data-match="password"', placeholder: 'Type it again' });
     ui.bindStrength(form.querySelector('#password'), form.querySelector('.strength'));
     ui.bindForm(form, (data) => {
       hideFormError(form);
       ui.busy(form.querySelector('[type="submit"]'), CC.serverApi.auth.resetPassword(token, data.get('password'), admin ? 'admin' : 'student'))
-        .then(() => { CC.leaveDemo(); location.href = 'login.html?reset=1' + (admin ? '&as=admin' : ''); })
+        .then(() => { CC.leaveDemo(); if (admin) waiting.set(null); location.href = admin ? 'admin.html?welcome=1' : 'login.html?reset=1'; })
         .catch((err) => showFormError(form, err.message));
     });
   };

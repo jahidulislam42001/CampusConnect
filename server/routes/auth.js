@@ -3,7 +3,7 @@ import { Admin, EmailToken, Notification, Session, User } from '../models.js';
 import { actingAdmin, isAdmin, logDecision } from '../lib/admin.js';
 import { ApiError, badRequest, conflict, forbidden, isDuplicateKey, unauthorized } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/passwords.js';
-import { expired, limitMail, mailReady, needsConfirmation, readToken, requireMail, sendLink, sendRejection, waitingTicket } from '../lib/mail.js';
+import { expired, limitMail, mailReady, needsConfirmation, readToken, requireMail, sendApproval, sendCode, sendLink, sendRejection, useCode, waitingTicket } from '../lib/mail.js';
 import { limit } from '../lib/rateLimit.js';
 import { endOtherSessions, endSession, requireAccount, requireUser, startSession } from '../lib/sessions.js';
 import * as schemas from '../lib/schemas.js';
@@ -46,7 +46,9 @@ auth.post('/login', async (req, res) => {
   await limit('login', req.ip + ':' + emailKey, 10, 15 * MINUTE, wait);
   if (as === 'admin') {
     const admin = await Admin.findOne({ emailKey }).lean();
-    if (!(await verifyPassword(password, admin && admin.passwordHash)) || !isAdmin(admin)) {
+    const right = await verifyPassword(password, admin && admin.passwordHash);
+    if (right && admin.status === 'pending') throw forbidden('Your admin account is waiting for approval. We’ll email you as soon as the CampusConnect team decides.'); // only shown to someone who knows the password
+    if (!right || !isAdmin(admin)) {
       throw new ApiError(400, 'wrong_login', 'That email and password don’t match an admin account. If you’re a student, choose “As student”.');
     }
     await endSession(req, res);
@@ -76,27 +78,44 @@ auth.post('/password', requireAccount, async (req, res) => {
 });
 
 /* ---- Links sent by email ---- */
-/** With a name: asks the site's inbox to approve a new admin. Without: an admin forgot their password. */
-auth.post('/admin-access', async (req, res) => {
+/** A new admin chooses their password here. Nothing is saved, and nobody is asked, until they enter the code we email. The answer is the same for every address. */
+auth.post('/admin-signup', async (req, res) => {
   requireMail();
-  const { email, name } = schemas.parse(schemas.adminAccess, req.body);
-  const emailKey = email.toLowerCase();
-  await limitMail(emailKey, req.ip);
-  if (name) {
-    await Admin.updateOne({ emailKey }, { $setOnInsert: { email, name } }, { upsert: true, setDefaultsOnInsert: true }).catch((err) => { if (!isDuplicateKey(err)) throw err; });
-    await Admin.updateOne({ emailKey, status: 'pending' }, { $set: { name } }); // asking again corrects a typo
-  }
-  const admin = await Admin.findOne({ emailKey }).lean();
-  if (admin && admin.status === 'approved') await sendLink(admin.passwordHash ? 'admin-reset' : 'admin', admin);
-  if (name && admin.status === 'pending') {
-    await limit('admin-request', 'day', 30, 24 * 60 * MINUTE, 'There are too many admin requests today. Try again tomorrow.'); // keeps strangers from flooding the inbox
-    await sendLink('admin-review', admin);
-  }
-  if (!name) return res.json(true);
-  res.json({ ticket: await waitingTicket(admin.status === 'pending' ? admin : null) }); // the same answer for everyone: it doesn't show who is an admin, or who was rejected
+  const { name, email, password } = schemas.parse(schemas.adminSignup, req.body);
+  await limitMail(email.toLowerCase(), req.ip);
+  res.json({ ticket: await sendCode({ name, email, passwordHash: await hashPassword(password) }) });
 });
 
-/** The sign-up page asks this while it waits: pending, approved (choose a password now), done or rejected. */
+/** The right code proves the address is theirs, so from here on the answer may say what we know about it. */
+auth.post('/admin-signup/code', async (req, res) => {
+  const { ticket, code } = schemas.parse(schemas.adminCode, req.body);
+  await limit('link', req.ip, 60, 15 * MINUTE);
+  const { name, email, emailKey, passwordHash } = await useCode(ticket, code);
+  await Admin.updateOne({ emailKey }, { $setOnInsert: { email, name, passwordHash } }, { upsert: true, setDefaultsOnInsert: true }).catch((err) => { if (!isDuplicateKey(err)) throw err; });
+  await Admin.updateOne({ emailKey, status: 'pending' }, { $set: { name, passwordHash } }); // asking again corrects a typo
+  // approved earlier, but never had a password: this is the one
+  const first = await Admin.updateOne({ emailKey, status: 'approved', passwordHash: null }, { $set: { passwordHash } });
+  const admin = await Admin.findOne({ emailKey }).lean();
+  if (!admin) throw badRequest('This didn’t work. Sign up again.');
+  if (admin.status === 'rejected') return res.json({ status: 'rejected' });
+  if (admin.status === 'approved') return res.json({ status: first.modifiedCount ? 'done' : 'exists' });
+  await limit('admin-request', 'day', 30, 24 * 60 * MINUTE, 'There are too many admin requests today. Try again tomorrow.'); // keeps strangers from flooding the inbox
+  await sendLink('admin-review', admin);
+  res.json({ status: 'pending', ticket: await waitingTicket(admin) });
+});
+
+/** An admin forgot their password, or was approved before passwords were chosen at sign-up. */
+auth.post('/admin-access', async (req, res) => {
+  requireMail();
+  const { email } = schemas.parse(schemas.emailOnly, req.body);
+  const emailKey = email.toLowerCase();
+  await limitMail(emailKey, req.ip);
+  const admin = await Admin.findOne({ emailKey }).lean();
+  if (admin && admin.status === 'approved') await sendLink(admin.passwordHash ? 'admin-reset' : 'admin', admin);
+  res.json(true); // the same answer when there is no such account
+});
+
+/** The sign-up page asks this while it waits: pending, done (approved: they can log in), rejected, or approved for someone who has no password yet. */
 auth.post('/admin-access/status', async (req, res) => {
   const { ticket } = schemas.parse(schemas.adminTicket, req.body);
   await limit('admin-wait', req.ip, 600, 15 * MINUTE);
@@ -127,6 +146,7 @@ auth.post('/admin-request/decide', async (req, res) => {
   if (!approve) await Promise.all([Session.deleteMany({ userId: admin._id }), EmailToken.deleteMany({ userId: admin._id, kind: 'admin' })]);
   if (before.status !== status) await logDecision(approve ? 'approve-admin' : before.status === 'approved' ? 'remove-admin' : 'reject-admin', admin);
   if (approve && !admin.passwordHash) await sendLink('admin', admin); // approving again sends a new link, for when the first email failed
+  if (approve && admin.passwordHash && before.status !== 'approved') await sendApproval(admin).catch((err) => { if (!(err instanceof ApiError)) throw err; });
   if (before.status === 'pending' && !approve) await sendRejection(admin).catch((err) => { if (!(err instanceof ApiError)) throw err; });
   res.json(requestView(admin));
 });
@@ -151,6 +171,10 @@ auth.post('/password-reset/finish', async (req, res) => {
     : await User.updateOne(who, { $set: { passwordHash, emailVerifiedAt: new Date() } }); // opening the link also proves the address
   if (!saved.matchedCount) throw expired();
   await Promise.all([Session.deleteMany({ userId: who._id }), EmailToken.deleteMany({ userId: who._id, kind })]);
+  if (as === 'admin') { // straight to the dashboard, without typing the new password again
+    await endSession(req, res);
+    await startSession(req, res, who._id, true, true);
+  }
   res.json(true);
 });
 
