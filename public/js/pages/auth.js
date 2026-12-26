@@ -168,7 +168,7 @@
       ui.field({ id: 'email', label: 'University email', type: 'email', required: true, placeholder: 'you@university.edu', autocomplete: 'email', hint: 'Must end in .edu or .ac.bd, for example name@g.bracu.ac.bd', attrs: ' data-uni-email' }) +
       passwordField('password', 'Password') +
       ui.field({ id: 'confirm', label: 'Confirm password', type: 'password', required: true, autocomplete: 'new-password', attrs: ' data-match="password"', placeholder: 'Type it again' }) +
-      '<div class="field"><label class="check"><input type="checkbox" name="terms" id="terms" required data-msg-required="Please accept the terms to create your account."><span>I agree to the <a href="#" data-terms>terms and community guidelines</a>, and confirm I’m a current university student.</span></label>' +
+      '<div class="field"><label class="check"><input type="checkbox" name="terms" id="terms" required data-msg-required="Please accept the terms to create your account."><span>I agree to the <a href="terms.html" data-terms>terms and community guidelines</a>, and confirm I’m a current university student.</span></label>' +
         '<p class="field__error" id="terms-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>';
 
     ui.bindStrength(form.querySelector('#password'), form.querySelector('.strength'));
@@ -201,7 +201,7 @@
       e.preventDefault();
       ui.modal({
         title: 'Terms and community guidelines', size: 'lg',
-        body: '<div class="stack text-secondary" style="--stack-gap:var(--space-4)"><p>CampusConnect is a student community. By joining you agree to:</p><ul style="padding-left:1.2em;display:grid;gap:var(--space-2)"><li>Use your real name and a university email you control.</li><li>Describe projects honestly, including whether they are paid.</li><li>Credit collaborators fairly when you showcase shared work.</li><li>Keep messages respectful; harassment leads to removal.</li><li>Agree payment terms directly with other students. CampusConnect does not process payments.</li></ul><p class="caption">This is placeholder text.</p></div>',
+        body: '<div class="stack text-secondary" style="--stack-gap:var(--space-4)"><p>CampusConnect is a student community. By joining you agree to:</p><ul style="padding-left:1.2em;display:grid;gap:var(--space-2)">' + D.RULES.map((r) => '<li>' + U.esc(r) + '</li>').join('') + '</ul><p>CampusConnect doesn’t handle payments, so agree on them directly with each other. <a href="terms.html" target="_blank" rel="noopener" style="color:var(--color-accent-text);text-decoration:underline">Read the full terms and privacy (opens in a new tab)</a></p></div>',
         footer: '<button type="button" class="btn btn--primary" data-accept>I agree</button>',
         onOpen: (root, m) => root.querySelector('[data-accept]').addEventListener('click', () => { const t = form.querySelector('#terms'); t.checked = true; ui.validateField(t); m.close(); })
       });

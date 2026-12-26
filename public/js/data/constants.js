@@ -51,6 +51,16 @@
 
   CC.data.ACADEMIC_YEARS = ['1st year', '2nd year', '3rd year', '4th year', 'Masters', 'Graduated'];
 
+  /** What people agree to at sign-up; also on the terms page. */
+  CC.data.RULES = [
+    'Use your real name and a university email you control.',
+    'Describe projects honestly, including whether they are paid.',
+    'Give everyone on a team credit for their work.',
+    'Be respectful in messages. Harassment, hate and threats lead to a ban.',
+    'Don’t post spam, scams or work that isn’t yours.',
+    'Don’t ask others to do your exams or graded work for you.'
+  ];
+
   /** Asked at sign-up to draw a fitting avatar; never shown as text to other students. */
   CC.data.GENDERS = ['Male', 'Female', 'Prefer not to say'];
 

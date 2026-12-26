@@ -264,6 +264,11 @@ animated background.
 - **Campus scenes:** `public/js/components/scene.js` draws them as SVG from
   shared parts. `CC.ui.scene('board')` returns one for any element with the
   class `has-scene`; all colours are the `--sc-*` variables in `css/scene.css`.
+- **Terms and privacy:** `public/js/pages/terms.js`; the sign-up rules are `RULES`
+  in `data/constants.js`. Update the page when the site starts to store or show
+  something new.
+- **Shared links:** the `og:` tags in each page use `public/assets/img/share.jpg`
+  by its full address; change it if the site moves to another domain.
 - **People without a photo:** `public/js/components/portraits.js` draws them in
   formal clothes, picked from their name and their answer to the gender question
   at sign-up. The server only sends `gender` to others when the drawing needs it. Use `CC.ui.portrait(person)`
