@@ -7,8 +7,9 @@
  *   CC.ui.scene('library', { seed: 5 })       same place, other neighbours
  *   CC.ui.sceneFor(id)                        a steady pick for a record
  *
- * The scene is alive: students walk past, windows brighten and dim, leaves sway.
- * The movement is CSS (css/scene.css); it stops off screen and for people who
+ * The scene is alive: students walk past, windows brighten and dim, leaves sway,
+ * and the clocks keep the visitor's own time (tick, below).
+ * The other movement is CSS (css/scene.css); it stops off screen and for people who
  * ask their device for reduced motion.
  *
  * Every colour is a --sc-* variable (css/scene.css), so the same drawing is
@@ -129,18 +130,30 @@
     return s;
   };
   const steps = (x, w) => rect(x - 8, -10, w + 16, 6, 'stone') + rect(x - 18, -4, w + 36, 8, 'roof');
-  /** A clock that shows the visitor's own time. */
+  /** How far each hand has turned, in degrees. `s` counts on from midnight, so the hand never spins back at 12. */
+  function handAngles(now) {
+    const seconds = (now.getHours() * 60 + now.getMinutes()) * 60 + now.getSeconds();
+    return { h: n(seconds / 120), m: n(seconds / 10), s: seconds * 6 };
+  }
+  /** A clock that keeps the visitor's own time (see tick below). */
   function clock(y, r) {
-    const now = new Date();
-    const hand = (turn, length) => 'M0 ' + y + 'l' + n(Math.sin(turn * 2 * Math.PI) * length) + ' ' + n(-Math.cos(turn * 2 * Math.PI) * length);
-    return circle(0, y, r, 'face') + line(hand(now.getMinutes() / 60, r * 0.7) + hand((now.getHours() % 12 + now.getMinutes() / 60) / 12, r * 0.45), 'print', 2.5);
+    const turn = handAngles(new Date());
+    const hand = (name, inner) => '<g class="scene__hand scene__hand--' + name + '" data-hand="' + name + '" style="transform:rotate(' + turn[name] + 'deg)">' + inner + '</g>';
+    let marks = '';
+    for (let i = 0; i < 12; i++) {
+      const big = i % 3 === 0;
+      marks += '<g transform="rotate(' + i * 30 + ')">' + line('M0 ' + n(-r * 0.86) + 'V' + n(-r * (big ? 0.66 : 0.78)), 'print', big ? 2 : 1, big ? '' : 'opacity=".6"') + '</g>';
+    }
+    return at(0, y, circle(0, 0, r + 3, 'line') + circle(0, 0, r, 'face') + marks +
+      '<g class="scene__clock">' + hand('h', line('M0 ' + n(r * 0.1) + 'V' + n(-r * 0.46), 'print', 3.2)) + hand('m', line('M0 ' + n(r * 0.14) + 'V' + n(-r * 0.7), 'print', 2.2)) +
+      hand('s', line('M0 ' + n(r * 0.24) + 'V' + n(-r * 0.78), 'pin', 1.1)) + circle(0, 0, 2.2, 'pin') + '</g>');
   }
 
   /* ---- Focal points, each centred on x = 0 ---- */
   const FOCUS = {
     library(r, g) {
       const tower = at(-157, 0, rect(-27, -250, 54, 250, 'side') + rect(-27, -250, 14, 250, 'gable') + path('M-35-250L0-306L35-250z', 'roof-hi') + rect(-1.5, -326, 3, 24, 'line') +
-        '<circle class="scene__glow" cx="0" cy="-216" r="40" fill="url(#' + g.glow + ')"/>' + circle(0, -216, 22, 'line') + clock(-216, 19) + windows(r, -7, -178, 26, 150, 8, 12, 8, 14, 0.5));
+        '<circle class="scene__glow" cx="0" cy="-216" r="40" fill="url(#' + g.glow + ')"/>' + clock(-216, 24) + windows(r, -7, -178, 26, 150, 8, 12, 8, 14, 0.5));
       return tower + path('M-144-142L0-206L144-142z', 'gable') + path('M-110-148L0-194L110-148z', 'side') + circle(0, -164, 12, 'lit') + rect(-144, -142, 288, 14, 'stone') +
         rect(-130, -128, 260, 128, 'inside') + '<rect class="scene__hall" x="-122" y="-122" width="244" height="116" fill="url(#' + g.inside + ')"/>' + columns(-126, 252, 7, -128, 122) + steps(-130, 260) +
         crowd(r, [-108, -84, 176, 198], 1);
@@ -193,7 +206,7 @@
         '<circle class="scene__glow" cx="0" cy="-236" r="66" fill="url(#' + g.glow + ')"/>' + rect(-72, -304, 144, 14, 'stone') + path('M-78-304L0-352L78-304z', 'gable') +
         '<g class="scene__ring">' + rect(-3, -292, 6, 14, 'wood-lo') + path('M-30-212c8-8 8-22 10-38 2-16 10-28 20-28s18 12 20 28c2 16 2 30 10 38z', 'bell') + rect(-34, -214, 68, 7, 'bell-lo', 'rx="3"') + circle(0, -202, 7, 'bell-lo') + '</g>' +
         line('M96-272c12 20 12 48 0 68M118-286c20 30 20 66 0 96M-96-272c-12 20-12 48 0 68M-118-286c-20 30-20 66 0 96', 'bell', 4, 'opacity=".75"') +
-        at(0, 0, clock(-140, 24)) + windows(r, -22, -96, 70, 40, 12, 16, 10, 8, 0.6) + path('M-16 4v-30c0-20 32-20 32 0v30z', 'lit') + crowd(r, [-120, -92, 104], 1.3);
+        clock(-140, 28) + windows(r, -22, -96, 70, 40, 12, 16, 10, 8, 0.6) + path('M-16 4v-30c0-20 32-20 32 0v30z', 'lit') + crowd(r, [-120, -92, 104], 1.3);
     },
     billboard(r, g) {
       return rect(-110, -100, 10, 104, 'wood-lo') + rect(100, -100, 10, 104, 'wood-lo') + rect(-150, -250, 300, 154, 'stone') + rect(-142, -242, 284, 138, 'paper') + rect(-158, -98, 316, 6, 'wood') +
@@ -280,10 +293,33 @@
 
   const BIRD = '<svg viewBox="0 0 24 12"><path d="M1 8Q7 1 12 7Q17 1 23 8" fill="none" stroke="var(--sc-print)" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
+  /** Move the hands of every clock in view, then again as the next second begins. Rests when none is in view or the tab is hidden. */
+  let timer = 0, last = 0;
+  function tick() {
+    clearTimeout(timer);
+    const clocks = document.hidden ? [] : document.querySelectorAll('.scene:not(.is-still) .scene__clock');
+    if (!clocks.length) return;
+    const now = new Date();
+    const turn = handAngles(now);
+    const steady = now - last > 0 && now - last < 1500; // after a rest the hands jump to the right time instead of spinning there
+    last = +now;
+    clocks.forEach((el) => {
+      el.classList.toggle('is-ticking', steady);
+      el.querySelectorAll('[data-hand]').forEach((hand) => { hand.style.transform = 'rotate(' + turn[hand.dataset.hand] + 'deg)'; });
+    });
+    timer = setTimeout(tick, 1005 - now.getMilliseconds());
+  }
+  document.addEventListener('visibilitychange', tick);
+
   /** Scenes scrolled out of view hold still, to save the device's battery. */
-  const seen = 'IntersectionObserver' in window && new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('is-still', !e.isIntersecting)));
+  const seen = 'IntersectionObserver' in window && new IntersectionObserver((entries) => {
+    entries.forEach((e) => e.target.classList.toggle('is-still', !e.isIntersecting));
+    last = 0;
+    tick();
+  });
   function watch() {
     if (seen) document.querySelectorAll('.scene:not([data-watched])').forEach((el) => { el.dataset.watched = ''; seen.observe(el); });
+    else tick();
   }
 
   /** The whole backdrop: sky, sun or moon, clouds or stars, then the drawing. */
