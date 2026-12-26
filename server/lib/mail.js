@@ -4,7 +4,7 @@
  * Nothing a visitor typed goes into an email to someone else, so sign-up can't
  * be used to send spam. Only the site's own inbox sees who asks to be an admin.
  */
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { config } from '../config.js';
 import { EmailToken } from '../models.js';
@@ -28,7 +28,7 @@ const KINDS = {
   },
   admin: {
     life: DAY, page: 'reset-password.html', subject: 'You’re approved as a CampusConnect admin', title: 'You’re approved!', buttons: [['Choose my password', '?as=admin']],
-    intro: 'Good news: the CampusConnect team approved your admin account. One step is left. Choose your password, then log in as an admin.',
+    intro: 'Good news: the CampusConnect team approved your admin account. One step is left: choose your password. You don’t have one yet, so do this first.',
     outro: 'The link works once, for 24 hours. After that, use “Forgot password?” on the admin log-in page. If you didn’t ask for this, ignore this email.'
   },
   'admin-reset': {
@@ -38,7 +38,7 @@ const KINDS = {
   },
   'admin-review': {
     life: 3650 * DAY, page: 'admin-request.html', subject: 'Approve or reject a new CampusConnect admin', title: 'Someone wants to be an admin', buttons: [['Approve', '?do=approve'], ['Reject', '?do=reject']],
-    intro: 'This person asked for an admin account. Admins can ban and delete students and projects, so only approve someone you know.',
+    intro: 'This person asked for an admin account and confirmed their email address. Admins can ban and delete students and projects, so only approve someone you know.',
     outro: 'You’ll be asked to confirm before anything changes. Keep this email: the same links take the access away again later. Don’t forward it, because anyone with these links can decide.'
   }
 };
@@ -65,6 +65,8 @@ export async function limitMail(emailKey, ip) {
 }
 
 const esc = (s) => s.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const APPROVED = { subject: 'You’re approved as a CampusConnect admin', title: 'You’re approved!', buttons: [['Log in as admin', '']], intro: 'Good news: the CampusConnect team approved your admin account. Log in with your email and the password you chose when you signed up.', outro: 'Forgot the password? Use “Forgot password?” on the log-in page.' };
+const codeEmail = (code) => ({ subject: code + ' is your CampusConnect code', title: 'Your code is ' + code, buttons: [], intro: 'Enter it on the CampusConnect sign-up page to confirm your email address for your admin account.', outro: 'The code works for 30 minutes. If you didn’t ask for this, ignore this email and don’t share the code with anyone.' });
 const REJECTED = { subject: 'Your CampusConnect admin request', title: 'Your request wasn’t approved', buttons: [], intro: 'The CampusConnect team didn’t approve your request for an admin account.', outro: 'You can still use CampusConnect as a student. If you didn’t ask for this, ignore this email.' };
 
 /** `facts`: lines about the person, shown under the introduction. */
@@ -96,6 +98,29 @@ export async function sendLink(kind, user) {
   await deliver(kind, review ? config.adminInbox : user.email, k, link, review ? ['Name: ' + user.name, 'Email: ' + user.email] : []);
 }
 
+/* A new admin chooses their password while signing up. The code proves the address is theirs before anyone is asked to approve it. */
+const codeHash = (ticket, code) => sha(ticket + ':' + code);
+/** Emails a code and answers with the ticket that goes with it. Call limitMail first. */
+export async function sendCode(signup) {
+  const ticket = randomBytes(32).toString('base64url'), code = String(randomInt(1000000)).padStart(6, '0'), emailKey = signup.email.toLowerCase();
+  await limit('mail-all', 'day', DAILY_LIMIT, DAY, 'CampusConnect has sent all the emails it can today. Try again tomorrow.');
+  await EmailToken.create({ _id: sha(ticket), kind: 'admin-code', emailKey, expiresAt: new Date(Date.now() + 30 * MINUTE), tries: 0, signup: { ...signup, code: codeHash(ticket, code) } });
+  await deliver('admin-code', signup.email, codeEmail(code));
+  return ticket;
+}
+/** The details they signed up with, once. Five wrong codes end it. */
+export async function useCode(ticket, code) {
+  const filter = { _id: sha(ticket), kind: 'admin-code', expiresAt: { $gt: new Date() } };
+  const row = await EmailToken.findOneAndUpdate({ ...filter, tries: { $lt: 5 } }, { $inc: { tries: 1 } }, { returnDocument: 'after' }).lean();
+  if (!row) throw badRequest('This code has expired or was tried too often. Send a new one.');
+  if (row.signup.code !== codeHash(ticket, code)) throw badRequest('That code isn’t right. Check the newest email from CampusConnect.');
+  if (!(await EmailToken.findOneAndDelete(filter).lean())) throw badRequest('This code was already used.');
+  const { code: used, ...signup } = row.signup;
+  return { ...signup, emailKey: row.emailKey };
+}
+
+/** Tells a new admin who already chose a password that they can log in. */
+export const sendApproval = (user) => deliver('approved', user.email, APPROVED, () => config.siteUrl + '/login.html?as=admin');
 export const sendRejection = (user) => deliver('rejected', user.email, REJECTED);
 
 async function deliver(kind, to, k, link, facts = []) {

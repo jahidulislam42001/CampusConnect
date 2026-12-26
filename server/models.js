@@ -56,6 +56,10 @@ const adminSchema = new Schema({
   emailKey: { type: String, required: true }, // lower-cased, unique
   status: { type: String, default: 'pending' }, // pending | approved | rejected (also when access was taken away)
   passwordHash: { type: String, default: null }, // null until they open the link we emailed
+  // Their profile. Only they and the other admins see it.
+  avatar: { type: String, default: null }, jobTitle: { type: String, default: '' }, phone: { type: String, default: '' },
+  university: { type: String, default: '' }, department: { type: String, default: '' },
+  bio: { type: String, default: '' }, about: { type: String, default: '' }, links: { type: Schema.Types.Mixed, default: () => ({}) },
   lastActive: now, createdAt: now
 }, options);
 adminSchema.index({ emailKey: 1 }, { unique: true });
@@ -131,8 +135,8 @@ const sessionSchema = new Schema({ _id: String, userId: String, admin: Boolean, 
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 sessionSchema.index({ userId: 1 });
 
-/** Links sent by email. _id is a hash of the link's token. */
-const emailTokenSchema = new Schema({ _id: String, kind: String, userId: String, emailKey: String, expiresAt: Date }, options);
+/** Links and codes sent by email. _id is a hash of the link's token. signup: a new admin's details until they enter the code. */
+const emailTokenSchema = new Schema({ _id: String, kind: String, userId: String, emailKey: String, expiresAt: Date, signup: Schema.Types.Mixed, tries: Number }, options);
 emailTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 emailTokenSchema.index({ userId: 1 });
 

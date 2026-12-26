@@ -40,6 +40,10 @@
 .adm-pages { margin-top: var(--space-5); }
 .adm-list + .adm-pages .pagination { justify-content: center; }
 
+/* Own profile */
+.adm-callout { margin-bottom: var(--space-6); }
+.adm-callout a { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: 3px; }
+
 /* Database */
 .adm-kinds { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .adm-kinds [data-count] { opacity: 0.7; font-variant-numeric: tabular-nums; }
