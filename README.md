@@ -220,7 +220,7 @@ public/               the site, served as it is
       store.js        localStorage wrapper (prefix "cc:v1:") for the demo
     components/       reusable UI: shell (navbar/sidebar/topbar/footer), cards, forms,
                       controls (dropdowns, tabs, search, filters, pagination), feedback
-                      (modal, toast, confirm, empty state, skeletons), avatar/artwork
+                      (modal, toast, confirm, empty state, skeletons), portraits, avatar/artwork
     pages/            one script per page
   assets/img/         favicon
 server/
@@ -258,6 +258,11 @@ animated background.
 - **Campus scenes:** `public/js/components/scene.js` draws them as SVG from
   shared parts. `CC.ui.scene('board')` returns one for any element with the
   class `has-scene`; all colours are the `--sc-*` variables in `css/scene.css`.
+- **People without a photo:** `public/js/components/portraits.js` draws them as a
+  student, picked from their id so it never changes. Use `CC.ui.portrait(person)`
+  (or `CC.ui.avatar`) wherever a person is shown. Keep new looks ones anybody
+  could wear, so a drawing never guesses who someone is. Colours are `--av-*` in
+  `css/components.css`.
 - **Project pictures:** `public/js/components/pictures.js` draws a picture on
   every project from the words in its title, summary and skills, for example a
   bus for a shuttle project. `TOPICS` lists the words; if none fit, the

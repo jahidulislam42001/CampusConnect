@@ -216,12 +216,12 @@
   /* --------------------------------------------------------- Profile photo */
   /** Preview with Upload and Remove. bindPhoto(root, person) returns a function that gives the chosen photo: a URL or null. */
   function photoField(person) {
-    return '<div class="photo-edit"><div class="photo-edit__preview" style="' + CC.ui.avatarStyle(person.id) + '" data-photo-preview></div><div class="stack" style="--stack-gap:var(--space-2)"><div class="cluster"><span class="btn btn--secondary btn--sm file-btn">' + CC.icon('upload', { size: 16 }) + 'Upload photo<input type="file" accept="image/*" id="photo" aria-label="Upload profile photo"></span><button type="button" class="btn btn--ghost btn--sm" data-remove-photo>Remove</button></div><p class="caption">Square JPG or PNG, under 10 MB.</p></div></div>';
+    return '<div class="photo-edit"><div class="photo-edit__preview" data-photo-preview></div><div class="stack" style="--stack-gap:var(--space-2)"><div class="cluster"><span class="btn btn--secondary btn--sm file-btn">' + CC.icon('upload', { size: 16 }) + 'Upload photo<input type="file" accept="image/*" id="photo" aria-label="Upload profile photo"></span><button type="button" class="btn btn--ghost btn--sm" data-remove-photo>Remove</button></div><p class="caption">Square JPG or PNG, under 10 MB. Without a photo, people see your drawn avatar.</p></div></div>';
   }
   function bindPhoto(root, person) {
     let photo = person.avatar;
     const prev = root.querySelector('[data-photo-preview]');
-    const show = () => { prev.innerHTML = photo ? '<img src="' + U.esc(photo) + '" alt="New profile photo">' : U.esc(U.initials(person.name)); };
+    const show = () => { prev.innerHTML = CC.ui.portrait({ id: person.id, avatar: photo }, 'New profile photo'); };
     show();
     root.querySelector('#photo').addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;

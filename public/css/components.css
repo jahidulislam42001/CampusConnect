@@ -238,12 +238,21 @@ button.tag[aria-pressed="true"] { color: var(--color-text-inverse); background: 
 .type-label[data-type="academic"] { --type-color: var(--green-500); }
 .type-label[data-type="research"] { --type-color: var(--amber-300); }
 
+/* ---- Portraits (js/components/portraits.js): drawn students, for people without
+   a photo. One set of colours for both themes, so a person always looks the same. ---- */
+:root {
+  --av-teal: #1b8a80; --av-mint: #a7f3d0; --av-gold: #ffc65c; --av-aqua: #7fe3cf; --av-pale: #cfe6df;
+  --av-amber: #e69500; --av-deep: #0d4b47; --av-cream: #f3f7f0; --av-ink: #06201e; --av-strap: #8a5a2b;
+  --av-skin-a: #d49a6d; --av-skin-b: #b97f55; --av-skin-c: #9a6440; --av-hair-a: #1d1a18; --av-hair-b: #3b271b;
+  --av-blank: var(--base-700); --av-blank-figure: var(--base-500);
+}
+.portrait { display: block; width: 100%; height: 100%; }
+
 /* ---- Avatar ------------------------------------------------------------------ */
 .avatar {
   --size: 40px; position: relative; display: inline-grid; place-items: center; flex-shrink: 0;
   width: var(--size); height: var(--size); border-radius: var(--radius-round); overflow: hidden;
-  background: var(--avatar-bg, var(--base-700)); color: var(--avatar-fg, var(--fg-50));
-  font-family: var(--font-display); font-size: calc(var(--size) * 0.36); line-height: 1; letter-spacing: -0.01em;
+  background: var(--base-700);
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -325,7 +334,7 @@ button.tag[aria-pressed="true"] { color: var(--color-text-inverse); background: 
 .id-card__issuer span:last-child { opacity: 0.75; font-weight: var(--fw-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .id-card__hole { position: absolute; top: 9px; left: 50%; width: 34px; height: 6px; margin-left: -17px; border-radius: var(--radius-pill); background: var(--base-900); opacity: 0.6; }
 .id-card__body { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); padding: var(--space-5); align-items: start; }
-.id-card__photo { width: 76px; height: 92px; border-radius: var(--radius-sm); overflow: hidden; display: grid; place-items: center; font-family: var(--font-display); letter-spacing: -0.02em; font-weight: var(--fw-bold); font-size: 1.75rem; background: var(--avatar-bg, var(--base-700)); color: var(--avatar-fg, var(--fg-50)); }
+.id-card__photo { width: 76px; height: 92px; border-radius: var(--radius-sm); overflow: hidden; background: var(--base-700); }
 .id-card__photo img { width: 100%; height: 100%; object-fit: cover; }
 .id-card__name { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: 1.3rem; line-height: 1.05; letter-spacing: -0.01em; }
 .id-card__name a::after { content: ""; position: absolute; inset: 0; }
@@ -510,7 +519,7 @@ body.has-modal { overflow: hidden; }
 .profile-header__banner { position: relative; height: 200px; border-radius: var(--radius-lg); overflow: hidden; background: var(--base-950); border: var(--border); }
 .profile-header__banner svg { width: 100%; height: 100%; }
 .profile-header__inner { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-6); align-items: end; padding: 0 var(--space-7); margin-top: -64px; position: relative; }
-.profile-header__photo { width: 148px; height: 148px; border-radius: var(--radius-lg); border: 4px solid var(--color-bg); overflow: hidden; display: grid; place-items: center; font-family: var(--font-display); letter-spacing: -0.02em; font-weight: var(--fw-bold); font-size: 3.25rem; background: var(--avatar-bg, var(--base-700)); color: var(--avatar-fg); }
+.profile-header__photo { width: 148px; height: 148px; border-radius: var(--radius-lg); border: 4px solid var(--color-bg); overflow: hidden; background: var(--base-700); }
 .profile-header__photo img { width: 100%; height: 100%; object-fit: cover; }
 .profile-header__name { font-size: var(--fs-h2); line-height: 1; }
 .profile-header__meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin-top: var(--space-3); color: var(--color-text-secondary); font-size: var(--fs-small); }

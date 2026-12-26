@@ -92,12 +92,11 @@
     o = o || {};
     const me = CC.api.auth.currentUser();
     const avail = D.findAvailability(s.availability);
-    const photo = s.avatar ? '<img src="' + U.esc(s.avatar) + '" alt="" loading="lazy">' : U.esc(U.initials(s.name));
     const shortUni = s.university.replace('University', 'Univ.');
     return '<article class="id-card">' +
       '<div class="id-card__issuer"><span>CampusConnect</span><span>' + U.esc(shortUni) + '</span></div>' +
       '<div class="id-card__body">' +
-        '<div class="id-card__photo" style="' + CC.ui.avatarStyle(s.id) + '" aria-hidden="true">' + photo + '</div>' +
+        '<div class="id-card__photo" aria-hidden="true">' + CC.ui.portrait(s) + '</div>' +
         '<div><h3 class="id-card__name"><a href="profile.html?id=' + encodeURIComponent(s.id) + '">' + U.esc(s.name) + '</a></h3>' +
           '<dl class="id-card__meta"><div><dt>Dept </dt><dd>' + U.esc(s.department) + '</dd></div><div><dt>Year </dt><dd>' + U.esc(s.academicYear) + '</dd></div>' + (me && s.studentId ? '<div><dt>ID </dt><dd class="tabular">' + U.esc(s.studentId) + '</dd></div>' : '') + '</dl>' +
         '</div>' +
@@ -133,7 +132,6 @@
   /* --------------------------------------------------------- ProfileHeader */
   function profileHeader(s, o) {
     o = o || {};
-    const photo = s.avatar ? '<img src="' + U.esc(s.avatar) + '" alt="Profile photo of ' + U.esc(s.name) + '">' : '<span aria-hidden="true">' + U.esc(U.initials(s.name)) + '</span>';
     const links = s.links || {};
     const LINK_ICON = { github: 'github', linkedin: 'linkedin', website: 'globe', dribbble: 'dribbble', instagram: 'instagram' };
     const LINK_NAME = { github: 'GitHub', linkedin: 'LinkedIn', website: 'Website', dribbble: 'Dribbble', instagram: 'Instagram' };
@@ -146,7 +144,7 @@
     return '<header class="profile-header">' +
       '<div class="profile-header__banner">' + CC.ui.sceneFor(s.id, { clear: 0 }) + '</div>' +
       '<div class="profile-header__inner">' +
-        '<div class="profile-header__photo" style="' + CC.ui.avatarStyle(s.id) + '">' + photo + '</div>' +
+        '<div class="profile-header__photo">' + CC.ui.portrait(s, 'Profile photo of ' + s.name) + '</div>' +
         '<div><h1 class="profile-header__name">' + U.esc(s.name) + '</h1>' +
           '<div class="profile-header__meta"><span>' + CC.icon('building-2', { size: 16 }) + U.esc(s.university) + '</span><span>' + CC.icon('graduation-cap', { size: 16 }) + U.esc(s.department) + ', ' + U.esc(s.academicYear) + '</span>' + badge(s.availability, D.findAvailability(s.availability).name) + '</div>' +
         '</div>' +
