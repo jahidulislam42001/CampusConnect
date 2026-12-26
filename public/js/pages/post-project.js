@@ -41,7 +41,10 @@
             ui.field({ id: 'description', label: 'Project description', type: 'textarea', rows: 7, required: true, max: 1500, value: p.description, placeholder: 'The problem, what exists already, what you want to build and why it matters.', attrs: ' minlength="80" data-msg-minlength="Write at least 80 characters so students understand the project."' }) +
             '<div class="form-grid">' + ui.field({ id: 'category', label: 'Category', type: 'select', required: true, placeholder: 'Choose a category', value: p.category, options: D.CATEGORIES.map((c) => ({ value: c.id, label: c.name })) }) + '<div></div></div>' +
             '<fieldset class="field" style="border:0;padding:0"><legend class="field__label" style="margin-bottom:var(--space-2)"><span>Project type<span class="req" aria-hidden="true">*</span></span></legend><div class="type-cards">' +
-              D.PROJECT_TYPES.map((t) => '<label class="type-card"><input type="radio" name="projectType" value="' + t.id + '"' + (p.projectType === t.id ? ' checked' : '') + '>' + CC.icon(TYPE_HINT[t.id][0], { size: 20 }) + '<span><strong>' + t.name + '</strong><span>' + TYPE_HINT[t.id][1] + '</span></span></label>').join('') + '</div></fieldset>') +
+              D.PROJECT_TYPES.map((t) => '<label class="type-card"><input type="radio" name="projectType" value="' + t.id + '"' + (p.projectType === t.id ? ' checked' : '') + '>' + CC.icon(TYPE_HINT[t.id][0], { size: 20 }) + '<span><strong>' + t.name + '</strong><span>' + TYPE_HINT[t.id][1] + '</span></span></label>').join('') + '</div></fieldset>' +
+            '<div class="field"><span class="field__label" id="picture-label"><span>Project picture</span></span><div class="post__picture" role="group" aria-labelledby="picture-label"><div data-picture></div><div>' +
+              '<p class="text-sm" data-picture-note></p><div class="cluster"><span class="btn btn--secondary btn--sm file-btn">' + CC.icon('upload', { size: 16 }) + '<span data-picture-action></span><input type="file" accept="image/*" id="picture" aria-label="Upload a project picture"></span>' +
+              '<button type="button" class="btn btn--ghost btn--sm" data-picture-auto>Use the automatic picture</button></div><p class="field__hint">Wide photos fit best. JPG, PNG or WebP, under 10 MB.</p></div></div></div>') +
 
           section('requirements', 'Requirements', 'The skills and people the project needs.',
             '<div class="field"><label class="field__label" for="skills-input"><span>Required skills<span class="req" aria-hidden="true">*</span></span><span class="field__count" data-skill-count></span></label><div data-skills></div><p class="field__hint" id="skills-hint">Type a skill and press Enter. Up to 12.</p><p class="field__error" id="skills-error">' + CC.icon('circle-alert', { size: 14 }) + '<span></span></p></div>' +
@@ -123,6 +126,23 @@
     });
     form.querySelector('#budgetAmount').required = paid.checked;
 
+    /* Picture: the site draws one from the text until the owner uploads a photo */
+    let picture = p.picture || null;
+    function showPicture(d) {
+      form.querySelector('[data-picture]').innerHTML = ui.projectPicture(d);
+      form.querySelector('[data-picture-note]').textContent = picture ? 'This is your own photo.' : 'Picked automatically from your title, summary and skills. You can use your own photo instead.';
+      form.querySelector('[data-picture-action]').textContent = picture ? 'Replace photo' : 'Upload a photo';
+      form.querySelector('[data-picture-auto]').hidden = !picture;
+    }
+    form.querySelector('#picture').addEventListener('change', (e) => {
+      const f = e.target.files[0]; e.target.value = ''; // so the same file can be chosen again
+      if (!f) return;
+      if (!f.type.startsWith('image/')) { ui.toast.error('That file isn’t an image', 'Choose a JPG, PNG or WebP file.'); return; }
+      if (f.size > 10 * 1024 * 1024) { ui.toast.error('Image is too large', 'Choose an image under 10 MB.'); return; }
+      U.readPhoto(f, 1200).then((url) => { picture = url; preview(); }, (err) => ui.toast.error('Couldn’t use that photo', err.message));
+    });
+    form.querySelector('[data-picture-auto]').addEventListener('click', () => { picture = null; preview(); form.querySelector('#picture').focus(); });
+
     /* Collect form values into a Project object */
     function collect(status) {
       const f = new FormData(form);
@@ -136,7 +156,7 @@
         experienceLevel: f.get('experienceLevel'), collabMethod: f.get('collabMethod'),
         budget: paid.checked && Number(f.get('budgetAmount')) ? { amount: Number(f.get('budgetAmount')), unit: f.get('budgetUnit') } : null,
         deadline: f.get('deadline') ? new Date(f.get('deadline') + 'T12:00:00').toISOString() : U.daysFromNow(30),
-        duration: f.get('duration') || 'To be agreed', deliverables: lines('deliverables'), requirements: lines('requirements'), notes: String(f.get('notes') || ''),
+        duration: f.get('duration') || 'To be agreed', deliverables: lines('deliverables'), requirements: lines('requirements'), notes: String(f.get('notes') || ''), picture: picture,
         status: status
       };
     }
@@ -150,7 +170,7 @@
         title: d.title || 'Your project title', summary: d.summary || 'Your one-line summary appears here.', requiredSkills: d.requiredSkills.length ? d.requiredSkills : ['Skills appear here']
       });
     }
-    const preview = U.debounce(() => { live.innerHTML = ui.projectCard(previewProject()); }, 120);
+    const preview = U.debounce(() => { const d = previewProject(); live.innerHTML = ui.projectCard(d); showPicture(d); }, 120);
     form.addEventListener('input', preview); form.addEventListener('change', preview); preview();
 
     /* Step navigation: highlight the section in view, mark completed ones */

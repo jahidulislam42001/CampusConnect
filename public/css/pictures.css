@@ -26,5 +26,6 @@
 .pic--3 { --pc-back: var(--pic-3); }
 .pic--4 { --pc-back: var(--pic-4); }
 .pic svg { display: block; width: 100%; height: 100%; font-family: var(--font-body); transition: transform var(--dur-slower) var(--ease-out); }
-.project-card:hover .pic svg { transform: scale(1.04); }
-@media (prefers-reduced-motion: reduce) { .pic svg { transition: none; } .project-card:hover .pic svg { transform: none; } }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-slower) var(--ease-out); }
+.project-card:hover .pic :is(svg, img) { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .pic :is(svg, img) { transition: none; } .project-card:hover .pic :is(svg, img) { transform: none; } }

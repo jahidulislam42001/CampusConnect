@@ -84,7 +84,8 @@ const projectFields = {
   deadline: z.iso.datetime({ error: 'Pick a deadline.' }).transform((v) => new Date(v)),
   duration: text('Duration', 40, 1),
   deliverables: list('Deliverables', text('Deliverable', 600, 1), 30), requirements: list('Requirements', text('Requirement', 500, 1), 30),
-  notes: text('Notes', 500)
+  notes: text('Notes', 500),
+  picture: image // the owner's own photo; without one the page draws a picture
 };
 export const projectCreate = z.object({ ...projectFields, notes: projectFields.notes.default(''), status: oneOf('status', ['draft', 'active']) });
 export const projectUpdate = z.object({ ...projectFields, status: oneOf('status', ['draft', 'active', 'completed']) }).partial();

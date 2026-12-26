@@ -74,6 +74,7 @@ const projectSchema = new Schema({
   budget: { type: Schema.Types.Mixed, default: null }, // { amount, unit: 'fixed' | 'month' }
   deadline: Date, duration: String, experienceLevel: String, collabMethod: String,
   deliverables: strings, requirements: strings, notes: { type: String, default: '' },
+  picture: { type: String, default: null }, // the owner's own photo; null: the page draws one
   status: { type: String, required: true }, // draft | active | completed
   featured: { type: Boolean, default: false },
   isSample: { type: Boolean, default: false },

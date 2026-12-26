@@ -116,6 +116,11 @@ body[data-mode="public"] .facts { top: calc(var(--header-height) + var(--space-5
 .type-card:has(input:checked) .icon { color: var(--color-accent); }
 .type-card:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
+.post__picture { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-5); align-items: center; }
+.post__picture .pic { border-radius: var(--radius-md); }
+.post__picture > :last-child { display: grid; gap: var(--space-3); }
+@media (max-width: 640px) { .post__picture { grid-template-columns: minmax(0, 1fr); } }
+
 .roles { display: grid; gap: var(--space-3); }
 .role-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: var(--space-3); align-items: start; animation: cc-rise var(--dur-base) var(--ease-out); }
 .role-row.is-removing { animation: cc-collapse var(--dur-base) var(--ease-in-out) forwards; }

@@ -311,8 +311,10 @@ test('deleting picked records', async () => {
   assert.equal((await wipe('messages', { ids: [m[0].id] })).status, 404);
 
   const saved = await a.patch('/students/' + a.me.id, { avatar: PNG, achievements: [{ id: 'c1', title: 'A prize', year: '2026', photos: [PNG] }], portfolio: [{ id: 'w1', title: 'Old work', description: '', category: 'web', thumb: PNG }] }); assert.equal(saved.status, 200, JSON.stringify(saved.body));
-  const photos = (await list('photos', 'Farah')).items; assert.equal(photos.length, 3);
-  assert.equal((await wipe('photos', { ids: photos.map((x) => x.id) })).body.deleted, 3);
+  const shown = await post(a, { picture: PNG }); assert.match(shown.picture, /^\/api\/images\//);
+  const photos = (await list('photos', 'Farah')).items; assert.equal(photos.length, 4);
+  assert.equal((await wipe('photos', { ids: photos.map((x) => x.id) })).body.deleted, 4);
+  assert.equal((await a.get('/projects/' + shown.id)).body.picture, null); await a.del('/projects/' + shown.id);
   const u = await User.findById(a.me.id).lean(); assert.deepEqual([u.avatar, u.portfolio[0].thumb, u.portfolio[0].title, u.achievements[0].photos], [null, null, 'Old work', []]);
 
   const signIn = (await list('sign-ins', b.email)).items; assert.equal(signIn.length, 1);

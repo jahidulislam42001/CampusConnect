@@ -134,6 +134,28 @@ test('photos are stored separately, checked and cleaned up', async () => {
   assert.equal((await a.get(first.replace('/api', ''))).status, 404);
 });
 
+test('a project can have its own picture', async () => {
+  const a = await signUp('Picture Owner'), b = await signUp('Picture Thief');
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const status = async (url) => (await client(app.url).get(url.replace('/api', ''))).status;
+  assert.equal((await post(a)).picture, null);
+  const p = await post(a, { picture: png }); const path = '/projects/' + p.id;
+  assert.match(p.picture, /^\/api\/images\/img-/); assert.equal(await status(p.picture), 200);
+  assert.equal((await client(app.url).get(path)).body.picture, p.picture, 'everyone sees it');
+  assert.equal((await a.patch(path, { summary: PROJECT.summary, picture: p.picture })).body.picture, p.picture);
+  assert.equal((await a.patch(path, { duration: '2 months' })).body.picture, p.picture, 'other changes leave it alone');
+  await a.patch('/students/' + a.me.id, { avatar: png }); await a.patch('/students/' + a.me.id, { avatar: null });
+  assert.equal(await status(p.picture), 200, 'profile photo changes leave it alone');
+  for (const bad of ['https://evil.example/x.png', 'data:image/svg+xml;base64,AAAA', 'data:image/jpeg;base64,AAAA']) assert.equal((await a.patch(path, { picture: bad })).status, 400);
+  assert.equal((await b.post('/projects', { ...PROJECT, picture: p.picture })).status, 400, 'nobody else can use the stored photo');
+  assert.equal((await b.patch(path, { picture: null })).status, 403);
+  const second = (await a.patch(path, { picture: png })).body.picture;
+  assert.notEqual(second, p.picture); assert.deepEqual([await status(p.picture), await status(second)], [404, 200], 'the old photo is deleted');
+  assert.equal((await a.patch(path, { picture: null })).body.picture, null); assert.equal(await status(second), 404);
+  const third = (await a.patch(path, { picture: png })).body.picture;
+  await a.del(path); assert.equal(await status(third), 404, 'the photo goes with the project');
+});
+
 test('profile visibility is enforced by the server', async () => {
   const a = await signUp('Hidden Person'), b = await signUp('Looking Person'), out = client(app.url); const path = '/students/' + a.me.id;
   await a.patch(path, { about: 'secret text', portfolio: [{ id: 'w1', title: 'Work', description: '', category: 'web' }] });

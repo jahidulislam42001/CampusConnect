@@ -261,7 +261,9 @@ animated background.
 - **Project pictures:** `public/js/components/pictures.js` draws a picture on
   every project from the words in its title, summary and skills, for example a
   bus for a shuttle project. `TOPICS` lists the words; if none fit, the
-  category has its own picture. Colours are in `css/pictures.css`.
+  category has its own picture. Owners can upload a photo instead, under
+  Project picture when they post or edit (`picture`, stored like profile
+  photos). Colours are in `css/pictures.css`.
 - **Hover glow:** `public/css/glow.css` lights up every button and card. `.btn`
   is covered already; add a new kind of card or button to its lists.
 - **Background animation:** `public/js/core/background.js` adds a fixed canvas

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Activity, Application, LISTED, Notification, Project, User } from '../models.js';
 import { ApiError, badRequest, conflict, forbidden, isDuplicateKey, notFound } from '../lib/errors.js';
 import { actingAdmin } from '../lib/admin.js';
+import { deleteImages, idsOf, storePicture } from '../lib/images.js';
 import { deleteProjects } from '../lib/removal.js';
 import { logActivity, notify, notifyMatches } from '../lib/notify.js';
 import { limit } from '../lib/rateLimit.js';
@@ -90,6 +91,7 @@ projects.post('/', requireUser, requireConfirmed, async (req, res) => {
   const data = schemas.parse(schemas.projectCreate, req.body);
   if (data.status === 'active') { schemas.checkPublishable(data); checkDeadline(data.deadline); }
   await limit('project', req.user._id, 20, HOUR);
+  data.picture = await storePicture(req.user._id, null, data.picture);
   const p = (await Project.create({
     ...data, ownerId: req.user._id, publishedAt: data.status === 'active' ? new Date() : null,
     teamMembers: [{ studentId: req.user._id, role: 'Project lead', isLeader: true }]
@@ -111,8 +113,14 @@ projects.patch('/:id', requireUser, async (req, res) => {
   const firstTime = next.status === 'active' && !p.publishedAt;
   if (firstTime && needsConfirmation(req.user)) throw forbidden(CONFIRM_FIRST);
   if (firstTime) patch.publishedAt = new Date();
+  if (patch.picture !== undefined) {
+    if (patch.picture && patch.picture !== p.picture) await limit('project-picture', req.user._id, 40, HOUR);
+    patch.picture = await storePicture(req.user._id, p.picture, patch.picture);
+  }
   // matching on the old status means two clicks can't both count as "first published"
   const saved = await Project.findOneAndUpdate({ _id: p._id, status: p.status, bannedAt: null }, { $set: patch }, { returnDocument: 'after' }).lean();
+  const replaced = patch.picture !== undefined && patch.picture !== p.picture;
+  if (replaced) await deleteImages(p.ownerId, idsOf([saved ? p.picture : patch.picture])); // the old photo, or the new one if nothing was saved
   if (!saved) throw conflict('This project changed in the meantime. Reload the page and try again.');
   if (saved.status !== p.status) await logActivity(p._id, req.user._id, 'changed the status to ' + saved.status);
   if (firstTime) await notifyMatches(saved);

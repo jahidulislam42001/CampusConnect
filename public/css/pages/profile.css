@@ -70,9 +70,6 @@ body[data-mode="public"] .pf__aside { top: calc(var(--header-height) + var(--spa
 .edit-section h3 { font-size: var(--fs-h6); font-weight: var(--fw-semibold); }
 .form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 @media (max-width: 560px) { .form-2 { grid-template-columns: 1fr; } }
-.file-btn { position: relative; overflow: hidden; }
-.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.file-btn:focus-within { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .work__title, .skill-groups h3 { font-family: var(--font-body); letter-spacing: -0.01em; }
 .profile-header__inner { align-items: start; }
 .profile-header__inner > :not(.profile-header__photo) { margin-top: calc(64px + var(--space-5)); }
