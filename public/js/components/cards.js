@@ -40,46 +40,36 @@
   }
 
   /* ---------------------------------------------------------- ProjectCard
+     Shows what the project is about: its picture, title, one-line idea and the
+     facts people compare. The whole card opens the project page, which has
+     everything else (skills, category, university, applicants and so on).
      variant: 'card' (default) | 'row'                                          */
   function projectCard(p, o) {
     o = o || {};
     const me = CC.api.auth.currentUser();
     const type = D.findType(p.projectType);
-    const cat = D.findCategory(p.category);
     const days = U.daysUntil(p.deadline);
     const soon = days >= 0 && days <= 7;
     const open = Math.max(0, p.seatsTotal - p.seatsFilled);
     const link = 'project.html?id=' + encodeURIComponent(p.id);
+    const row = o.variant === 'row';
     const bookmark = me && !me.admin ? '<button type="button" class="icon-toggle" data-bookmark="' + p.id + '" aria-pressed="' + !!p.bookmarked + '" aria-label="' + (p.bookmarked ? 'Remove bookmark' : 'Bookmark') + ' ' + U.esc(p.title) + '">' + CC.icon('bookmark', { size: 17 }) + '</button>' : '';
-
-    const ledger =
-      '<div class="project-card__ledger">' +
-        '<span title="Team seats filled">' + seats(p.seatsFilled, p.seatsTotal) + '<strong>' + open + '</strong> open</span>' +
-        '<span>' + CC.icon('users', { size: 15 }) + '<strong>' + p.applicants + '</strong> applied</span>' +
-        '<span>' + CC.icon('banknote', { size: 15 }) + '<strong>' + U.formatBudget(p.budget) + '</strong></span>' +
-        (o.variant === 'row' ? '' : '<span class="project-card__actions">' + bookmark + '<a class="btn btn--secondary btn--sm" href="' + link + '" tabindex="-1" aria-hidden="true">View details</a></span>') +
-      '</div>';
-
-    const head = '<div class="project-card__head"><span class="type-label" data-type="' + p.projectType + '">' + U.esc(type.name) + '</span>' + (p.sample ? SAMPLE : '') +
-      '<span class="project-card__deadline' + (soon ? ' is-soon' : '') + '">' + CC.icon('clock', { size: 14 }) + U.esc(U.deadlineText(p.deadline)) + '</span></div>';
-    const owner = p.owner ? '<div class="project-card__owner">' + CC.ui.avatar(p.owner, 'xs') + '<span><strong>' + U.esc(p.owner.name) + '</strong> · ' + U.esc(p.owner.university) + '</span></div>' : '';
     const match = (o.showMatch && p.match != null) ? '<span class="tag tag--accent" title="Share of required skills you have">' + p.match + '% match</span>' : '';
 
-    if (o.variant === 'row') {
-      return '<div class="cq"><article class="project-card project-card--row">' +
-        '<div class="project-card__main">' + head +
-          '<h3 class="project-card__title"><a href="' + link + '">' + U.esc(p.title) + '</a></h3>' +
-          '<div class="cluster" style="--cluster-gap:var(--space-3)">' + owner + '<span class="project-card__category">' + U.esc(cat.name) + '</span>' + match + '</div>' +
-        '</div>' + ledger.replace('</div>', '<span class="project-card__actions">' + bookmark + '</span></div>') +
-      '</article></div>';
-    }
-    return '<article class="project-card">' + head +
-      '<div class="stack" style="--stack-gap:var(--space-2)"><h3 class="project-card__title"><a href="' + link + '">' + U.esc(p.title) + '</a></h3>' +
-      '<p class="project-card__desc">' + U.esc(p.summary) + '</p></div>' +
-      '<div class="cluster" style="--cluster-gap:var(--space-3)">' + owner + '</div>' +
-      '<div class="cluster" style="--cluster-gap:var(--space-2)"><span class="project-card__category">' + CC.icon(cat.icon, { size: 14 }) + ' ' + U.esc(cat.name) + '</span>' + match + '</div>' +
-      skillList(p.requiredSkills, { max: o.maxSkills || 4, mine: me ? me.skills : [], label: 'Required skills' }) +
-      ledger + '</article>';
+    return (row ? '<div class="cq">' : '') + '<article class="project-card' + (row ? ' project-card--row' : '') + '">' +
+      '<div class="project-card__pic">' + CC.ui.projectPicture(p) + (row ? '' : bookmark) + '</div>' +
+      '<div class="project-card__main">' +
+        '<div class="project-card__head"><span class="type-label" data-type="' + p.projectType + '">' + U.esc(type.name) + '</span>' + (p.sample ? SAMPLE : '') + match +
+          '<span class="project-card__deadline' + (soon ? ' is-soon' : '') + '">' + CC.icon('clock', { size: 14 }) + U.esc(U.deadlineText(p.deadline)) + '</span></div>' +
+        '<h3 class="project-card__title"><a href="' + link + '">' + U.esc(p.title) + '</a></h3>' +
+        '<p class="project-card__desc">' + U.esc(p.summary) + '</p>' +
+        (p.owner ? '<div class="project-card__owner">' + CC.ui.avatar(p.owner, 'xs') + '<strong>' + U.esc(p.owner.name) + '</strong></div>' : '') +
+      '</div>' +
+      '<div class="project-card__ledger">' +
+        '<span title="Team seats filled">' + seats(p.seatsFilled, p.seatsTotal) + '<strong>' + open + '</strong> open</span>' +
+        '<span>' + CC.icon('banknote', { size: 15 }) + '<strong>' + U.formatBudget(p.budget) + '</strong></span>' +
+        '<span class="project-card__actions">' + (row ? bookmark : '<a class="btn btn--secondary btn--sm" href="' + link + '" tabindex="-1" aria-hidden="true">View details</a>') + '</span>' +
+      '</div></article>' + (row ? '</div>' : '');
   }
 
   /** Delegated bookmark handling for any container of project cards. */

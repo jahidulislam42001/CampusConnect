@@ -297,6 +297,9 @@
       '<div class="scene__clouds"><i></i><i></i><i></i></div><div class="scene__birds">' + BIRD + BIRD + BIRD + '</div>' + campus(kind, o) + '</div>';
   };
 
+  /** Shared with the project pictures (pictures.js), so both are drawn by the same hand. */
+  CC.ui.sceneParts = { person: person };
+
   /** The same record always gets the same scene, on every page it appears. */
   const FOR_RECORDS = ['library', 'lab', 'lawn', 'observatory', 'bell', 'table'];
   CC.ui.sceneFor = function (id, o) {

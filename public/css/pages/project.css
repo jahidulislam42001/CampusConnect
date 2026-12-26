@@ -16,6 +16,10 @@
 .pd { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-9); align-items: start; }
 .pd__main { display: grid; gap: var(--space-9); min-width: 0; }
 .pd__section h2 { font-size: 2rem; margin-bottom: var(--space-4); }
+.pd__lead { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-6); align-items: center; margin-bottom: var(--space-6); }
+.pd__lead .pic { border-radius: var(--radius-lg); }
+.pd__lead p { font-size: var(--fs-h5); font-weight: var(--fw-semibold); line-height: 1.4; }
+@media (max-width: 640px) { .pd__lead { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); } }
 .pd__prose { color: var(--color-text-secondary); font-size: var(--fs-body-lg); line-height: 1.65; max-width: 68ch; }
 .pd__prose p + p { margin-top: var(--space-4); }
 .pd__list { display: grid; gap: var(--space-3); max-width: 68ch; }

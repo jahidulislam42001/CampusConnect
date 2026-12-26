@@ -253,8 +253,8 @@ button.tag[aria-pressed="true"] { color: var(--color-text-inverse); background: 
    A listing, not a tile: type + deadline on a ruled header, then the brief,
    then a ledger of seats/applicants/budget.                                   */
 .project-card {
-  position: relative; display: flex; flex-direction: column; gap: var(--space-4);
-  padding: var(--space-6); background: var(--color-surface); border: var(--border); border-radius: var(--radius-lg);
+  position: relative; display: flex; flex-direction: column;
+  background: var(--color-surface); border: var(--border); border-radius: var(--radius-lg);
   backdrop-filter: var(--blur);
   transition: border-color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
@@ -263,18 +263,22 @@ button.tag[aria-pressed="true"] { color: var(--color-text-inverse); background: 
 .project-card:hover { border-color: var(--color-border-accent); transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .project-card:hover::before { opacity: 1; }
 .project-card:focus-within { border-color: var(--color-border-strong); }
-.project-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.project-card__deadline { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-caption); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.project-card__pic { position: relative; flex-shrink: 0; }
+.project-card__pic .pic { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+.project-card__pic .icon-toggle { position: absolute; top: var(--space-3); right: var(--space-3); z-index: var(--z-raised); background: var(--color-surface-solid); color: var(--color-text); }
+.project-card__pic .icon-toggle[aria-pressed="true"] { color: var(--color-accent-text); }
+.project-card__main { display: grid; gap: var(--space-3); align-content: start; flex: 1; padding: var(--space-5) var(--space-6); }
+.project-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.project-card__deadline { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-caption); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .project-card__deadline.is-soon { color: var(--color-accent-text); }
 .project-card__title { font-family: var(--font-body); font-size: var(--fs-h5); font-weight: var(--fw-semibold); line-height: 1.3; letter-spacing: -0.01em; }
 .project-card__title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .project-card__title a:focus-visible { outline: none; }
 .project-card__title a:focus-visible::after { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.project-card__desc { color: var(--color-text-secondary); font-size: var(--fs-small); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.project-card__desc { color: var(--color-text-secondary); font-size: var(--fs-small); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .project-card__owner { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-small); color: var(--color-text-secondary); }
 .project-card__owner strong { color: var(--color-text); font-weight: var(--fw-medium); }
-.project-card__category { color: var(--color-text-muted); font-size: var(--fs-caption); }
-.project-card__ledger { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding-top: var(--space-4); margin-top: auto; border-top: var(--border); font-size: var(--fs-caption); color: var(--color-text-muted); }
+.project-card__ledger { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); margin-inline: var(--space-6); padding-block: var(--space-4) var(--space-5); border-top: var(--border); font-size: var(--fs-caption); color: var(--color-text-muted); }
 .project-card__ledger span { display: inline-flex; align-items: center; gap: 6px; }
 .project-card__ledger strong { color: var(--color-text); font-weight: var(--fw-semibold); }
 .project-card__actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; position: relative; z-index: var(--z-raised); }
@@ -283,15 +287,23 @@ button.tag[aria-pressed="true"] { color: var(--color-text-inverse); background: 
 .seats i.is-filled { background: var(--color-accent); border-color: var(--color-accent); }
 
 /* Row variant used in list view and dashboards */
-.project-card--row { flex-direction: row; align-items: center; gap: var(--space-6); padding: var(--space-5) var(--space-6); }
-.project-card--row .project-card__main { flex: 1; min-width: 0; display: grid; gap: var(--space-2); }
+.project-card--row { flex-direction: row; align-items: center; gap: var(--space-5); padding: var(--space-4) var(--space-6) var(--space-4) var(--space-4); }
+.project-card--row .project-card__pic { width: 230px; }
+.project-card--row .project-card__pic .pic { border-radius: var(--radius-md); }
+.project-card--row .project-card__main { min-width: 0; padding: 0; gap: var(--space-2); }
+.project-card--row .project-card__deadline { margin-left: 0; }
 .project-card--row .project-card__ledger { border: 0; padding: 0; margin: 0; flex-shrink: 0; }
 /* Row cards adapt to the width of their container, not the viewport */
 .cq { container-type: inline-size; }
-@container (max-width: 700px) {
-  .project-card--row { flex-direction: column; align-items: stretch; gap: var(--space-4); }
-  .project-card--row .project-card__ledger { border-top: var(--border); padding-top: var(--space-4); }
+@container (max-width: 760px) {
+  .project-card--row { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-4); }
+  .project-card--row .project-card__pic { width: auto; }
+  .project-card--row .project-card__ledger { grid-column: 1 / -1; border-top: var(--border); padding-top: var(--space-3); }
 }
+@container (max-width: 460px) {
+  .project-card--row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) { .project-card:not(.project-card--row) .seats { display: none; } } /* the number beside it says the same */
 
 /* ---- Student ID card ------------------------------------------------------------
    Profiles are presented as campus identity cards: issuer strip, photo,
@@ -514,7 +526,6 @@ body.has-modal { overflow: hidden; }
 .callout { display: flex; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); border: var(--border-accent); background: var(--color-accent-softer); font-size: var(--fs-small); color: var(--color-text-secondary); }
 .callout .icon { color: var(--color-accent); margin-top: 2px; }
 .sample-note { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-caption); color: var(--color-text-muted); }
-.project-card--row .project-card__head { justify-content: flex-start; gap: var(--space-5); flex-wrap: wrap; }
 
 /* Chips (filter / toggle pills) */
 .chip { display: inline-flex; align-items: center; gap: var(--space-2); height: 38px; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: var(--border-strong); font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--color-text-secondary); white-space: nowrap; transition: var(--transition-colors); }

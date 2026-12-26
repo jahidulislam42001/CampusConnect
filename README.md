@@ -206,6 +206,7 @@ public/               the site, served as it is
     components.css    buttons, inputs, tags, badges, cards, modals, toasts, tables, tabs…
     layout.css        navbar, footer, sidebar, topbar, app shell
     scene.css         the drawn campus: day and night colours, page headers
+    pictures.css      day and evening colours of the project pictures
     glow.css          the soft glow on every button and card under the cursor (load last)
     pages/*.css       styles used by one page or one group of pages
   js/
@@ -257,13 +258,17 @@ animated background.
 - **Campus scenes:** `public/js/components/scene.js` draws them as SVG from
   shared parts. `CC.ui.scene('board')` returns one for any element with the
   class `has-scene`; all colours are the `--sc-*` variables in `css/scene.css`.
+- **Project pictures:** `public/js/components/pictures.js` draws a picture on
+  every project from the words in its title, summary and skills, for example a
+  bus for a shuttle project. `TOPICS` lists the words; if none fit, the
+  category has its own picture. Colours are in `css/pictures.css`.
 - **Hover glow:** `public/css/glow.css` lights up every button and card. `.btn`
   is covered already; add a new kind of card or button to its lists.
 - **Background animation:** `public/js/core/background.js` adds a fixed canvas
   starfield (drifting, twinkling), two slowly turning orbit rings and two
   drifting glows. It pauses when the tab is hidden and stays still when the
   system asks for reduced motion.
-- **Generated artwork** (project thumbnails) re-colours
+- **Generated artwork** (portfolio thumbnails) re-colours
   with the theme: SVG colours are mapped to CSS classes in
   `public/css/components.css`.
 - Breakpoints: 560, 860, 1100, 1360px. Tested at 390, 820 and 1440px wide in

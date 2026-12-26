@@ -108,7 +108,7 @@
           (canApply ? '<a class="btn btn--primary" href="#apply" data-goto-apply>Apply to join</a>' : '') +
         '</div></header>' +
         '<div class="pd"><div class="pd__main">' +
-          '<section class="pd__section"><h2>About the project</h2><div class="pd__prose">' + paras + '</div></section>' +
+          '<section class="pd__section"><h2>About the project</h2><div class="pd__lead">' + ui.projectPicture(p) + '<p>' + U.esc(p.summary) + '</p></div><div class="pd__prose">' + paras + '</div></section>' +
           '<section class="pd__section"><h2>Required skills</h2>' + ui.skillList(p.requiredSkills, { mine: me ? me.skills : [], size: 'lg' }) + (me ? '<p class="caption" style="margin-top:var(--space-3)">Highlighted skills are ones on your profile.</p>' : '') + '</section>' +
           '<div class="pd__two">' +
             '<section class="pd__section"><h2>What the owner expects</h2>' + (p.requirements && p.requirements.length ? '<ul class="pd__list" role="list">' + p.requirements.map((r) => '<li>' + CC.icon('check', { size: 16 }) + '<span>' + U.esc(r) + '</span></li>').join('') + '</ul>' : '<p class="text-secondary">No specific requirements beyond the skills above.</p>') + '</section>' +

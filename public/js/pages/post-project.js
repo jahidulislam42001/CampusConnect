@@ -150,7 +150,7 @@
         title: d.title || 'Your project title', summary: d.summary || 'Your one-line summary appears here.', requiredSkills: d.requiredSkills.length ? d.requiredSkills : ['Skills appear here']
       });
     }
-    const preview = U.debounce(() => { live.innerHTML = ui.projectCard(previewProject(), { maxSkills: 6 }); }, 120);
+    const preview = U.debounce(() => { live.innerHTML = ui.projectCard(previewProject()); }, 120);
     form.addEventListener('input', preview); form.addEventListener('change', preview); preview();
 
     /* Step navigation: highlight the section in view, mark completed ones */
@@ -178,8 +178,9 @@
       const d = previewProject();
       ui.modal({
         title: 'Preview', description: 'This is how your project appears in search results and at the top of its page.', size: 'lg',
-        body: '<div class="stack" style="--stack-gap:var(--space-5)">' + ui.projectCard(d, { maxSkills: 8 }) +
+        body: '<div class="stack" style="--stack-gap:var(--space-5)">' + ui.projectCard(d) +
           '<div class="panel"><div class="panel__body stack"><h3 class="h5">About the project</h3><div class="text-secondary text-sm">' + (d.description ? d.description.split(/\n+/).map((t) => '<p>' + U.esc(t) + '</p>').join('') : '<p>No description yet.</p>') + '</div>' +
+          '<h3 class="h6" style="margin-top:var(--space-5)">Required skills</h3>' + ui.skillList(d.requiredSkills) +
           '<h3 class="h6" style="margin-top:var(--space-5)">Roles</h3><ul class="text-sm text-secondary" style="padding-left:1.2em">' + d.requiredRoles.map((r) => '<li>' + U.esc(r.title) + ' × ' + r.count + '</li>').join('') + '</ul>' +
           '<h3 class="h6" style="margin-top:var(--space-5)">Deliverables</h3><ul class="text-sm text-secondary" style="padding-left:1.2em">' + d.deliverables.map((r) => '<li>' + U.esc(r) + '</li>').join('') + '</ul></div></div></div>',
         footer: '<button type="button" class="btn btn--secondary" data-close>Keep editing</button><button type="button" class="btn btn--primary" data-publish-now>' + CC.icon('send', { size: 18 }) + 'Publish project</button>',
