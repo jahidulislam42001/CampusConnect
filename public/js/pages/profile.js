@@ -157,7 +157,8 @@
       const tech = ui.tagInput(form.querySelector('[data-tech]'), { id: 'w-tech', values: w.tech, suggestions: D.ALL_SKILLS, max: 8, noun: 'technology', placeholder: 'e.g. React' });
       ui.bindForm(form);
       form.querySelector('#w-thumb').addEventListener('change', (e) => {
-        const f = e.target.files[0]; if (!f) return;
+        const f = e.target.files[0]; e.target.value = ''; // so the same image can be chosen again
+        if (!f) return;
         if (!f.type.startsWith('image/') || f.size > 10 * 1024 * 1024) { ui.toast.error('Use an image under 10 MB'); return; }
         U.readPhoto(f, 1000).then((url) => { thumb = url; form.querySelector('[data-thumb-label]').textContent = f.name; }, (err) => ui.toast.error('Couldn’t use that image', err.message));
       });

@@ -114,6 +114,7 @@
         ui.field({ id: 'role-pick', label: 'Role', type: 'select', value: roles.includes(m.role) ? m.role : '__custom', options: roles.map((r) => ({ value: r, label: r })).concat([{ value: '__custom', label: 'Something else…' }]) }) +
         '<div data-custom' + (roles.includes(m.role) ? ' hidden' : '') + '>' + ui.field({ id: 'role-custom', label: 'Custom role', value: roles.includes(m.role) ? '' : m.role, placeholder: 'e.g. QA tester' }) + '</div></form>');
       const dlg = ui.modal({ title: 'Assign a role', description: 'Choose ' + s.name.split(' ')[0] + '’s role on this team.', body: body, footer: '<button type="button" class="btn btn--secondary" data-close>Cancel</button><button type="button" class="btn btn--primary" data-save>Save role</button>' });
+      ui.bindForm(dlg.root.querySelector('form'));
       const pick = dlg.root.querySelector('#role-pick'), custom = dlg.root.querySelector('[data-custom]');
       pick.addEventListener('change', () => { custom.hidden = pick.value !== '__custom'; if (!custom.hidden) custom.querySelector('input').focus(); });
       dlg.root.querySelector('[data-save]').addEventListener('click', () => {

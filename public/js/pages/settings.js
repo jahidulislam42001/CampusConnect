@@ -71,10 +71,16 @@
 
       /* Account */
       const acc = main.querySelector('[data-account]');
+      /** What Cancel goes back to, and the name in the menu, follow what was saved. */
+      const saved = (s) => {
+        Object.assign(me, s);
+        ['name', 'email', 'studentId'].forEach((k) => { const el = acc.querySelector('#' + k); if (el) el.defaultValue = el.value = s[k]; });
+        U.qsa('.sidebar__me-name').forEach((el) => { el.textContent = s.name; }); U.qsa('.topbar__me-name').forEach((el) => { el.textContent = s.name.split(' ')[0]; });
+      };
       ui.bindForm(acc, (data) => {
-        if (admin) { ui.busy(acc.querySelector('[type="submit"]'), CC.api.admin.updateProfile({ name: data.get('name').trim() })).then(() => ui.toast('Account saved')).catch((err) => ui.toast.error('Couldn’t save your account', err.message)); return; }
-        const email = data.get('email').trim();
-        ui.busy(acc.querySelector('[type="submit"]'), CC.api.students.update(me.id, { name: data.get('name').trim(), email: email, studentId: data.get('studentId').trim() })).then((saved) => (saved.emailUnconfirmed && email !== me.email ? ui.toast('Account saved', 'We sent a link to ' + email + '. Open it to confirm the new address.') : ui.toast('Account saved'))).catch((err) => ui.toast.error('Couldn’t save your account', err.message));
+        if (admin) { ui.busy(acc.querySelector('[type="submit"]'), CC.api.admin.updateProfile({ name: data.get('name').trim() })).then((s) => { saved(s); ui.toast('Account saved'); }).catch((err) => ui.toast.error('Couldn’t save your account', err.message)); return; }
+        const email = data.get('email').trim(), before = me.email;
+        ui.busy(acc.querySelector('[type="submit"]'), CC.api.students.update(me.id, { name: data.get('name').trim(), email: email, studentId: data.get('studentId').trim() })).then((s) => { saved(s); if (s.emailUnconfirmed && email !== before) ui.toast('Account saved', 'We sent a link to ' + email + '. Open it to confirm the new address.'); else ui.toast('Account saved'); }).catch((err) => ui.toast.error('Couldn’t save your account', err.message));
       });
       acc.addEventListener('reset', () => setTimeout(() => U.qsa('.field', acc).forEach((f) => f.classList.remove('is-invalid', 'is-valid')), 0));
 

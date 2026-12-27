@@ -212,6 +212,7 @@
       const btn = form.querySelector('[type="submit"]');
       const payload = Object.fromEntries(data.entries());
       ui.busy(btn, CC.api.auth.register(payload)).then((user) => {
+        ui.hold(btn);
         const card = document.querySelector('[data-auth-card]'); if (card) card.classList.add('is-verified');
         ui.toast('Account created', 'Welcome to CampusConnect, ' + user.name.split(' ')[0] + '.');
         setTimeout(() => { location.href = 'dashboard.html?welcome=1'; }, 900);
@@ -293,6 +294,7 @@
       hideFormError(form);
       const btn = form.querySelector('[type="submit"]');
       ui.busy(btn, CC.api.auth.login(data.get('email'), data.get('password'), !!data.get('remember'), role())).then(() => {
+        ui.hold(btn);
         card.classList.add('is-verified');
         const admin = role() === 'admin';
         setTimeout(() => { location.href = /^[a-z-]+\.html/.test(next) && forAdmin === admin ? next : admin ? 'admin.html' : 'dashboard.html'; }, 600);
@@ -374,7 +376,7 @@
       const label = { approve: 'Approve', reject: r.status === 'approved' ? 'Remove access' : 'Reject' };
       title.textContent = r.status === 'pending' ? (reject ? 'Reject this admin?' : 'Approve this admin?') : r.status === 'approved' ? 'Approved' : 'Not an admin';
       box.innerHTML = '<p class="auth__sub">' + (r.status === 'pending' ? 'Asked on ' + U.formatDate(r.createdAt) + '. An admin can ban and delete students and projects.'
-          : r.status === 'approved' ? 'This person can be an admin. We emailed them a link to choose their password.' : 'This person has no admin access.') + '</p>' +
+          : r.status === 'approved' ? 'This person can be an admin. We emailed them how to log in.' : 'This person has no admin access.') + '</p>' +
         '<dl class="request-card"><div><dt>Name</dt><dd>' + U.esc(r.name) + '</dd></div><div><dt>Email</dt><dd>' + U.esc(r.email) + '</dd></div></dl>' +
         '<div class="auth__form"><div class="auth__error" role="alert" data-form-error>' + CC.icon('circle-alert', { size: 18 }) + '<span></span></div>' +
         buttons.map((b, i) => '<button type="button" class="btn btn--lg btn--block ' + (b === 'reject' ? (i || r.status === 'approved' ? 'btn--danger-ghost' : 'btn--danger') : i || r.status === 'rejected' ? 'btn--secondary' : 'btn--primary') + '" data-decide="' + b + '">' + label[b] + '</button>').join('') + '</div>';

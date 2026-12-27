@@ -1,4 +1,4 @@
-const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escape = (s) => s.replaceAll('\0', '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Case-insensitive matches for text a visitor typed. */
 export const contains = (s) => new RegExp(escape(s), 'i');
 export const equalsIgnoreCase = (s) => new RegExp('^' + escape(s) + '$', 'i');

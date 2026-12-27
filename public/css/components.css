@@ -413,7 +413,10 @@ body.has-modal { overflow: hidden; }
 @keyframes cc-toast-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes cc-toast-out { to { opacity: 0; transform: translateX(24px); } }
 @keyframes cc-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* Beside an open dialog or drawer, so a message never covers its buttons. */
+body:has(.modal-root:not(.is-closing)) .toast-region { right: auto; left: var(--space-5); }
 @media (max-width: 560px) { .toast-region { left: var(--space-3); right: var(--space-3); bottom: var(--space-3); width: auto; } }
+@media (max-width: 560px) { body:has(.modal-root:not(.is-closing)) .toast-region { left: var(--space-3); right: var(--space-3); bottom: auto; top: var(--space-3); } }
 
 /* ---- Notification item ---------------------------------------------------------- */
 .notif {

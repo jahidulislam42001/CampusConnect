@@ -4,7 +4,8 @@
  *
  * Validation is declarative. Put these on inputs:
  *   required, type="email", minlength, maxlength, data-match="otherInputId",
- *   data-uni-email (must be a university address), data-msg-<rule>="custom text"
+ *   data-uni-email (must be a university address), data-future (a date after
+ *   today; its value is a saved date that may stay as it is), data-msg-<rule>="custom text"
  * Each input lives in a .field with a .field__error element.
  */
 (function (CC) {
@@ -58,7 +59,9 @@
     if (input.maxLength > 0 && v.length > input.maxLength) return messageFor(input, 'maxlength', name + ' must be ' + input.maxLength + ' characters or fewer.');
     if (input.dataset.pattern && !new RegExp(input.dataset.pattern).test(v)) return messageFor(input, 'pattern', name + ' isn’t in the right format.');
     if (input.type === 'number' && input.min !== '' && Number(v) < Number(input.min)) return name + ' must be at least ' + input.min + '.';
-    if (input.type === 'date' && input.dataset.future != null && U.daysUntil(v) < 1) return messageFor(input, 'future', 'Pick a date after today.');
+    if (input.type === 'number' && input.max !== '' && Number(v) > Number(input.max)) return name + ' must be ' + input.max + ' or fewer.';
+    if (input.type === 'number' && !Number.isInteger(Number(v))) return name + ' must be a whole number.';
+    if (input.type === 'date' && input.dataset.future != null && v !== input.dataset.future && U.daysUntil(v) < 1) return messageFor(input, 'future', 'Pick a date after today.');
     if (input.dataset.match) { const other = document.getElementById(input.dataset.match); if (other && other.value !== input.value) return messageFor(input, 'match', 'Passwords don’t match.'); }
     if (input.dataset.strong != null && passwordScore(v) < 2) return messageFor(input, 'strong', 'Use 8+ characters with a mix of letters, numbers or symbols.');
     return '';
@@ -88,7 +91,13 @@
     return !first;
   }
 
-  /** Validate on blur, re-validate live once a field has shown an error. */
+  /** Already being sent, or in a dialog that is closing after it was: pressing Enter again must not send it twice. */
+  const isSending = (form) => Array.from(form.elements).some((el) => el.classList.contains('is-loading')) || !!form.closest('.is-closing');
+
+  /**
+   * Validate on blur, re-validate live once a field has shown an error. Without onSubmit, Enter presses the
+   * dialog's own button ([data-save] or [data-send]); left to the browser it would reload the page.
+   */
   function bindForm(form, onSubmit) {
     form.noValidate = true;
     form.addEventListener('focusout', (e) => { const t = e.target; if (t.matches('input, select, textarea') && t.closest('.field') && (t.value || t.dataset.touched)) { t.dataset.touched = '1'; validateField(t); } });
@@ -98,7 +107,13 @@
       if (t.id) U.qsa('[data-match="' + t.id + '"]', form).forEach((m) => { if (m.value) validateField(m); });
     });
     form.addEventListener('change', (e) => { if (e.target.type === 'checkbox' && e.target.closest('.field')) validateField(e.target); });
-    if (onSubmit) form.addEventListener('submit', (e) => { e.preventDefault(); if (validateForm(form)) onSubmit(new FormData(form), form); });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (isSending(form)) return;
+      if (onSubmit) { if (validateForm(form)) onSubmit(new FormData(form), form); return; }
+      const button = form.closest('.modal') && form.closest('.modal').querySelector('[data-save], [data-send]');
+      if (button) button.click();
+    });
     initCounters(form); initPasswordToggles(form);
   }
 
@@ -173,7 +188,7 @@
       v = v.trim().replace(/,$/, '');
       if (!v) return;
       const canonical = (o.suggestions || []).find((s) => s.toLowerCase() === v.toLowerCase()) || v;
-      if (values.some((x) => x.toLowerCase() === canonical.toLowerCase())) { CC.ui.toast.info(canonical + ' is already added'); return; }
+      if (values.some((x) => x.toLowerCase() === canonical.toLowerCase())) { CC.ui.toast.info(canonical + ' is already added'); input.value = ''; closeSuggest(); return; }
       if (o.max && values.length >= o.max) { CC.ui.toast.info('You can add up to ' + o.max + ' ' + (o.noun || 'skill') + 's'); return; }
       values.push(canonical); input.value = ''; render(); closeSuggest();
       const f = container.closest('.field'); if (f && f.classList.contains('is-invalid')) CC.ui.validateField(hidden);
@@ -205,7 +220,8 @@
       opts.forEach((b, i) => b.classList.toggle('is-active', i === active));
       if (opts[active]) input.setAttribute('aria-activedescendant', opts[active].id);
     });
-    input.addEventListener('blur', () => setTimeout(closeSuggest, 150));
+    root.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // picking a suggestion keeps the focus, so it doesn't count as leaving
+    input.addEventListener('blur', () => { if (document.hasFocus()) add(input.value); closeSuggest(); }); // typed, but Enter wasn't pressed: keep it
     render();
     return { get: () => values.slice(), set: (v) => { values = v.slice(); render(); }, add: add, input: input };
   }
@@ -226,7 +242,8 @@
     show();
     root.addEventListener('change', (e) => { if (e.target.matches('#name, #gender')) show(); });
     root.querySelector('#photo').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return;
+      const f = e.target.files[0]; e.target.value = ''; // so the same photo can be chosen again
+      if (!f) return;
       if (!f.type.startsWith('image/')) { CC.ui.toast.error('That file isn’t an image', 'Choose a JPG, PNG or WebP file.'); return; }
       if (f.size > 10 * 1024 * 1024) { CC.ui.toast.error('Image is too large', 'Choose an image under 10 MB.'); return; }
       U.readPhoto(f, 512).then((url) => { photo = url; show(); }, (err) => CC.ui.toast.error('Couldn’t use that photo', err.message));
